@@ -2,7 +2,7 @@
 
 App name: **Zakat** (زکوٰۃ)
 Subtitle: **Calculate your zakat, the right way** / **اپنی زکوٰۃ درست حساب کریں**
-Play Store listing title: **Zakat – Calculator & Gold Rates**
+Play Store listing title: **Zakat – Calculator for Pakistan**
 
 The look is inspired by the blue and turquoise kashi tilework of Multan and Lahore. It should feel calm, exact and trustworthy, like a careful family hisaab. The design avoids the usual green-and-gold "Islamic app" look.
 
@@ -68,7 +68,7 @@ Check every dark pair for 4.5:1 contrast when building; adjust a value if a chec
 
 - **Brand mark:** an 8-point star (two squares, one rotated 45°) in firoza with a ground-coloured centre dot.
 - **Language pill:** shows the *other* language ("اردو" / "English").
-- **Rates card:** a title, a "per tola" unit, rows (label left, value right), and an "Updated <time>" line. Gold values in `--gold`.
+- **Price confirmation:** rows (label left, value right) showing each typed price both per tola and per gram, for the user to confirm. Gold values in `--gold`.
 - **Wizard header:** back button (icon, `aria-label="Back"`), "Step N of 12: <topic>", and a 12-segment progress bar.
 - **Item list row:** name + detail (karat, weight) on the left, value on the right.
 - **Segmented control:** real `<button>`s with `aria-pressed`, inside `role="group"` with a label.
@@ -79,9 +79,9 @@ Check every dark pair for 4.5:1 contrast when building; adjust a value if a chec
 
 ## 5. Screens (v1)
 
-1. **Home:** brand, language pill, title, privacy line, rates card, "Calculate my zakat", "How zakat is calculated", and the Hanafi line. A returning user also sees their zakat date and their last result.
+1. **Home:** brand, language pill, title, privacy line, the saved price date with a link to update prices, "Calculate my zakat", "How zakat is calculated", and the Hanafi line. A returning user also sees their zakat date and their last result.
 2. **Setup:** who it's for (me or a family member), the zakat date (Hijri) with help text.
-3. **Rates:** all karats; market, buy-back or own rate.
+3. **Rates:** type today's price for each karat you hold, plus silver. Choose per tola or per gram, and market or buy-back. Show each price in both units for the user to confirm. Show the price date, and a warning when the price date is not the zakat date.
 4. **Wizard, 12 steps:** cash, bank, gold, silver, business stock, money owed to you, shares and prize bonds, plots, committee (BC), provident fund, debts, bank deduction. Each step has "I have no …" and "Next: …". Item steps show a running total (add "Gold so far: Rs …" under the list).
 5. **Review:** everything entered, grouped, each line editable.
 6. **Result report:** panel, bank-deduction note, "What you own", "Not counted", "Debts subtracted", "How it adds up", rates used, actions, the Hanafi line.
@@ -93,7 +93,6 @@ Check every dark pair for 4.5:1 contrast when building; adjust a value if a chec
 |---|---|---|
 | cta.start | Calculate my zakat | میری زکوٰۃ کا حساب کریں |
 | home.privacy | No signup. Your data stays on this phone. | کوئی سائن اپ نہیں۔ آپ کا ڈیٹا صرف اسی فون پر رہتا ہے۔ |
-| home.rates | Today's rates | آج کے ریٹ |
 | home.howto | How zakat is calculated | زکوٰۃ کا حساب کیسے ہوتا ہے |
 | home.fiqh | Follows the Hanafi fiqh. Every rule shows its source. | حنفی فقہ کے مطابق۔ ہر اصول کے ساتھ حوالہ موجود ہے۔ |
 | unit.tola | Tola | تولہ |
@@ -112,8 +111,6 @@ Check every dark pair for 4.5:1 contrast when building; adjust a value if a chec
 | action.backup | Save a backup file | بیک اپ فائل محفوظ کریں |
 | error.number | Enter a number, like 2 or 2.5 | کوئی عدد لکھیں، جیسے 2 یا 2.5 |
 | error.negative | This can't be less than zero | یہ صفر سے کم نہیں ہو سکتا |
-| rates.offline | Couldn't get today's rates. Showing the rates from {date}, or enter your own. | آج کے ریٹ نہیں مل سکے۔ {date} کے ریٹ دکھائے جا رہے ہیں، یا اپنا ریٹ لکھیں۔ |
-
 Urdu strings must be checked by a native reader before launch.
 
 ## 7. Accessibility rules
