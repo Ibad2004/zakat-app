@@ -1,0 +1,311 @@
+/* Setup, wizard and review screens. Tokens only. */
+
+.title {
+  font-size: var(--text-title-step);
+}
+
+.form,
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-weight: var(--weight-strong);
+}
+
+.hint,
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.error {
+  margin: 0;
+  color: var(--note-ink);
+  background: var(--note-bg);
+  border: 1px solid var(--note-line);
+  border-radius: var(--radius-input);
+  padding-block: 6px;
+  padding-inline: 10px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: var(--touch-target);
+  padding-block: 8px;
+  padding-inline: 12px;
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.input[aria-invalid="true"] {
+  border-width: 2px;
+  border-color: var(--note-ink);
+}
+
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.segment {
+  flex: 1 1 4rem;
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
+  padding-block: 8px;
+  padding-inline: 10px;
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.segment[aria-pressed="true"] {
+  border-color: var(--kashi);
+  box-shadow: inset 0 0 0 1px var(--kashi);
+  background: var(--selected-bg);
+  font-weight: var(--weight-strong);
+}
+
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.weights > * {
+  flex: 1 1 5rem;
+}
+
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.fieldset > legend {
+  padding: 0;
+  margin-block-end: 8px;
+  font-weight: var(--weight-strong);
+}
+
+.wizardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-end: 16px;
+}
+
+.wizardTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wizardTop p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--touch-target);
+  block-size: var(--touch-target);
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+}
+
+:global([dir="rtl"]) .back svg {
+  transform: scaleX(-1);
+}
+
+.progress {
+  display: flex;
+  gap: 4px;
+}
+
+.progress span {
+  flex: 1;
+  block-size: 6px;
+  border: 1px solid var(--firoza);
+  border-radius: var(--radius-pill);
+}
+
+.progress span[data-done="true"] {
+  background: var(--firoza);
+}
+
+.why {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-input);
+  padding-inline: 12px;
+}
+
+.why summary {
+  min-block-size: var(--touch-target);
+  align-content: center;
+  cursor: pointer;
+  color: var(--kashi);
+  font-weight: var(--weight-medium);
+}
+
+.why a {
+  display: inline-block;
+  padding-block: 12px;
+}
+
+.note {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--note-line);
+  border-radius: var(--radius-input);
+  background: var(--note-bg);
+  color: var(--note-ink);
+}
+
+.total {
+  margin: 0;
+  padding-block-start: 8px;
+  border-block-start: 3px double var(--line);
+  font-weight: var(--weight-strong);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: var(--touch-target);
+}
+
+.check input {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  accent-color: var(--firoza);
+}
+
+.prices {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.prices caption {
+  text-align: start;
+  font-weight: var(--weight-strong);
+  padding-block-end: 8px;
+}
+
+.prices th,
+.prices td {
+  padding-block: 8px;
+  padding-inline: 4px;
+  border-block-end: 1px solid var(--line-soft);
+  text-align: end;
+}
+
+.prices th:first-child {
+  text-align: start;
+}
+
+.goldValue {
+  color: var(--gold);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionHead h2 {
+  margin: 0;
+}
+
+.editLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
+}
+
+.rows {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--line-soft);
+}
+
+.row dt {
+  flex: 1 1 8rem;
+}
+
+.row dt small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.row dd {
+  margin: 0;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.problems a {
+  display: inline-block;
+  padding-block: 12px;
+}
+
+.startLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--primary-button-height);
+  margin-block-end: 16px;
+  border-radius: var(--radius-button);
+  background: var(--firoza);
+  color: var(--on-firoza);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.startLink:hover {
+  color: var(--on-firoza);
+}

@@ -1,0 +1,163 @@
+// Inputs with a visible label, and a hint and error tied to them.
+import type { ReactNode } from "react";
+import { toLatinDigits } from "@/lib/draft/parse";
+import styles from "./form.module.css";
+
+interface Described {
+  id: string;
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+}
+
+const describedBy = ({ id, hint, error }: Omit<Described, "label">) =>
+  [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
+
+function Hint({ id, hint }: { id: string; hint?: ReactNode }) {
+  if (!hint) return null;
+  return (
+    <p id={`${id}-hint`} className={styles.hint}>
+      {hint}
+    </p>
+  );
+}
+
+export function ErrorText({ id, error }: { id: string; error?: string }) {
+  if (!error) return null;
+  return (
+    <p id={`${id}-error`} className={styles.error}>
+      <span aria-hidden="true">! </span>
+      {error}
+    </p>
+  );
+}
+
+export function TextField({
+  value,
+  onChange,
+  inputMode,
+  type = "text",
+  ...described
+}: Described & {
+  value: string;
+  onChange: (value: string) => void;
+  inputMode?: "decimal" | "numeric";
+  type?: "text" | "date";
+}) {
+  const { id, label, hint, error } = described;
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <Hint id={id} hint={hint} />
+      <input
+        id={id}
+        className={inputMode ? `${styles.input} tabular-nums` : styles.input}
+        type={type}
+        inputMode={inputMode}
+        autoComplete="off"
+        value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(described)}
+        // Urdu digits are shown as Latin digits as they are typed.
+        onChange={(event) =>
+          onChange(inputMode ? toLatinDigits(event.target.value) : event.target.value)
+        }
+      />
+      <ErrorText id={id} error={error} />
+    </div>
+  );
+}
+
+export function SelectField({
+  value,
+  onChange,
+  options,
+  placeholder,
+  ...described
+}: Described & {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  placeholder: string;
+}) {
+  const { id, label, hint, error } = described;
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id} className={styles.label}>
+        {label}
+      </label>
+      <Hint id={id} hint={hint} />
+      <select
+        id={id}
+        className={styles.input}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(described)}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        <option value="">{placeholder}</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <ErrorText id={id} error={error} />
+    </div>
+  );
+}
+
+/** The spec's segmented control: buttons with aria-pressed in a labelled group. */
+export function SegmentedField<Value extends string | number>({
+  value,
+  onChange,
+  options,
+  ...described
+}: Described & {
+  value: Value | null;
+  onChange: (value: Value) => void;
+  options: { value: Value; label: string }[];
+}) {
+  const { id, label, hint, error } = described;
+  return (
+    <div className={styles.field}>
+      <span id={`${id}-label`} className={styles.label}>
+        {label}
+      </span>
+      <Hint id={id} hint={hint} />
+      <div
+        id={id}
+        role="group"
+        className={styles.segments}
+        aria-labelledby={`${id}-label`}
+        aria-describedby={describedBy(described)}
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={styles.segment}
+            aria-pressed={value === option.value}
+            // Repeated here because not every screen reader reads a group's description.
+            aria-describedby={describedBy(described)}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <ErrorText id={id} error={error} />
+    </div>
+  );
+}
+
+/** Moves focus to a control, or to the first button inside a group. */
+export function focusField(id: string): void {
+  const element = document.getElementById(id);
+  const target = element?.matches("input, select, button")
+    ? element
+    : element?.querySelector<HTMLElement>("input, select, button");
+  target?.focus();
+}
