@@ -7,6 +7,16 @@ import type { StepId } from "@/lib/draft/steps";
 
 export const SPEC_COPY = {
   "cta.start": "Calculate my zakat",
+  "home.privacy": "No signup. Your data stays on this phone.",
+  "home.howto": "How zakat is calculated",
+  "home.fiqh": "Follows the Hanafi fiqh. Every rule shows its source.",
+  "result.due": "Zakat due",
+  "result.notdue": "No zakat due. Your net wealth is below the nisab.",
+  "result.bank.title": "Your bank cut Rs {x} on 1st Ramadan",
+  "result.bank.note": "Scholars differ on this. Ask your scholar which applies to you.",
+  "result.disclaimer":
+    "Calculated by the Hanafi fiqh. For your own situation, confirm with a scholar.",
+  "action.backup": "Save a backup file",
   "gold.question": "Do you have any gold?",
   "gold.help":
     "Include jewellery you wear every day. Enter the gold weight only, without stones.",
@@ -137,3 +147,13 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
 
 export const CALENDAR_MISSING =
   "Your browser does not have the Umm al-Qura calendar, so the Gregorian date cannot be shown and the price date cannot be checked against your zakat date. Check both yourself, or use an up-to-date browser.";
+
+/** The steps in section 7 of the rules, word for word. */
+export const HOW_STEPS = [
+  "Add up everything counted (section 3), each valued on the calculation day.",
+  "Subtract debts (section 5). The result is net wealth.",
+  "Only gold and nothing else zakatable? Compare with the gold nisab (87.48 g). Otherwise compare with the silver nisab (612.36 g). (Rules 1.1, 1.2)",
+  "Net wealth below the nisab: no zakat due this year.",
+  "At or above the nisab: zakat = 2.5% of the whole net wealth (Rule 1.4).",
+  "Show the result with and without the bank deduction (section 6).",
+];

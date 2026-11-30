@@ -76,6 +76,11 @@ export function hijriMonthNames(): string[] {
   );
 }
 
+/** For example "20 Jumada II 1448 AH". */
+export function formatHijri({ day, month, year }: HijriDay): string {
+  return `${day} ${hijriMonthNames()[month - 1]} ${year} AH`;
+}
+
 /** For example "30 November 2026". */
 export function formatGregorian(date: string): string {
   return new Intl.DateTimeFormat("en-GB", {
