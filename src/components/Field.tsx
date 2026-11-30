@@ -57,6 +57,7 @@ export function TextField({
         type={type}
         inputMode={inputMode}
         autoComplete="off"
+        maxLength={200}
         value={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(described)}

@@ -1,5 +1,7 @@
-// The store for the draft. Where the draft is kept sits behind DraftStorage:
-// it is in memory for now, and issue #9 will make it persist.
+// The store for the draft. Where the draft is kept sits behind DraftStorage.
+// The app saves it on the device; prices that are used again stay prices the
+// person typed (source "user").
+import { appStorage } from "../storage/appStorage";
 import { emptyDraft, type Draft } from "./draft";
 
 export interface DraftStorage {
@@ -7,7 +9,17 @@ export interface DraftStorage {
   load(): Draft | null;
   save(draft: Draft): void;
   clear(): void;
+  /** For storage that can also change by itself, as after an import. */
+  subscribe?(listener: () => void): () => void;
 }
+
+/** Saved on the device, and kept in memory when it cannot be saved. */
+export const deviceStorage: DraftStorage = {
+  load: () => appStorage.get().draft,
+  save: (draft) => appStorage.update({ draft }),
+  clear: () => appStorage.update({ draft: null }),
+  subscribe: (listener) => appStorage.subscribe(listener),
+};
 
 /** Lasts until the page is reloaded or closed. */
 export function memoryStorage(): DraftStorage {
@@ -26,7 +38,10 @@ export function memoryStorage(): DraftStorage {
 export function createDraftStore(storage: DraftStorage) {
   const blank = emptyDraft();
   const listeners = new Set<() => void>();
-  const notify = () => listeners.forEach((listener) => listener());
+  // Storage that reports its own changes does the telling.
+  const notify = () => {
+    if (!storage.subscribe) listeners.forEach((listener) => listener());
+  };
 
   return {
     /** The same object until something changes, as React needs. */
@@ -41,10 +56,11 @@ export function createDraftStore(storage: DraftStorage) {
       notify();
     },
     subscribe(listener: () => void): () => void {
+      if (storage.subscribe) return storage.subscribe(listener);
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => void listeners.delete(listener);
     },
   };
 }
 
-export const draftStore = createDraftStore(memoryStorage());
+export const draftStore = createDraftStore(deviceStorage);
