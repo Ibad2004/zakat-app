@@ -22,7 +22,7 @@ Mockups: the "Zakat — app design" canvas (Home EN, Home UR, Wizard gold step, 
 | `--muted` | `#4F5B6B` | Secondary text (passes 4.5:1 on ground and surface) |
 | `--line` | `#D6DEE3` | Card borders |
 | `--line-soft` | `#E6ECEF` | Row dividers |
-| `--input-line` | `#B8C5CE` | Input and toggle borders |
+| `--input-line` | `#7B8794` | Input and toggle borders |
 | `--gold` | `#8A6414` | Gold values only |
 | `--selected-bg` | `#E8EEF6` | Selected option background |
 | `--note-bg` / `--note-line` / `--note-ink` | `#FFF4E5` / `#F0D2A8` / `#7A3E0C` | "Ask your scholar" notes |
@@ -40,7 +40,7 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 | `--surface` | `#18222F` | Cards, inputs |
 | `--ink` | `#E8EEF3` | Main text |
 | `--muted` | `#A7B3C1` | Secondary text |
-| `--line` / `--line-soft` / `--input-line` | `#2A3644` / `#223040` / `#3A4858` | Borders |
+| `--line` / `--line-soft` / `--input-line` | `#2A3644` / `#223040` / `#5E6F82` | Borders |
 | `--kashi` (headings, links) | `#8FB4E8` | Lighter blue so it stays readable |
 | `--firoza` (primary button) | `#5CC2BA` with button text `#06201F` | Dark text on a light button passes contrast |
 | `--gold` | `#E0B653` | Gold values |
@@ -49,6 +49,8 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 | Result panel background | `#13294D` | Text `#FFFFFF`, muted `#B9CDE6`; the tile band keeps its colours |
 
 Check every dark pair for 4.5:1 contrast when building; adjust a value if a check fails.
+
+The light and dark `--input-line` values were darkened so that input borders reach 3:1 (WCAG 1.4.11).
 
 ## 2. Typography
 

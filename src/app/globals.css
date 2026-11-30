@@ -15,7 +15,7 @@
   --muted: #4f5b6b;
   --line: #d6dee3;
   --line-soft: #e6ecef;
-  --input-line: #b8c5ce;
+  --input-line: #7b8794;
   --gold: #8a6414;
   --selected-bg: #e8eef6;
   --note-bg: #fff4e5;
@@ -68,7 +68,7 @@
   --muted: #a7b3c1;
   --line: #2a3644;
   --line-soft: #223040;
-  --input-line: #3a4858;
+  --input-line: #5e6f82;
   --kashi: #8fb4e8;
   /* No dark link hover colour is given, so hover keeps the link colour. */
   --kashi-dark: #8fb4e8;
@@ -96,7 +96,7 @@
     --muted: #a7b3c1;
     --line: #2a3644;
     --line-soft: #223040;
-    --input-line: #3a4858;
+    --input-line: #5e6f82;
     --kashi: #8fb4e8;
     --kashi-dark: #8fb4e8;
     --firoza: #5cc2ba;

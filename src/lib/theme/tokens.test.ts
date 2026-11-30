@@ -128,17 +128,6 @@ const PAIRS = [
   ...on("--input-line", PAGE, LARGE_OR_UI),
 ];
 
-/**
- * Pairs that fail with the colours in the spec. The colours are left as the
- * spec gives them. This list fails the test if it stops matching, either way.
- */
-const KNOWN_FAILURES = [
-  "light: --input-line on --ground",
-  "light: --input-line on --surface",
-  "dark: --input-line on --ground",
-  "dark: --input-line on --surface",
-];
-
 describe("contrast", () => {
   it("measures black on white as 21 to 1", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
@@ -155,16 +144,7 @@ describe("contrast", () => {
     })),
   );
 
-  it.each(results.filter((r) => !KNOWN_FAILURES.includes(r.name)))(
-    "$name reaches $minimum to 1",
-    ({ ratio, minimum }) => {
-      expect(ratio).toBeGreaterThanOrEqual(minimum);
-    },
-  );
-
-  it("fails only for the known pairs", () => {
-    const failed = results.filter((r) => r.ratio < r.minimum);
-    for (const f of failed) console.info(`Below ${f.minimum}:1  ${f.name}  ${f.ratio.toFixed(2)}`);
-    expect(failed.map((f) => f.name)).toEqual(KNOWN_FAILURES);
+  it.each(results)("$name reaches $minimum to 1", ({ ratio, minimum }) => {
+    expect(ratio).toBeGreaterThanOrEqual(minimum);
   });
 });
