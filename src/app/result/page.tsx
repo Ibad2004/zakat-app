@@ -1,20 +1,8 @@
-// A placeholder until the result report (issue #8). It shows no amount.
 import type { Metadata } from "next";
-import Link from "next/link";
-import styles from "@/components/form.module.css";
+import { ResultScreen } from "@/components/ResultScreen";
 
-export const metadata: Metadata = { title: "Result · Zakat" };
+export const metadata: Metadata = { title: "Zakat result" };
 
 export default function ResultPage() {
-  return (
-    <>
-      <h1>Result</h1>
-      <p>The result report is not ready yet. No zakat amount is shown here.</p>
-      <p>
-        <Link href="/review" className={styles.editLink}>
-          Back to review
-        </Link>
-      </p>
-    </>
-  );
+  return <ResultScreen />;
 }

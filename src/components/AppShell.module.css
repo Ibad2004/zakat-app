@@ -56,3 +56,22 @@
 .footer p {
   margin: 0;
 }
+
+/* The result report uses two columns on wide screens (section 3). */
+@media screen and (min-width: 960px) {
+  .shell:has([data-wide]) {
+    max-inline-size: calc(2 * var(--column-width));
+  }
+}
+
+@media print {
+  .shell {
+    min-block-size: 0;
+    max-inline-size: none;
+  }
+
+  .skipLink,
+  .header {
+    display: none;
+  }
+}

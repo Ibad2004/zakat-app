@@ -192,3 +192,32 @@ button {
     scroll-behavior: auto !important;
   }
 }
+
+/* Printing uses the light colours whatever the screen theme is, and leaves out
+   controls. */
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme]) {
+    color-scheme: light;
+
+    --kashi: #1c3d74;
+    --kashi-dark: #122a52;
+    --ground: #ffffff;
+    --surface: #ffffff;
+    --ink: #17202e;
+    --muted: #4f5b6b;
+    --line: #d6dee3;
+    --line-soft: #e6ecef;
+    --input-line: #7b8794;
+    --gold: #8a6414;
+    --note-bg: #fff4e5;
+    --note-line: #f0d2a8;
+    --note-ink: #7a3e0c;
+  }
+
+  .no-print,
+  button {
+    display: none !important;
+  }
+}

@@ -1,0 +1,375 @@
+"use client";
+
+// The full report. Every figure comes from the rules engine's report; this
+// screen only shows it, and rounds the amount to pay up to a whole rupee.
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { KARATS } from "@/lib/rates/schema";
+import type { Draft } from "@/lib/draft/draft";
+import { formatGrams, formatRupees, roundUpToRupee } from "@/lib/draft/format";
+import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
+import { parseRupees } from "@/lib/draft/parse";
+import { priceDateWarning, zakatGregorianDate } from "@/lib/draft/validate";
+import type { RuleId, ZakatReport } from "@/lib/zakat/types";
+import { BackupButton } from "./BackupControls";
+import { BankDeductionBlock } from "./BankDeductionBlock";
+import { Button } from "./Button";
+import { Card } from "./Card";
+import { SPEC_COPY } from "./flow-copy";
+import form from "./form.module.css";
+import { NotCovered } from "./NotCovered";
+import { ResultPanel } from "./ResultPanel";
+import { RuleLink } from "./RuleLink";
+import styles from "./result.module.css";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <section className={form.stack}>
+        <h2>{title}</h2>
+        {children}
+      </section>
+    </Card>
+  );
+}
+
+function Line({
+  label,
+  amount,
+  ruleId,
+  details,
+}: {
+  label: string;
+  amount: string;
+  ruleId: RuleId;
+  details: string[];
+}) {
+  return (
+    <li className={styles.line}>
+      <div className={styles.lineTop}>
+        <span>{label}</span>
+        <span className="tabular-nums">{amount}</span>
+      </div>
+      {details.map((detail) => (
+        <p key={detail} className={form.muted}>
+          {detail}
+        </p>
+      ))}
+      <RuleLink id={ruleId} className={styles.rule} />
+    </li>
+  );
+}
+
+function Total({ label, paisas }: { label: string; paisas: number }) {
+  return (
+    <p className={`${form.total} ${styles.lineTop} tabular-nums`}>
+      <span>{label}</span>
+      <span>{formatRupees(paisas)}</span>
+    </p>
+  );
+}
+
+function Owned({ report }: { report: ZakatReport }) {
+  return (
+    <Section title="What you own">
+      {report.counted.length === 0 ? (
+        <p>Nothing was counted.</p>
+      ) : (
+        <ul className={styles.lines}>
+          {report.counted.map((line, index) => (
+            <Line
+              key={index}
+              label={line.label}
+              amount={formatRupees(line.amountPaisas)}
+              ruleId={line.ruleId}
+              details={[
+                ...(line.weight ? [`Weight: ${formatGrams(line.weight.totalMilligrams)}`] : []),
+                line.valuation,
+              ]}
+            />
+          ))}
+        </ul>
+      )}
+      <Total label="Total counted" paisas={report.totalCountedPaisas} />
+    </Section>
+  );
+}
+
+function NotCountedLines({ report }: { report: ZakatReport }) {
+  return (
+    <Section title="Not counted">
+      {report.notCounted.length === 0 ? (
+        <p>Nothing you entered was left out.</p>
+      ) : (
+        <ul className={styles.lines}>
+          {report.notCounted.map((line, index) => (
+            <Line
+              key={index}
+              label={line.label}
+              amount={
+                line.amountPaisas === null ? "No value given" : formatRupees(line.amountPaisas)
+              }
+              ruleId={line.ruleId}
+              details={[line.reason]}
+            />
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function DebtLines({ report }: { report: ZakatReport }) {
+  return (
+    <Section title="Debts subtracted">
+      {report.debts.length === 0 ? (
+        <p>No debts were subtracted. This version does not ask about debts yet.</p>
+      ) : (
+        <ul className={styles.lines}>
+          {report.debts.map((debt, index) => (
+            <Line
+              key={index}
+              label={debt.label}
+              amount={formatRupees(debt.subtractedPaisas)}
+              ruleId={debt.ruleId}
+              details={[`Owed: ${formatRupees(debt.owedPaisas)}`, debt.reason]}
+            />
+          ))}
+        </ul>
+      )}
+      <Total label="Total debts subtracted" paisas={report.totalDebtsSubtractedPaisas} />
+    </Section>
+  );
+}
+
+function goldMilligrams(report: ZakatReport): number {
+  return report.counted.reduce(
+    (total, line) =>
+      total + (line.category === "gold" ? (line.weight?.totalMilligrams ?? 0) : 0),
+    0,
+  );
+}
+
+/** The last part of the calculation, in words, for each status. */
+export function calculationSteps(report: ZakatReport): string[] {
+  const net = formatRupees(report.netWealthPaisas);
+  if (report.status === "undetermined") {
+    return ["No amount is calculated, because the rules do not say whether the nisab is reached."];
+  }
+  if (report.status === "year-restarted") {
+    return ["No amount is calculated, because the zakat year restarts."];
+  }
+  if (report.status === "not-due") {
+    return [
+      `Net wealth: ${net}.`,
+      report.netWealthPaisas <= 0
+        ? "It is zero or less, so there is nothing to compare with the nisab."
+        : report.nisab.comparedBy === "weight"
+          ? `Your gold weighs ${formatGrams(goldMilligrams(report))}, which is below ${formatGrams(report.nisab.milligrams)}.`
+          : `It is below the nisab of ${formatRupees(report.nisab.valuePaisas!)}.`,
+      "So 2.5% is not calculated.",
+    ];
+  }
+
+  const exact = report.zakatPaisas!;
+  return [
+    `Net wealth: ${net}.`,
+    report.nisab.comparedBy === "weight"
+      ? `Your gold weighs ${formatGrams(goldMilligrams(report))}, which is at or above ${formatGrams(report.nisab.milligrams)}.`
+      : report.nisab.valuePaisas === null
+        ? "It is at or above the nisab at every price of the karats you hold."
+        : `It is at or above the nisab of ${formatRupees(report.nisab.valuePaisas)}.`,
+    `2.5% is one fortieth: ${net} ÷ 40.`,
+    `Zakat: ${formatRupees(exact)}${report.netWealthPaisas % 40 === 0 ? "" : ", rounded up to the next paisa"}.`,
+    `To pay, rounded up to the next whole rupee: ${formatRupees(roundUpToRupee(exact))}.`,
+  ];
+}
+
+function AddsUp({ report }: { report: ZakatReport }) {
+  const { nisab } = report;
+  return (
+    <Section title="How it adds up">
+      <h3>Net wealth</h3>
+      <dl className={`${form.rows} tabular-nums`}>
+        <div className={form.row}>
+          <dt>Total counted</dt>
+          <dd>{formatRupees(report.totalCountedPaisas)}</dd>
+        </div>
+        <div className={form.row}>
+          <dt>Less debts subtracted</dt>
+          <dd>{formatRupees(report.totalDebtsSubtractedPaisas)}</dd>
+        </div>
+      </dl>
+      <Total label="Net wealth" paisas={report.netWealthPaisas} />
+
+      <h3>Nisab</h3>
+      <p>
+        {nisab.metal === "gold" ? "Gold" : "Silver"}, {formatGrams(nisab.milligrams)}.{" "}
+        {nisab.reason}
+      </p>
+      <p className="tabular-nums">
+        {nisab.valuePaisas === null
+          ? "Value in rupees: not given, because you hold gold of more than one karat."
+          : `Value: ${formatRupees(nisab.valuePaisas)}`}
+        {nisab.comparedBy === "weight" ? " The gold is compared by weight." : ""}
+      </p>
+      <RuleLink id={nisab.ruleId} className={styles.rule} />
+
+      <h3>The 2.5% calculation</h3>
+      <ol className="tabular-nums">
+        {calculationSteps(report).map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
+      <RuleLink id={report.zakatRuleId} className={styles.rule} />
+    </Section>
+  );
+}
+
+function Notes({ report }: { report: ZakatReport }) {
+  // The ones that depend on what was entered come first.
+  const points = [...report.openPoints].sort(
+    (a, b) => Number(b.affectsThisResult) - Number(a.affectsThisResult),
+  );
+  return (
+    <>
+      <Section title="Notes">
+        <ul className={styles.lines}>
+          {report.notes.map((note) => (
+            <li key={note.message} className={styles.line}>
+              <p>{note.message}</p>
+              <RuleLink id={note.ruleId} className={styles.rule} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+      <Section title="Open points for the scholar">
+        <ul className={styles.lines}>
+          {points.map((point) => (
+            <li key={point.id} className={styles.line}>
+              <p>
+                <strong>{point.question}</strong>
+              </p>
+              <p className={form.muted}>
+                {point.affectsThisResult
+                  ? "Applies to what you entered."
+                  : "Does not apply to what you entered."}
+              </p>
+              <p>{point.applied}</p>
+              <RuleLink id={point.ruleId} className={styles.rule} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
+}
+
+const SOURCE_NAMES = {
+  user: "typed by you",
+  current: "current rates",
+  "last-saved": "last saved rates",
+} as const;
+
+function Prices({ report, draft }: { report: ZakatReport; draft: Draft }) {
+  const { ratesUsed } = report;
+  const unit = draft.prices.unit === "per-tola" ? "per tola" : "per gram";
+  const typed = (text: string) => {
+    const parsed = parseRupees(text);
+    return parsed.ok ? `${formatRupees(parsed.value)} ${unit}` : "";
+  };
+  const rows = [
+    ...KARATS.filter((karat) => ratesUsed.goldPerGramPaisas[karat] !== undefined).map(
+      (karat) => ({
+        label: `${karat}K gold`,
+        typed: typed(draft.prices.gold[karat]),
+        used: ratesUsed.goldPerGramPaisas[karat]!,
+      }),
+    ),
+    { label: "Silver", typed: typed(draft.prices.silver), used: ratesUsed.silverPerGramPaisas },
+  ];
+  const warning = priceDateWarning(draft);
+
+  return (
+    <Section title="Prices used">
+      <p>
+        {ratesUsed.kind === "market" ? "Market" : "Buy-back"} rate, {SOURCE_NAMES[ratesUsed.source]},
+        dated {formatGregorian(ratesUsed.date)}.
+      </p>
+      <table className={`${form.prices} tabular-nums`}>
+        <caption>The calculation uses whole paisas per gram</caption>
+        <thead>
+          <tr>
+            <th scope="col">Price</th>
+            <th scope="col">As typed</th>
+            <th scope="col">Used per gram</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              <td>{row.typed}</td>
+              <td>{formatRupees(row.used)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {warning && <p className={form.note}>{warning}</p>}
+    </Section>
+  );
+}
+
+function ZakatDate({ report, draft }: { report: ZakatReport; draft: Draft }) {
+  const gregorian = zakatGregorianDate(draft);
+  const { adjustment } = draft.zakatDate;
+  return (
+    <Section title="Zakat date">
+      <p>Hijri: {formatHijri(report.zakatDate)}</p>
+      <p>
+        Gregorian:{" "}
+        {gregorian ? formatGregorian(gregorian) : "not available in this browser"}
+        {gregorian && adjustment !== 0
+          ? `, moved one day ${adjustment === 1 ? "later" : "earlier"} for moon sighting`
+          : ""}
+      </p>
+    </Section>
+  );
+}
+
+export function ResultReport({ report, draft }: { report: ZakatReport; draft: Draft }) {
+  const name = draft.person.name.trim();
+  return (
+    // Lets the page frame widen for two columns on large screens.
+    <div className={styles.report} data-wide>
+      <div className={styles.summary}>
+        <h1 className={form.title}>{name ? `Zakat result for ${name}` : "Zakat result"}</h1>
+        <ResultPanel report={report} draft={draft} />
+        <p>
+          <strong>{SPEC_COPY["result.disclaimer"]}</strong>
+        </p>
+        <NotCovered />
+        <div className={`${form.actions} no-print`}>
+          <Button onClick={() => window.print()}>Print / Save as PDF</Button>
+          <BackupButton />
+          <Link href="/review" className={form.editLink}>
+            Back to review
+          </Link>
+          <Link href="/" className={form.editLink}>
+            Home
+          </Link>
+        </div>
+      </div>
+      <div className={styles.ledger}>
+        <Owned report={report} />
+        <NotCountedLines report={report} />
+        <DebtLines report={report} />
+        <AddsUp report={report} />
+        <BankDeductionBlock result={report.bankDeduction} />
+        <Notes report={report} />
+        <Prices report={report} draft={draft} />
+        <ZakatDate report={report} draft={draft} />
+      </div>
+    </div>
+  );
+}

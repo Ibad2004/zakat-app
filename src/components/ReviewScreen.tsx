@@ -8,8 +8,8 @@ import type { AssetStepId, Draft, HijriFields, WeightFields } from "@/lib/draft/
 import { formatGrams, formatRupees } from "@/lib/draft/format";
 import { formatGregorian, hijriMonthNames } from "@/lib/draft/hijri";
 import { parseRupees } from "@/lib/draft/parse";
-import { findStep, stepHref, STEPS } from "@/lib/draft/steps";
-import { toEngineInput, type Problem } from "@/lib/draft/toEngineInput";
+import { stepHref, STEPS } from "@/lib/draft/steps";
+import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { useDraft } from "@/lib/draft/useDraft";
 import {
   hasEntries,
@@ -23,7 +23,9 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { CALENDAR_MISSING, STEP_COPY } from "./flow-copy";
 import styles from "./form.module.css";
+import { NotCovered } from "./NotCovered";
 import { priceRows, PriceTable } from "./PriceTable";
+import { ProblemList } from "./ProblemList";
 import { useCalendarSupported } from "./useCalendar";
 import { VisuallyHidden } from "./VisuallyHidden";
 
@@ -174,14 +176,6 @@ function Rows({ rows }: { rows: Row[] }) {
   );
 }
 
-function problemText(problem: Problem): string {
-  const topic = problem.step === "setup" ? "Zakat date" : findStep(problem.step)!.topic;
-  return `${topic}: ${problem.message}`;
-}
-
-const problemHref = (problem: Problem) =>
-  problem.step === "setup" ? "/setup?from=review" : stepHref(problem.step, true);
-
 export function ReviewScreen() {
   const [draft] = useDraft();
   const router = useRouter();
@@ -190,11 +184,6 @@ export function ReviewScreen() {
   const warning = priceDateWarning(draft);
   const rows = priceRows(draft);
   const { prices } = draft;
-
-  // One line for each different thing that is missing.
-  const missing = result.ok
-    ? []
-    : [...new Map(result.problems.map((p) => [problemText(p), problemHref(p)]))];
 
   return (
     <div className={styles.stack}>
@@ -246,18 +235,14 @@ export function ReviewScreen() {
         {warning && <p className={styles.note}>{warning}</p>}
       </Section>
 
-      {missing.length > 0 && (
+      {!result.ok && (
         <div id="missing">
           <h2>Still needed before calculating</h2>
-          <ul className={styles.problems}>
-            {missing.map(([text, href]) => (
-              <li key={text}>
-                <Link href={href}>{text}</Link>
-              </li>
-            ))}
-          </ul>
+          <ProblemList problems={result.problems} />
         </div>
       )}
+
+      <NotCovered />
 
       <div className={styles.actions}>
         <Button

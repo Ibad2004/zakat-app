@@ -1,0 +1,224 @@
+/* The result report. Tokens only. */
+
+.report,
+.summary,
+.ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Section 3: two columns from 960 px, summary first and ledger beside it. */
+@media screen and (min-width: 960px) {
+  .report {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+.panel {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--result-bg);
+  color: var(--on-kashi);
+}
+
+/* The 24 px tile band. The tile colour is for decoration only. */
+.tiles {
+  block-size: 24px;
+  background-image:
+    linear-gradient(45deg, var(--firoza-tile) 25%, transparent 25% 75%, var(--firoza-tile) 75%),
+    linear-gradient(45deg, var(--firoza-tile) 25%, transparent 25% 75%, var(--firoza-tile) 75%);
+  background-position:
+    0 0,
+    12px 12px;
+  background-size: 24px 24px;
+}
+
+.panelBody {
+  padding: 16px;
+}
+
+.panelBody h2 {
+  color: var(--on-kashi);
+}
+
+.panelBody p:last-child {
+  margin-block-end: 0;
+}
+
+.panelLabel {
+  margin-block-end: 4px;
+}
+
+.panelTitle {
+  font-size: var(--text-title-step);
+}
+
+/* The result figure appearing once is the only motion; reduced motion turns it
+   off in globals.css. */
+.figure {
+  margin-block-end: 4px;
+  font-size: var(--text-figure);
+  font-weight: var(--weight-strong);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  animation: appear 0.4s ease-out 1;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.panelMuted {
+  color: var(--on-kashi-muted);
+  font-size: var(--text-small);
+}
+
+.panel a,
+.panel a:hover {
+  color: var(--on-kashi);
+}
+
+.panelLink {
+  display: inline-block;
+  padding-block: 12px;
+}
+
+/* The usual focus colour does not show on the panel. */
+.panel :focus-visible {
+  outline-color: var(--on-kashi);
+}
+
+.lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  padding-block: 8px;
+  border-block-end: 1px solid var(--line-soft);
+}
+
+.line p {
+  margin-block: 0 4px;
+}
+
+.lineTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.lineTop > :last-child {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.rule {
+  display: inline-block;
+  padding-block: 12px;
+  font-size: var(--text-small);
+}
+
+.bank {
+  padding: 16px;
+  border: 1px solid var(--note-line);
+  border-radius: var(--radius-card);
+  background: var(--note-bg);
+  color: var(--note-ink);
+}
+
+.bank h2,
+.bank h3 {
+  color: var(--note-ink);
+}
+
+.bank a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--note-ink);
+}
+
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scenario {
+  padding: 8px;
+  border: 1px solid var(--note-line);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.scenario h3 {
+  color: var(--ink);
+  font-size: var(--text-small);
+}
+
+.scenario dt {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.scenario dd {
+  margin: 0 0 8px;
+}
+
+.scenario small {
+  display: block;
+}
+
+@media print {
+  .report {
+    display: block;
+  }
+
+  .summary > *,
+  .ledger > * {
+    margin-block-end: 12px;
+  }
+
+  /* Browsers often leave out backgrounds, so nothing relies on one. */
+  .panel,
+  .bank {
+    border: 2px solid var(--ink);
+    background: none;
+    color: var(--ink);
+  }
+
+  .panelBody h2,
+  .panelMuted,
+  .panel a,
+  .bank h2,
+  .bank h3,
+  .bank a {
+    color: var(--ink);
+  }
+
+  .tiles {
+    display: none;
+  }
+
+  .figure {
+    animation: none;
+  }
+
+  .line,
+  .scenario,
+  .panel {
+    break-inside: avoid;
+  }
+}

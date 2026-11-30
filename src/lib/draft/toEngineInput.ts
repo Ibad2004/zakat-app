@@ -40,6 +40,22 @@ export function listProblems(draft: Draft): Problem[] {
   return [...setup, ...steps];
 }
 
+const ENGINE_FIELDS: [string, Problem["step"]][] = [
+  ["zakatDate", "setup"],
+  ["wealthFellToZero", "setup"],
+  ["rates", "prices"],
+  ["cashPaisas", "cash"],
+  ["bankBalances", "bank"],
+  ["gold", "gold"],
+  ["silverGrams", "silver"],
+  ["businessStock", "business-stock"],
+];
+
+/** The screen for an engine error. Errors about the whole input go to cash. */
+export function stepForPath(path: string): Problem["step"] {
+  return ENGINE_FIELDS.find(([field]) => path.startsWith(field))?.[1] ?? "cash";
+}
+
 const paisas = (text: string): number => {
   const parsed = parseRupees(text);
   if (!parsed.ok) throw new Error("Checked by listProblems");
@@ -91,7 +107,7 @@ export function toEngineInput(draft: Draft): EngineInputResult {
     return {
       ok: false,
       problems: checked.errors.map(({ path, message }) => ({
-        step: "cash",
+        step: stepForPath(path),
         field: path,
         message,
       })),

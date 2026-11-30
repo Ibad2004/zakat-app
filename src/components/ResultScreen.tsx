@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+import { calculateZakat } from "@/lib/zakat/calculate";
+import { stepForPath, toEngineInput, type Problem } from "@/lib/draft/toEngineInput";
+import { useDraft } from "@/lib/draft/useDraft";
+import { localDate, rememberResult, summarise } from "@/lib/storage/result";
+import { useHydrated } from "@/lib/storage/useStorage";
+import form from "./form.module.css";
+import { NotCovered } from "./NotCovered";
+import { ProblemList } from "./ProblemList";
+import { ResultReport } from "./ResultReport";
+
+function calculate(converted: ReturnType<typeof toEngineInput>) {
+  if (!converted.ok) return { ok: false as const, problems: converted.problems };
+  const result = calculateZakat(converted.input);
+  if (result.ok) return { ok: true as const, input: converted.input, report: result.report };
+  const problems: Problem[] = result.errors.map(({ path, message }) => ({
+    step: stepForPath(path),
+    field: path,
+    message,
+  }));
+  return { ok: false as const, problems };
+}
+
+export function ResultScreen() {
+  const hydrated = useHydrated();
+  const [draft] = useDraft();
+  const outcome = hydrated ? calculate(toEngineInput(draft)) : null;
+  const input = outcome?.ok ? outcome.input : null;
+  const report = outcome?.ok ? outcome.report : null;
+
+  // Kept for the Home screen. Saving the same result again changes nothing.
+  useEffect(() => {
+    if (input && report) rememberResult(summarise(input, report, localDate(new Date())));
+  }, [input, report]);
+
+  // Nothing is said about the entries before they have been read.
+  if (outcome === null) return <h1 className={form.title}>Zakat result</h1>;
+
+  if (!outcome.ok) {
+    return (
+      <div className={form.stack}>
+        <h1 className={form.title}>Zakat result</h1>
+        <p>The result cannot be calculated yet. These need attention:</p>
+        <ProblemList problems={outcome.problems} />
+        <NotCovered />
+        <Link href="/review" className={form.editLink}>
+          Back to review
+        </Link>
+      </div>
+    );
+  }
+
+  return <ResultReport report={outcome.report} draft={draft} />;
+}
