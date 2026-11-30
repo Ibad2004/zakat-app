@@ -1,4 +1,10 @@
 import type { Metadata } from "next";
+import { AppShell } from "@/components/AppShell";
+import { ThemeSync } from "@/components/ThemeSync";
+import { themeScript } from "@/lib/theme/theme-script";
+import { nastaliq, plex } from "./fonts";
+import "./globals.css";
+import { DEFAULT_LANGUAGE, LANGUAGES } from "./language";
 
 export const metadata: Metadata = {
   title: "Zakat",
@@ -6,9 +12,24 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const { lang, dir } = LANGUAGES[DEFAULT_LANGUAGE];
+
   return (
-    <html lang="en">
-      <body>{children}</body>
+    // The script sets data-theme before React loads, so <html> differs from
+    // what the server sent.
+    <html
+      lang={lang}
+      dir={dir}
+      className={`${plex.variable} ${nastaliq.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body>
+        <ThemeSync />
+        <AppShell language={DEFAULT_LANGUAGE}>{children}</AppShell>
+      </body>
     </html>
   );
 }
