@@ -9,14 +9,16 @@ Zakat is a zakat planner for people in Pakistan.
 ## What it does
 
 - Calculates zakat step by step for cash, bank balances, gold, silver, business stock and other assets, and subtracts the debts that may be subtracted.
-- Uses gold and silver rates for the day of calculation, or a rate you enter yourself.
+- Version 1 uses gold and silver prices that you type in: the local shop price, per tola or per gram. They are to be saved on your device with their date. Automatic rates are planned for later ([issue #19](https://github.com/Ibad2004/zakat-app/issues/19)).
 - Shows which rule produced every line of the result.
 - Covers Pakistan-specific cases: committee (BC), provident fund, prize bonds, plots, and the bank deduction on 1st Ramadan.
 - Planned for later in version 1: a separate calculation for each family member, a payment tracker, and Urdu with a right-to-left layout.
 
 ## Fiqh
 
-The app follows the **Hanafi** fiqh only. Each rule names its source in [docs/zakat-rules.md](docs/zakat-rules.md). The rules are a draft that still needs to be checked by a qualified mufti. For your own situation, **confirm with a scholar**.
+The app follows the **Hanafi** fiqh only. Each rule names its source in [docs/zakat-rules.md](docs/zakat-rules.md). The rules are a draft that still needs to be checked by a qualified mufti.
+
+This app is a calculation aid. Have a scholar review your result: for your own situation, **confirm with a scholar**.
 
 ## Privacy
 
@@ -32,8 +34,6 @@ npm run dev
 ```
 
 Then open http://localhost:3000.
-
-To configure the rates service, copy `.env.example` to `.env.local` and set `RATES_API_KEY`. Never commit that file.
 
 | Script | What it does |
 | --- | --- |
