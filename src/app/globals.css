@@ -1,0 +1,194 @@
+/* Design tokens and base styles. Source: docs/zakat-design-spec.md.
+   Colours are written only in this file. */
+
+:root {
+  color-scheme: light;
+
+  /* Section 1 */
+  --kashi: #1c3d74;
+  --kashi-dark: #122a52;
+  --firoza: #1e6b67;
+  --firoza-tile: #3fa39c;
+  --ground: #f4f7f8;
+  --surface: #ffffff;
+  --ink: #17202e;
+  --muted: #4f5b6b;
+  --line: #d6dee3;
+  --line-soft: #e6ecef;
+  --input-line: #b8c5ce;
+  --gold: #8a6414;
+  --selected-bg: #e8eef6;
+  --note-bg: #fff4e5;
+  --note-line: #f0d2a8;
+  --note-ink: #7a3e0c;
+  --on-kashi: #ffffff;
+  --on-kashi-muted: #cfe0f2;
+
+  /* Roles the spec describes without a token name. The light button text is
+     not given; it uses the spec's white. */
+  --on-firoza: #ffffff;
+  --result-bg: #1c3d74;
+
+  /* Section 2. Sizes are in rem so that text can be zoomed. */
+  --font-latin: var(--font-plex), system-ui, sans-serif;
+  --font-urdu: var(--font-nastaliq), serif;
+  --line-height-latin: 1.5;
+  --line-height-urdu: 2.2;
+  --text-figure: 2.875rem; /* 46px */
+  --text-title: 2.125rem; /* 34px */
+  --text-title-step: 1.625rem; /* 26px */
+  --text-section: 1rem; /* 16px */
+  --text-body: 1rem; /* 16px */
+  --text-small: 0.8125rem; /* 13px, the smallest size */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  /* Section 3 */
+  --page-padding: clamp(16px, 5vw, 20px);
+  --column-width: 560px;
+  --radius-card: 16px;
+  --radius-input: 12px;
+  --radius-button: 14px;
+  --radius-pill: 22px;
+  --touch-target: 44px;
+  --primary-button-height: 52px;
+
+  /* Section 7 */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ground: #0f1722;
+  --surface: #18222f;
+  --ink: #e8eef3;
+  --muted: #a7b3c1;
+  --line: #2a3644;
+  --line-soft: #223040;
+  --input-line: #3a4858;
+  --kashi: #8fb4e8;
+  /* No dark link hover colour is given, so hover keeps the link colour. */
+  --kashi-dark: #8fb4e8;
+  --firoza: #5cc2ba;
+  --on-firoza: #06201f;
+  --gold: #e0b653;
+  --selected-bg: #22385a;
+  --note-bg: #2e2112;
+  --note-line: #5a3e1c;
+  --note-ink: #f2c58a;
+  --result-bg: #13294d;
+  --on-kashi: #ffffff;
+  --on-kashi-muted: #b9cde6;
+}
+
+/* Without JavaScript there is no data-theme, so the device setting applies.
+   A test keeps these values the same as the block above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+
+    --ground: #0f1722;
+    --surface: #18222f;
+    --ink: #e8eef3;
+    --muted: #a7b3c1;
+    --line: #2a3644;
+    --line-soft: #223040;
+    --input-line: #3a4858;
+    --kashi: #8fb4e8;
+    --kashi-dark: #8fb4e8;
+    --firoza: #5cc2ba;
+    --on-firoza: #06201f;
+    --gold: #e0b653;
+    --selected-bg: #22385a;
+    --note-bg: #2e2112;
+    --note-line: #5a3e1c;
+    --note-ink: #f2c58a;
+    --result-bg: #13294d;
+    --on-kashi: #ffffff;
+    --on-kashi-muted: #b9cde6;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-latin);
+  font-size: var(--text-body);
+  line-height: var(--line-height-latin);
+  overflow-wrap: break-word;
+}
+
+:lang(ur) {
+  font-family: var(--font-urdu);
+  line-height: var(--line-height-urdu);
+}
+
+h1,
+h2,
+h3 {
+  margin-block: 0 0.5em;
+  color: var(--kashi);
+  font-weight: var(--weight-strong);
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: var(--text-title);
+}
+
+h2 {
+  font-size: var(--text-section);
+}
+
+h1:lang(ur),
+h2:lang(ur),
+h3:lang(ur) {
+  line-height: var(--line-height-urdu);
+}
+
+p {
+  margin-block: 0 1em;
+}
+
+a {
+  color: var(--kashi);
+}
+
+a:hover {
+  color: var(--kashi-dark);
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--kashi);
+  outline-offset: var(--focus-offset);
+}
+
+/* Money and weights, so that columns line up (section 2). */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
