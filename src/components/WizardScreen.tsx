@@ -1,0 +1,91 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import type { ComponentType } from "react";
+import type { AssetStepId } from "@/lib/draft/draft";
+import { findStep, stepHref, STEPS, type StepId } from "@/lib/draft/steps";
+import { draftStore } from "@/lib/draft/store";
+import { useDraft } from "@/lib/draft/useDraft";
+import { hasEntries, saidNone, validateStep } from "@/lib/draft/validate";
+import {
+  BankStep,
+  CashStep,
+  GoldStep,
+  SilverStep,
+  StockStep,
+  type StepProps,
+} from "./AssetSteps";
+import { Button } from "./Button";
+import { ErrorText } from "./Field";
+import { STEP_COPY } from "./flow-copy";
+import { useStepForm, WhyDisclosure, WizardHeader } from "./flow-parts";
+import styles from "./form.module.css";
+import { PricesStep } from "./PricesStep";
+
+const BODIES: Record<StepId, ComponentType<StepProps>> = {
+  cash: CashStep,
+  bank: BankStep,
+  gold: GoldStep,
+  silver: SilverStep,
+  "business-stock": StockStep,
+  prices: PricesStep,
+};
+
+export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromReview: boolean }) {
+  const [draft] = useDraft();
+  const router = useRouter();
+
+  const index = STEPS.findIndex((step) => step.id === stepId);
+  const step = findStep(stepId)!;
+  const previous = STEPS[index - 1];
+  const following = STEPS[index + 1];
+
+  // From the review screen, both directions lead back to it.
+  const back = fromReview ? "/review" : previous ? stepHref(previous.id) : "/setup";
+  const next = fromReview || !following ? "/review" : stepHref(following.id);
+  const nextLabel =
+    next === "/review"
+      ? fromReview
+        ? "Back to review"
+        : "Next: review"
+      : `Next: ${following.topic.toLowerCase()}`;
+
+  const { errorFor, errorCount, submit } = useStepForm(
+    () => validateStep(draftStore.get(), stepId),
+    () => router.push(next),
+  );
+
+  const { title, skip, why } = STEP_COPY[stepId];
+  const Body = BODIES[stepId];
+  const asset = stepId === "prices" ? null : (stepId as AssetStepId);
+  // Offered only while the step is empty, so it never throws entries away.
+  const canSkip = asset !== null && !hasEntries(draft, asset);
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate>
+      <WizardHeader back={back} number={index + 1} count={STEPS.length} topic={step.topic} />
+      <h1 className={styles.title}>{title}</h1>
+      <Body draft={draft} errorFor={errorFor} />
+      <WhyDisclosure why={why} />
+
+      <div className={styles.actions}>
+        {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
+        {asset !== null && saidNone(draft, asset) && (
+          <p className={styles.muted}>You chose: {skip}</p>
+        )}
+        {canSkip && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              draftStore.update((old) => ({ ...old, none: { ...old.none, [asset]: true } }));
+              router.push(next);
+            }}
+          >
+            {skip}
+          </Button>
+        )}
+        <Button type="submit">{nextLabel}</Button>
+      </div>
+    </form>
+  );
+}
