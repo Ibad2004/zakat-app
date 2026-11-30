@@ -1,7 +1,8 @@
-// Text for the setup, wizard and review screens, kept in one place.
-// SPEC_COPY is from section 6 of docs/zakat-design-spec.md. RULE_QUOTES and
-// SOURCES are word for word from docs/zakat-rules.md. Tests check both. The
-// remaining labels and hints are not given in either document.
+// Shared text for the setup and wizard screens. SPEC_COPY is from section 6 of
+// docs/zakat-design-spec.md. RULE_QUOTES and the sources are taken from
+// docs/zakat-rules.md. Tests check both. The step titles and "I have no ..."
+// lines other than gold are not given in either document, and neither are most
+// labels, hints and messages in the screen and draft files.
 import type { StepId } from "@/lib/draft/steps";
 
 export const SPEC_COPY = {
