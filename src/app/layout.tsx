@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
+import { StorageNotice } from "@/components/StorageNotice";
 import { ThemeSync } from "@/components/ThemeSync";
 import { themeScript } from "@/lib/theme/theme-script";
 import { nastaliq, plex } from "./fonts";
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <ThemeSync />
-        <AppShell language={DEFAULT_LANGUAGE}>{children}</AppShell>
+        <AppShell language={DEFAULT_LANGUAGE}>
+          <StorageNotice />
+          {children}
+        </AppShell>
       </body>
     </html>
   );

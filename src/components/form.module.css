@@ -309,3 +309,19 @@
 .startLink:hover {
   color: var(--on-firoza);
 }
+
+.confirm {
+  padding: 12px;
+  border: 2px solid var(--kashi);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.notice {
+  margin-block-end: 16px;
+}
+
+.inside {
+  padding-block-end: 12px;
+}
