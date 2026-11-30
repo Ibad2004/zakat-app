@@ -111,6 +111,7 @@ Check every dark pair for 4.5:1 contrast when building; adjust a value if a chec
 | action.backup | Save a backup file | بیک اپ فائل محفوظ کریں |
 | error.number | Enter a number, like 2 or 2.5 | کوئی عدد لکھیں، جیسے 2 یا 2.5 |
 | error.negative | This can't be less than zero | یہ صفر سے کم نہیں ہو سکتا |
+
 Urdu strings must be checked by a native reader before launch.
 
 ## 7. Accessibility rules
