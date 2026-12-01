@@ -43,6 +43,33 @@ export const RULE_QUOTES = {
   cash: "Counted in full",
   bank: "Counted in full, including money received during the year",
   stock: "Business stock (goods bought to sell)",
+  lentExpected: "Money lent to others (expected to come back)",
+  lentPaying:
+    "Counted. The lender may pay each year, or pay for all past years when it is returned. If it is never returned, nothing is owed",
+  lentNotExpected: "Nothing is owed on it unless it is repaid",
+  sharesTrade: "Shares bought to trade",
+  sharesLongTerm:
+    "Counted on the zakatable part of the company only (scholars give a formula from the company's accounts). The app counts the full market value unless the user enters the zakatable part",
+  bonds: "Prize bonds: confirm counting at face value.",
+  plotResale: "Counted. If the intention changes to keeping it, it stops being counted",
+  plotValue: "Current market value, not purchase price",
+  plotOwnUse: "Plot or property bought to live in, to build a home, or to rent out",
+  plotRent: "Not counted (rent received becomes cash and is counted)",
+  plotUnclear: "Not counted until it is sold; then the cash is counted",
+  committeePaid: "Committee (BC) money paid in, not yet received",
+  committeeEarly:
+    "If the person has received more from the committee than they have paid in, the difference is a loan they owe, and it is subtracted if it will be paid back within the coming Islamic year.",
+  fund: "Provident fund (GP fund) deducted compulsorily and not yet received",
+  fundRule:
+    "Not counted until received. Any part the employee chose to have deducted is counted every year",
+  debtsNow: "Unpaid bills, money borrowed from a friend that is due, overdue rent or fees.",
+  debtsInstalments:
+    "For a house loan, car financing or any debt paid in instalments, only the instalments due in the coming Islamic year are subtracted, not the whole remaining loan, whether or not the lender is asking for payment now.",
+  mahr: "The classical books differ on whether an unpaid deferred mahr reduces zakat, so the app does not subtract it and refers the user to a scholar (section 9).",
+  bankFacts:
+    "Under the Zakat and Ushr Ordinance 1980, banks deduct 2.5% on 1st Ramadan from savings and profit-and-loss sharing accounts whose balance is at or above a government nisab; current accounts are not deducted.",
+  bankDiffer:
+    "Does the bank's deduction count as zakat paid? The scholars differ, so the app does not decide.",
 } as const;
 
 export interface Source {
@@ -66,6 +93,18 @@ const STONES_SOURCE: Source = {
 };
 
 export const SOURCES = { hawl: HAWL_SOURCE };
+
+const source = (name: string, url: string): Source => ({ name, url });
+
+const PLOT_BINORIA = source(
+  "Jamia Binoria",
+  "https://islamqa.org/hanafi/jamia-binoria/252060/do-i-have-to-pay-zakat-on-land-purchased-for-future-construction-and-renting/",
+);
+
+const COMMITTEE_SOURCE = source(
+  "National Zakat Foundation, Mufti Billal Omarjee",
+  "https://nzf.org.uk/knowledge/zakat-and-committee-money/",
+);
 
 export interface Why {
   /** Rule or section number in docs/zakat-rules.md. */
@@ -127,6 +166,111 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
           name: "Deoband, citing Alamgiri 1:198",
           url: "https://islamqa.org/hanafi/darulifta-deoband/25909/do-we-pay-zaakat-on-current-or-old-prices-of-gold-silver/",
         },
+      ],
+    },
+  },
+  "money-owed": {
+    title: "Does anyone owe you money?",
+    skip: "I have no money owed to me",
+    why: {
+      rule: "3",
+      quotes: [RULE_QUOTES.lentExpected, RULE_QUOTES.lentPaying, RULE_QUOTES.lentNotExpected],
+      sources: [
+        source("Deoband, fatwa 1087/1066/N=11/1438", "https://islamqa.org/?p=137076"),
+        source(
+          "Shaykh Faraz Khan, citing al-Bahr al-Ra'iq",
+          "https://seekersguidance.org/answers/hanafi-fiqh/how-do-i-pay-zakat-on-money-i-lent-out/",
+        ),
+      ],
+    },
+  },
+  shares: {
+    title: "Do you have any shares or prize bonds?",
+    skip: "I have no shares or prize bonds",
+    why: {
+      rule: "3",
+      quotes: [RULE_QUOTES.sharesTrade, RULE_QUOTES.sharesLongTerm, RULE_QUOTES.bonds],
+      sources: [
+        source("Darul Iftaa", "https://islamqa.org/?p=8498"),
+        source(
+          "Mathabah",
+          "https://islamqa.org/hanafi/mathabah/133868/zakah-for-stocks-shares-rrsps-and-resps/",
+        ),
+        source(
+          "Jamia Binoria",
+          "https://islamqa.org/hanafi/jamia-binoria/233474/how-much-zakat-do-i-have-to-pay-on-them/",
+        ),
+      ],
+    },
+  },
+  plots: {
+    title: "Do you have any plots or property?",
+    skip: "I have no plots or property",
+    why: {
+      rule: "3",
+      quotes: [
+        RULE_QUOTES.plotResale,
+        RULE_QUOTES.plotValue,
+        RULE_QUOTES.plotOwnUse,
+        RULE_QUOTES.plotRent,
+        RULE_QUOTES.plotUnclear,
+      ],
+      sources: [
+        PLOT_BINORIA,
+        source("Darul Ifta Birmingham, citing Ahsan al-Fatawa 4:299", "https://islamqa.org/?p=87014"),
+        source("Deoband, fatwa 1246/1070/D=10/1439", "https://islamqa.org/?p=138132"),
+      ],
+    },
+  },
+  committee: {
+    title: "Are you in a committee (BC)?",
+    skip: "I have no committee (BC)",
+    why: {
+      rule: "5.3",
+      quotes: [RULE_QUOTES.committeePaid, RULE_QUOTES.committeeEarly],
+      sources: [COMMITTEE_SOURCE],
+    },
+  },
+  "provident-fund": {
+    title: "Do you have a provident fund?",
+    skip: "I have no provident fund",
+    why: {
+      rule: "4",
+      quotes: [RULE_QUOTES.fund, RULE_QUOTES.fundRule],
+      sources: [
+        source("Deoband, fatwa 1740/D=247K=1430", "https://islamqa.org/?p=26346"),
+        source("Deoband, fatwa 1721/263=TB/1429", "https://islamqa.org/?p=27626"),
+      ],
+    },
+  },
+  debts: {
+    title: "Do you owe any money?",
+    skip: "I have no debts",
+    why: {
+      rule: "5",
+      quotes: [RULE_QUOTES.debtsNow, RULE_QUOTES.debtsInstalments, RULE_QUOTES.mahr],
+      sources: [
+        source(
+          "Darul Ifta Birmingham, citing Radd al-Muhtar 3:218",
+          "https://islamqa.org/hanafi/daruliftaa-birmingham/171280/the-ruling-of-giving-zakaat-on-debt-instalments/",
+        ),
+        source(
+          "Mufti Ismail Moosa, citing Bada'i al-Sana'i 2:90",
+          "https://islamqa.org/hanafi/fatwaa-dot-com/157675/how-to-deduct-debts-when-calculating-zakat/",
+        ),
+      ],
+    },
+  },
+  "bank-deduction": {
+    title: "Did your bank deduct zakat on 1st Ramadan?",
+    skip: "I have no bank deduction",
+    why: {
+      rule: "6",
+      quotes: [RULE_QUOTES.bankFacts, RULE_QUOTES.bankDiffer],
+      sources: [
+        source("Allied Bank", "https://www.abl.com/zakat-on-bank-deposits-pakistan/"),
+        source("Dawn, 6 May 2020", "https://www.dawn.com/news/1554925"),
+        source("UMT Law and Policy Review", "https://journals.umt.edu.pk/index.php/lpr/article/download/4952/2563"),
       ],
     },
   },

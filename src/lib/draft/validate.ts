@@ -5,7 +5,13 @@ import { buildRates, karatsHeld, priceNeededMessage } from "../rates/build";
 import { KARATS, RATE_MESSAGES } from "../rates/schema";
 import { MESSAGES } from "../zakat/schema";
 import type { GoldHolding, Karat, Rates } from "../zakat/types";
-import type { AssetStepId, Draft, HijriFields } from "./draft";
+import type {
+  AssetStepId,
+  CommitteeDraft,
+  Draft,
+  HijriFields,
+  ShareDraft,
+} from "./draft";
 import {
   addDays,
   calendarSupported,
@@ -13,7 +19,7 @@ import {
   hijriToGregorian,
   type HijriDay,
 } from "./hijri";
-import { parseRupees, toLatinDigits } from "./parse";
+import { parseRupees, toLatinDigits, type Parsed } from "./parse";
 import type { StepId } from "./steps";
 import { isWeightEmpty, milligramsToGrams, parseWeight } from "./weight";
 
@@ -32,6 +38,11 @@ export const DRAFT_MESSAGES = {
   karat: "Choose the karat",
   addOne: "Add at least one, or go back to the empty list and choose that you have none",
   confirm: "Check both prices, then confirm them",
+  expectation: "Choose strong or doubtful",
+  purpose: "Choose why you hold these shares",
+  intention: "Choose what you mean to do with it",
+  contribution: "Choose compulsory or voluntary",
+  received: "Choose yes or no",
   unanswered: "This step has not been answered",
 } as const;
 
@@ -113,6 +124,22 @@ export function hasEntries(draft: Draft, step: AssetStepId): boolean {
       return !isWeightEmpty(draft.silver);
     case "business-stock":
       return draft.stockItems.length > 0;
+    case "money-owed":
+      return draft.moneyOwed.length > 0;
+    case "shares":
+      return draft.shares.length > 0 || draft.prizeBonds.length > 0;
+    case "plots":
+      return draft.plots.length > 0;
+    case "committee":
+      return draft.committees.length > 0;
+    case "provident-fund":
+      return draft.providentFunds.length > 0;
+    case "debts":
+      return (
+        draft.dueDebts.length > 0 || draft.loans.length > 0 || draft.deferredMahr.trim() !== ""
+      );
+    case "bank-deduction":
+      return draft.bankDeduction.trim() !== "";
   }
 }
 
@@ -122,6 +149,68 @@ export const saidNone = (draft: Draft, step: AssetStepId) =>
 function money(field: string, text: string): FieldError[] {
   const parsed = parseRupees(text);
   return parsed.ok ? [] : [{ field, message: parsed.message }];
+}
+
+/** A whole number from 0 to the engine's limit of 1000. */
+export function parseCount(text: string): Parsed {
+  const clean = toLatinDigits(text).trim();
+  if (/^[-−]\s*\d/.test(clean)) return { ok: false, message: MESSAGES.negative };
+  if (clean === "") return { ok: false, message: MESSAGES.number };
+  if (!/^\d+$/.test(clean)) return { ok: false, message: MESSAGES.wholeCount };
+  const value = Number(clean);
+  return value > 1000 ? { ok: false, message: MESSAGES.tooLarge } : { ok: true, value };
+}
+
+const chosen = (field: string, value: unknown, message: string): FieldError[] =>
+  value === null ? [{ field, message }] : [];
+
+/** Null until both amounts can be read. */
+export function committeeAmounts(item: CommitteeDraft) {
+  const paidIn = parseRupees(item.paidIn);
+  const received = parseRupees(item.received);
+  return paidIn.ok && received.ok ? { paidIn: paidIn.value, received: received.value } : null;
+}
+
+/** Whether more has been received than paid in, which makes the rest a debt. */
+export function hasExcess(item: CommitteeDraft): boolean {
+  const amounts = committeeAmounts(item);
+  return amounts !== null && amounts.received > amounts.paidIn;
+}
+
+function validateCommittee(item: CommitteeDraft): FieldError[] {
+  const prefix = `bc-${item.id}`;
+  const errors = [
+    ...money(`${prefix}-paid`, item.paidIn),
+    ...money(`${prefix}-received`, item.received),
+  ];
+  const amounts = committeeAmounts(item);
+  if (amounts === null) return errors;
+  // The engine rejects this case, because the rules do not cover it.
+  if (amounts.received > 0 && amounts.received < amounts.paidIn) {
+    errors.push({ field: `${prefix}-received`, message: MESSAGES.committeePartial });
+  }
+  if (hasExcess(item) && item.repaidWithinYear === null) {
+    errors.push({ field: `${prefix}-repaid`, message: MESSAGES.committeeRepayment });
+  }
+  return errors;
+}
+
+/** The zakatable part is optional, and cannot be more than the market value. */
+function validateShare(item: ShareDraft): FieldError[] {
+  const prefix = `share-${item.id}`;
+  const errors = [
+    ...chosen(`${prefix}-purpose`, item.purpose, DRAFT_MESSAGES.purpose),
+    ...money(`${prefix}-value`, item.value),
+  ];
+  if (item.purpose !== "long-term" || item.zakatablePart.trim() === "") return errors;
+
+  const part = parseRupees(item.zakatablePart);
+  const value = parseRupees(item.value);
+  if (!part.ok) errors.push({ field: `${prefix}-part`, message: part.message });
+  else if (value.ok && part.value > value.value) {
+    errors.push({ field: `${prefix}-part`, message: MESSAGES.zakatablePart });
+  }
+  return errors;
 }
 
 function validateAssets(draft: Draft, step: AssetStepId): FieldError[] {
@@ -148,6 +237,45 @@ function validateAssets(draft: Draft, step: AssetStepId): FieldError[] {
         }
         return errors;
       });
+    case "money-owed":
+      return draft.moneyOwed.flatMap((item) => [
+        ...money(`owed-${item.id}-amount`, item.amount),
+        ...chosen(`owed-${item.id}-expectation`, item.expectation, DRAFT_MESSAGES.expectation),
+      ]);
+    case "shares":
+      return [
+        ...draft.shares.flatMap(validateShare),
+        ...draft.prizeBonds.flatMap((b) => money(`bond-${b.id}-value`, b.value)),
+      ];
+    case "plots":
+      return draft.plots.flatMap((item) => [
+        ...money(`plot-${item.id}-value`, item.value),
+        ...chosen(`plot-${item.id}-intention`, item.intention, DRAFT_MESSAGES.intention),
+      ]);
+    case "committee":
+      return draft.committees.flatMap(validateCommittee);
+    case "provident-fund":
+      return draft.providentFunds.flatMap((item) => [
+        ...chosen(`pf-${item.id}-contribution`, item.contribution, DRAFT_MESSAGES.contribution),
+        ...chosen(`pf-${item.id}-received`, item.received, DRAFT_MESSAGES.received),
+        ...money(`pf-${item.id}-amount`, item.amount),
+      ]);
+    case "debts":
+      return [
+        ...draft.dueDebts.flatMap((d) => money(`due-${d.id}-amount`, d.amount)),
+        ...draft.loans.flatMap((loan) => {
+          const count = parseCount(loan.count);
+          return [
+            ...money(`loan-${loan.id}-outstanding`, loan.outstanding),
+            ...money(`loan-${loan.id}-instalment`, loan.instalment),
+            ...(count.ok ? [] : [{ field: `loan-${loan.id}-count`, message: count.message }]),
+          ];
+        }),
+        // Left empty when there is none.
+        ...(draft.deferredMahr.trim() === "" ? [] : money("mahr", draft.deferredMahr)),
+      ];
+    case "bank-deduction":
+      return money("bank-deduction", draft.bankDeduction);
   }
 }
 
@@ -250,6 +378,7 @@ export function validateStep(draft: Draft, step: StepId): FieldError[] {
     // Single-value steps point at their field; list steps at the add button.
     if (step === "cash") return [{ field: "cash", message: MESSAGES.number }];
     if (step === "silver") return [{ field: "silver-weight", message: MESSAGES.number }];
+    if (step === "bank-deduction") return [{ field: step, message: MESSAGES.number }];
     return [{ field: "add", message: DRAFT_MESSAGES.addOne }];
   }
   return validateAssets(draft, step);

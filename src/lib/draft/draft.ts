@@ -114,8 +114,20 @@ export interface PricesDraft {
   confirmed: string | null;
 }
 
-/** The wizard steps that hold assets. Each can be answered with "I have none". */
-export type AssetStepId = "cash" | "bank" | "gold" | "silver" | "business-stock";
+/** The wizard steps that hold answers. Each can be answered with "I have none". */
+export type AssetStepId =
+  | "cash"
+  | "bank"
+  | "gold"
+  | "silver"
+  | "business-stock"
+  | "money-owed"
+  | "shares"
+  | "plots"
+  | "committee"
+  | "provident-fund"
+  | "debts"
+  | "bank-deduction";
 
 /** The answers added in version 2 of the saved data. */
 export interface LaterAnswers {

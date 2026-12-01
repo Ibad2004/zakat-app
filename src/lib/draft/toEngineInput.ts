@@ -9,6 +9,8 @@ import {
   DRAFT_MESSAGES,
   goldHoldings,
   hasEntries,
+  hasExcess,
+  parseCount,
   parseHijriDate,
   readPrices,
   saidNone,
@@ -49,6 +51,14 @@ const ENGINE_FIELDS: [string, Problem["step"]][] = [
   ["gold", "gold"],
   ["silverGrams", "silver"],
   ["businessStock", "business-stock"],
+  ["moneyOwedToThem", "money-owed"],
+  ["shares", "shares"],
+  ["prizeBonds", "shares"],
+  ["plots", "plots"],
+  ["committees", "committee"],
+  ["providentFunds", "provident-fund"],
+  ["debts", "debts"],
+  ["bankDeductionPaisas", "bank-deduction"],
 ];
 
 /** The screen for an engine error. Errors about the whole input go to cash. */
@@ -63,6 +73,80 @@ const paisas = (text: string): number => {
 };
 
 const label = (name: string) => name.trim() || undefined;
+
+const count = (text: string): number => {
+  const parsed = parseCount(text);
+  if (!parsed.ok) throw new Error("Checked by listProblems");
+  return parsed.value;
+};
+
+/** For answers that listProblems has already made sure of. */
+function answered<Value>(value: Value | null): Value {
+  if (value === null) throw new Error("Checked by listProblems");
+  return value;
+}
+
+/** The answers for the steps after business stock. */
+function laterInput(draft: Draft) {
+  return {
+    moneyOwedToThem: draft.moneyOwed.map((item) => ({
+      label: label(item.name),
+      amountPaisas: paisas(item.amount),
+      expectation: answered(item.expectation),
+    })),
+    shares: draft.shares.map((item) => {
+      const purpose = answered(item.purpose);
+      // A part typed before the purpose was changed to trade is not sent.
+      const hasPart = purpose === "long-term" && item.zakatablePart.trim() !== "";
+      return {
+        label: label(item.name),
+        purpose,
+        marketValuePaisas: paisas(item.value),
+        ...(hasPart ? { zakatablePartPaisas: paisas(item.zakatablePart) } : {}),
+      };
+    }),
+    prizeBonds: draft.prizeBonds.map((bond) => ({
+      label: label(bond.name),
+      faceValuePaisas: paisas(bond.value),
+    })),
+    plots: draft.plots.map((plot) => ({
+      label: label(plot.name),
+      currentMarketValuePaisas: paisas(plot.value),
+      firmResaleIntention: answered(plot.intention) === "resell",
+    })),
+    committees: draft.committees.map((item) => ({
+      label: label(item.name),
+      paidInPaisas: paisas(item.paidIn),
+      receivedPaisas: paisas(item.received),
+      // An answer left over from before the amounts changed is not sent.
+      ...(hasExcess(item)
+        ? { excessRepaidWithinComingYear: answered(item.repaidWithinYear) }
+        : {}),
+    })),
+    providentFunds: draft.providentFunds.map((fund) => ({
+      label: label(fund.name),
+      contribution: answered(fund.contribution),
+      received: answered(fund.received),
+      amountPaisas: paisas(fund.amount),
+    })),
+    // Not asked for.
+    otherItems: [],
+    debts: {
+      shortTerm: draft.dueDebts.map((debt) => ({
+        label: label(debt.name),
+        amountPaisas: paisas(debt.amount),
+      })),
+      longTerm: draft.loans.map((loan) => ({
+        label: label(loan.name),
+        outstandingPaisas: paisas(loan.outstanding),
+        instalmentPaisas: paisas(loan.instalment),
+        instalmentsDueInComingYear: count(loan.count),
+      })),
+      deferredMahrPaisas: draft.deferredMahr.trim() === "" ? 0 : paisas(draft.deferredMahr),
+    },
+    bankDeductionPaisas: saidNone(draft, "bank-deduction") ? 0 : paisas(draft.bankDeduction),
+  } satisfies Partial<ZakatInput>;
+}
 
 export function toEngineInput(draft: Draft): EngineInputResult {
   const problems = listProblems(draft);
@@ -89,16 +173,7 @@ export function toEngineInput(draft: Draft): EngineInputResult {
       label: label(item.name),
       marketValuePaisas: paisas(item.value),
     })),
-    // Not asked for yet: issues #11 and #12.
-    moneyOwedToThem: [],
-    shares: [],
-    prizeBonds: [],
-    plots: [],
-    committees: [],
-    providentFunds: [],
-    otherItems: [],
-    debts: { shortTerm: [], longTerm: [], deferredMahrPaisas: 0 },
-    bankDeductionPaisas: 0,
+    ...laterInput(draft),
   };
 
   // The engine has the last word, for limits such as very large totals.

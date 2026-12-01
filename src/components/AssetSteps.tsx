@@ -1,6 +1,6 @@
 "use client";
 
-// The five asset steps. Each is one group of questions.
+// The first five steps, and the pieces every step shares.
 import { flushSync } from "react-dom";
 import { KARATS } from "@/lib/rates/schema";
 import { metalValuePaisas, sumPaisas } from "@/lib/zakat/money";
@@ -23,11 +23,11 @@ export interface StepProps {
 }
 
 /** Any new entry on a step takes back an earlier "I have none". */
-function change(step: AssetStepId, changes: Partial<Draft>) {
+export function change(step: AssetStepId, changes: Partial<Draft>) {
   draftStore.update((old) => ({ ...old, ...changes, none: { ...old.none, [step]: false } }));
 }
 
-const totalPaisas = (texts: string[]) =>
+export const totalPaisas = (texts: string[]) =>
   sumPaisas(
     texts.map((text) => {
       const parsed = parseRupees(text);
@@ -50,19 +50,28 @@ export function CashStep({ draft, errorFor }: StepProps) {
 }
 
 /** Adds an item and moves to its first field. */
-function addItem(step: AssetStepId, changes: (id: number) => Partial<Draft>, focus: string) {
+export function addItem(step: AssetStepId, changes: (id: number) => Partial<Draft>, focus: string) {
   const id = draftStore.get().nextId;
   flushSync(() => change(step, { ...changes(id), nextId: id + 1 }));
   focusField(focus.replace("#", String(id)));
 }
 
-function RemoveButton({ what, onRemove }: { what: string; onRemove: () => void }) {
+export function RemoveButton({
+  what,
+  focus = "add",
+  onRemove,
+}: {
+  what: string;
+  /** Where focus goes afterwards. */
+  focus?: string;
+  onRemove: () => void;
+}) {
   return (
     <Button
       variant="secondary"
       onClick={() => {
         flushSync(onRemove);
-        focusField("add");
+        focusField(focus);
       }}
     >
       Remove <VisuallyHidden>{what}</VisuallyHidden>
@@ -70,11 +79,14 @@ function RemoveButton({ what, onRemove }: { what: string; onRemove: () => void }
   );
 }
 
-function AddButton({
+/** A step's first add button is "add", which is where an empty step points. */
+export function AddButton({
+  id = "add",
   label,
   error,
   onAdd,
 }: {
+  id?: string;
   label: string;
   error?: string;
   onAdd: () => void;
@@ -82,14 +94,14 @@ function AddButton({
   return (
     <>
       <Button
-        id="add"
+        id={id}
         variant="secondary"
-        aria-describedby={error ? "add-error" : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         onClick={onAdd}
       >
         {label}
       </Button>
-      <ErrorText id="add" error={error} />
+      <ErrorText id={id} error={error} />
     </>
   );
 }

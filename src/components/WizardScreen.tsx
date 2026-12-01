@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import type { ComponentType } from "react";
 import type { AssetStepId } from "@/lib/draft/draft";
-import { findStep, stepHref, STEPS, type StepId } from "@/lib/draft/steps";
+import {
+  findStep,
+  inSentence,
+  NUMBERED_STEPS,
+  stepHref,
+  STEPS,
+  type StepId,
+} from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { useDraft } from "@/lib/draft/useDraft";
 import { hasEntries, saidNone, validateStep } from "@/lib/draft/validate";
@@ -15,6 +22,13 @@ import {
   StockStep,
   type StepProps,
 } from "./AssetSteps";
+import {
+  BankDeductionStep,
+  CommitteeStep,
+  DebtsStep,
+  ProvidentFundStep,
+} from "./CommitteeDebtSteps";
+import { MoneyOwedStep, PlotsStep, SharesStep } from "./InvestmentSteps";
 import { Button } from "./Button";
 import { ErrorText } from "./Field";
 import { STEP_COPY } from "./flow-copy";
@@ -28,6 +42,13 @@ const BODIES: Record<StepId, ComponentType<StepProps>> = {
   gold: GoldStep,
   silver: SilverStep,
   "business-stock": StockStep,
+  "money-owed": MoneyOwedStep,
+  shares: SharesStep,
+  plots: PlotsStep,
+  committee: CommitteeStep,
+  "provident-fund": ProvidentFundStep,
+  debts: DebtsStep,
+  "bank-deduction": BankDeductionStep,
   prices: PricesStep,
 };
 
@@ -48,7 +69,7 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
       ? fromReview
         ? "Back to review"
         : "Next: review"
-      : `Next: ${following.topic.toLowerCase()}`;
+      : `Next: ${inSentence(following.topic)}`;
 
   const { errorFor, errorCount, submit } = useStepForm(
     () => validateStep(draftStore.get(), stepId),
@@ -63,7 +84,12 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
-      <WizardHeader back={back} number={index + 1} count={STEPS.length} topic={step.topic} />
+      <WizardHeader
+        back={back}
+        number={stepId === "prices" ? null : index + 1}
+        count={NUMBERED_STEPS.length}
+        topic={step.topic}
+      />
       <h1 className={styles.title}>{title}</h1>
       <Body draft={draft} errorFor={errorFor} />
       <WhyDisclosure why={why} />

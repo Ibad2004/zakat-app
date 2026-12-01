@@ -48,7 +48,8 @@ export function WizardHeader({
   topic,
 }: {
   back: string;
-  number: number;
+  /** Null for a screen after the numbered steps. */
+  number: number | null;
   count: number;
   topic: string;
 }) {
@@ -56,14 +57,12 @@ export function WizardHeader({
     <div className={styles.wizardHeader}>
       <div className={styles.wizardTop}>
         <BackLink href={back} />
-        <p>
-          Step {number} of {count}: {topic}
-        </p>
+        <p>{number === null ? topic : `Step ${number} of ${count}: ${topic}`}</p>
       </div>
       {/* The text above says the same, so the bar is decorative. */}
       <div className={styles.progress} aria-hidden="true">
         {Array.from({ length: count }, (_, i) => (
-          <span key={i} data-done={i < number} />
+          <span key={i} data-done={number === null || i < number} />
         ))}
       </div>
     </div>

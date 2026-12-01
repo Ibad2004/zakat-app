@@ -8,11 +8,12 @@ import type { AssetStepId, Draft, HijriFields, WeightFields } from "@/lib/draft/
 import { formatGrams, formatRupees } from "@/lib/draft/format";
 import { formatGregorian, hijriMonthNames } from "@/lib/draft/hijri";
 import { parseRupees } from "@/lib/draft/parse";
-import { stepHref, STEPS } from "@/lib/draft/steps";
+import { inSentence, stepHref, STEPS } from "@/lib/draft/steps";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { useDraft } from "@/lib/draft/useDraft";
 import {
   hasEntries,
+  hasExcess,
   priceDateWarning,
   pricesConfirmed,
   saidNone,
@@ -22,8 +23,9 @@ import { parseWeight } from "@/lib/draft/weight";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { CALENDAR_MISSING, STEP_COPY } from "./flow-copy";
+import { PLOT_INTENTIONS } from "./InvestmentSteps";
+import { loanSubtraction } from "./CommitteeDebtSteps";
 import styles from "./form.module.css";
-import { NotCovered } from "./NotCovered";
 import { priceRows, PriceTable } from "./PriceTable";
 import { ProblemList } from "./ProblemList";
 import { useCalendarSupported } from "./useCalendar";
@@ -64,6 +66,11 @@ function weightValue(weight: WeightFields): string {
 }
 
 const join = (...parts: (string | undefined)[]) => parts.filter(Boolean).join(", ");
+
+const answer = (value: boolean | null, yes: string, no: string) =>
+  value === null ? "not answered" : value ? yes : no;
+
+const totalRow = (texts: string[], label = "Total"): Row => ({ label, value: total(texts) });
 
 function assetRows(draft: Draft, step: AssetStepId): Row[] {
   switch (step) {
@@ -106,6 +113,113 @@ function assetRows(draft: Draft, step: AssetStepId): Row[] {
       }));
       return [...rows, { label: "Total", value: total(draft.stockItems.map((s) => s.value)) }];
     }
+    case "money-owed":
+      return [
+        ...draft.moneyOwed.map((item, i) => ({
+          label: item.name.trim() || `Loan ${i + 1}`,
+          detail:
+            item.expectation === null
+              ? "not answered"
+              : item.expectation === "strong"
+                ? "strong: expected back"
+                : "doubtful: not expected back",
+          value: money(item.amount),
+        })),
+        totalRow(draft.moneyOwed.map((item) => item.amount)),
+      ];
+    case "shares":
+      return [
+        ...draft.shares.map((item, i) => ({
+          label: item.name.trim() || `Shares ${i + 1}`,
+          detail: join(
+            item.purpose === null
+              ? "purpose not chosen"
+              : item.purpose === "trade"
+                ? "bought to trade"
+                : "held long term",
+            item.purpose === "long-term" && item.zakatablePart.trim()
+              ? `zakatable part ${money(item.zakatablePart)}`
+              : item.purpose === "long-term"
+                ? "full value counted"
+                : undefined,
+          ),
+          value: money(item.value),
+        })),
+        ...draft.prizeBonds.map((item, i) => ({
+          label: item.name.trim() || `Prize bonds ${i + 1}`,
+          detail: "face value",
+          value: money(item.value),
+        })),
+        totalRow([...draft.shares, ...draft.prizeBonds].map((item) => item.value)),
+      ];
+    case "plots":
+      return [
+        ...draft.plots.map((item, i) => ({
+          label: item.name.trim() || `Plot ${i + 1}`,
+          detail:
+            PLOT_INTENTIONS.find((choice) => choice.value === item.intention)?.label ??
+            "intention not chosen",
+          value: money(item.value),
+        })),
+        totalRow(draft.plots.map((item) => item.value)),
+      ];
+    case "committee":
+      return draft.committees.map((item, i) => ({
+        label: item.name.trim() || `Committee ${i + 1}`,
+        detail: join(
+          `paid in ${money(item.paidIn)}`,
+          `received ${money(item.received)}`,
+          hasExcess(item)
+            ? `extra repaid within the year: ${answer(item.repaidWithinYear, "yes", "no")}`
+            : undefined,
+        ),
+        value: money(item.paidIn),
+      }));
+    case "provident-fund":
+      return [
+        ...draft.providentFunds.map((item, i) => ({
+          label: item.name.trim() || `Provident fund ${i + 1}`,
+          detail: join(
+            item.contribution ?? "deduction not chosen",
+            answer(item.received, "received", "not received"),
+          ),
+          value: money(item.amount),
+        })),
+        totalRow(draft.providentFunds.map((item) => item.amount)),
+      ];
+    case "debts": {
+      const loans = draft.loans.map((loan, i) => {
+        const result = loanSubtraction(loan);
+        return {
+          label: loan.name.trim() || `Instalment debt ${i + 1}`,
+          detail: join(
+            `owed ${money(loan.outstanding)}`,
+            `instalment ${money(loan.instalment)}`,
+            `${loan.count.trim() || "?"} in the coming year`,
+          ),
+          value: result ? formatRupees(result.subtracted) : "Check the amounts",
+        };
+      });
+      return [
+        ...draft.dueDebts.map((debt, i) => ({
+          label: debt.name.trim() || `Debt due now ${i + 1}`,
+          detail: "due now",
+          value: money(debt.amount),
+        })),
+        ...loans,
+        ...(draft.deferredMahr.trim()
+          ? [
+              {
+                label: "Deferred mahr",
+                detail: "listed, not subtracted",
+                value: money(draft.deferredMahr),
+              },
+            ]
+          : []),
+      ];
+    }
+    case "bank-deduction":
+      return [{ label: "Deducted on 1st Ramadan", value: money(draft.bankDeduction) }];
   }
 }
 
@@ -151,7 +265,7 @@ function Section({
         <div className={styles.sectionHead}>
           <h2>{title}</h2>
           <Link href={editHref} className={styles.editLink}>
-            Edit <VisuallyHidden>{title.toLowerCase()}</VisuallyHidden>
+            Edit <VisuallyHidden>{inSentence(title)}</VisuallyHidden>
           </Link>
         </div>
         {children}
@@ -241,8 +355,6 @@ export function ReviewScreen() {
           <ProblemList problems={result.problems} />
         </div>
       )}
-
-      <NotCovered />
 
       <div className={styles.actions}>
         <Button

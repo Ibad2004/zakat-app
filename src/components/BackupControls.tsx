@@ -58,6 +58,13 @@ export function describeData({ draft, lastResult }: AppData): string[] {
       `Bank accounts: ${draft.bankAccounts.length}`,
       `Gold items: ${draft.goldItems.length}`,
       `Business stock entries: ${draft.stockItems.length}`,
+      `Money owed to you: ${draft.moneyOwed.length}`,
+      `Shares and prize bonds: ${draft.shares.length + draft.prizeBonds.length}`,
+      `Plots: ${draft.plots.length}`,
+      `Committees: ${draft.committees.length}`,
+      `Provident funds: ${draft.providentFunds.length}`,
+      `Debts: ${draft.dueDebts.length + draft.loans.length}`,
+      draft.bankDeduction.trim() ? "Bank deduction entered" : "No bank deduction entered",
       draft.prices.date ? `Prices dated ${draft.prices.date}` : "No price date",
     );
   }

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { Draft, HijriFields } from "@/lib/draft/draft";
 import { formatGregorian, hijriMonthNames, HIJRI_YEARS } from "@/lib/draft/hijri";
-import { stepHref, STEPS } from "@/lib/draft/steps";
+import { inSentence, stepHref, STEPS } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { useDraft } from "@/lib/draft/useDraft";
 import { validateSetup, zakatGregorianDate } from "@/lib/draft/validate";
@@ -181,7 +181,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
       <div className={styles.actions}>
         {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
         <Button type="submit">
-          {fromReview ? "Back to review" : `Next: ${STEPS[0].topic.toLowerCase()}`}
+          {fromReview ? "Back to review" : `Next: ${inSentence(STEPS[0].topic)}`}
         </Button>
       </div>
     </form>

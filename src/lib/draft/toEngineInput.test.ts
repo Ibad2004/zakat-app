@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calculateZakat } from "../zakat/calculate";
 import { emptyDraft, type Draft, type GoldItemDraft } from "./draft";
 import { createDraftStore, memoryStorage } from "./store";
-import { confirmPrices, exampleDraft } from "./test-helpers";
+import { confirmPrices, exampleDraft, NO_LATER_ITEMS } from "./test-helpers";
 import { toEngineInput } from "./toEngineInput";
 import { validateStep } from "./validate";
 
@@ -70,7 +70,7 @@ describe("a full draft becomes engine input", () => {
       cash: "",
       bankAccounts: [],
       goldItems: [gold(2, 22, "5")],
-      none: { cash: true, bank: true, silver: true, "business-stock": true },
+      none: { cash: true, bank: true, silver: true, "business-stock": true, ...NO_LATER_ITEMS },
     });
     const result = report(draft);
     expect(result.nisab.metal).toBe("gold");
@@ -83,7 +83,7 @@ describe("a full draft becomes engine input", () => {
       goldItems: [gold(2, 24, "1"), { ...gold(3, 18, ""), weight: { tola: "", masha: "6", grams: "2" } }],
       silver: { tola: "20", masha: "", grams: "" },
       stockItems: [{ id: 4, name: "Cloth", value: "75,000" }],
-      none: {},
+      none: { ...NO_LATER_ITEMS },
     });
     draft.prices = {
       ...draft.prices,
@@ -120,7 +120,8 @@ describe("what blocks the conversion", () => {
   it("reports every unanswered step of a new draft, never treating it as zero", () => {
     const steps = new Set(problems(emptyDraft()).map((p) => p.step));
     expect([...steps]).toEqual([
-      "setup", "cash", "bank", "gold", "silver", "business-stock", "prices",
+      "setup", "cash", "bank", "gold", "silver", "business-stock", "money-owed", "shares",
+      "plots", "committee", "provident-fund", "debts", "bank-deduction", "prices",
     ]);
   });
 
@@ -178,6 +179,7 @@ describe("each wizard step", () => {
     expect(fields(draft, "gold")).toEqual(["add"]);
     expect(fields(draft, "silver")).toEqual(["silver-weight"]);
     expect(fields(draft, "business-stock")).toEqual(["add"]);
+    expect(fields(draft, "bank-deduction")).toEqual(["bank-deduction"]);
     draft.none.gold = true;
     expect(fields(draft, "gold")).toEqual([]);
   });

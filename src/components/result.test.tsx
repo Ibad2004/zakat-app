@@ -10,11 +10,9 @@ import { exampleDraft } from "@/lib/draft/test-helpers";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { appStorage } from "@/lib/storage/appStorage";
 import { BankDeductionBlock } from "./BankDeductionBlock";
-import { NOT_COVERED, NotCovered } from "./NotCovered";
 import { SCHOLAR_QUESTION } from "./ResultPanel";
 import { ResultReport } from "./ResultReport";
 import { ResultScreen } from "./ResultScreen";
-import { ReviewScreen } from "./ReviewScreen";
 import { RuleLink, SECTION_ANCHORS } from "./RuleLink";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -28,7 +26,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Reports made by the engine from inputs this version cannot yet enter. */
+/** Reports made by the engine from inputs written out in full. */
 function engineReport(changes: Partial<ZakatInput>): ZakatReport {
   const result = calculateZakat(makeInput(changes));
   if (!result.ok) throw new Error(JSON.stringify(result.errors));
@@ -352,28 +350,6 @@ describe("the bank deduction block", () => {
   it("appears in the report when the input has a deduction", () => {
     show(engineReport({ cashPaisas: rupees(1_000_000), bankDeductionPaisas: rupees(10_000) }));
     expect(headings(2)).toContain("Your bank cut Rs 10,000 on 1st Ramadan");
-  });
-});
-
-describe("the not covered notice", () => {
-  it("lists the eight things not asked about", () => {
-    render(<NotCovered />);
-    expect(screen.getAllByRole("listitem").map((i) => i.textContent)).toEqual([...NOT_COVERED]);
-    expect(NOT_COVERED).toHaveLength(8);
-  });
-
-  const notice = () => screen.getByRole("complementary", { name: "Not covered yet" });
-
-  it("is before Calculate on the review", () => {
-    draftStore.update(() => exampleDraft());
-    render(<ReviewScreen />);
-    const calculate = screen.getByRole("button", { name: "Calculate" });
-    expect(notice().compareDocumentPosition(calculate)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  });
-
-  it("is on the result", () => {
-    show(exampleReport());
-    expect(notice()).toBeDefined();
   });
 });
 

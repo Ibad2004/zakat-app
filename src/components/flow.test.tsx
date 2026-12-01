@@ -98,7 +98,7 @@ describe("the whole flow", () => {
     click("Next: cash");
 
     expect(title()).toBe("How much cash do you have?");
-    expect(screen.getByText("Step 1 of 6: Cash")).toBeDefined();
+    expect(screen.getByText("Step 1 of 12: Cash")).toBeDefined();
     type("Cash at home (Rs)", "50,000");
     click("Next: bank balances");
 
@@ -132,6 +132,17 @@ describe("the whole flow", () => {
 
     click("I have no silver");
     click("I have no business stock");
+    for (const skip of [
+      "I have no money owed to me",
+      "I have no shares or prize bonds",
+      "I have no plots or property",
+      "I have no committee (BC)",
+      "I have no provident fund",
+      "I have no debts",
+      "I have no bank deduction",
+    ]) {
+      click(skip);
+    }
 
     expect(title()).toBe("Gold and silver prices");
     choose("How are your prices quoted?", "Per tola");
@@ -178,7 +189,7 @@ describe("wizard checks", () => {
   it.each([
     ["/wizard/bank", "Next: gold", "Add bank account"],
     ["/wizard/gold", "Next: silver", "Add gold item"],
-    ["/wizard/business-stock", "Next: prices", "Add business stock"],
+    ["/wizard/business-stock", "Next: money owed to you", "Add business stock"],
   ])("on %s needs an item or I have none", (path, next, add) => {
     open(path);
     click(next);
@@ -268,6 +279,8 @@ describe("review", () => {
       "A family member", "Bilal", "20 Jumada II 1448 AH", "30 November 2026", "Savings",
       "Rs 50,000", "Rs 1,50,000.50", "Bangles", "22K, worn, 10 tola", "116.640 g",
       "Skipped: I have no silver", "Skipped: I have no business stock",
+      "Skipped: I have no money owed to me", "Skipped: I have no debts",
+      "Skipped: I have no bank deduction",
       "Market", "Per tola", "Rs 4,00,000", "Rs 34,293.55", "Rs 385.80",
     ]) {
       expect(page).toContain(text);
@@ -279,7 +292,9 @@ describe("review", () => {
     open("/review");
     expect(screen.getAllByRole("link", { name: /^Edit/ }).map((l) => l.getAttribute("href"))).toEqual(
       ["/setup", "/wizard/cash", "/wizard/bank", "/wizard/gold", "/wizard/silver",
-        "/wizard/business-stock", "/wizard/prices"].map((path) => `${path}?from=review`),
+        "/wizard/business-stock", "/wizard/money-owed", "/wizard/shares", "/wizard/plots",
+        "/wizard/committee", "/wizard/provident-fund", "/wizard/debts",
+        "/wizard/bank-deduction", "/wizard/prices"].map((path) => `${path}?from=review`),
     );
 
     fireEvent.click(screen.getByRole("link", { name: "Edit cash" }));

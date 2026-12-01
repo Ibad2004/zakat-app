@@ -325,3 +325,12 @@
 .inside {
   padding-block-end: 12px;
 }
+
+.noteLink {
+  display: inline-block;
+  padding-block: 12px;
+}
+
+.note a {
+  color: var(--note-ink);
+}
