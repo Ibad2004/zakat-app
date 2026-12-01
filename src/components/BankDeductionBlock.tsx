@@ -1,5 +1,5 @@
 // The bank deduction shown both ways, side by side (section 6). The app does
-// not decide which applies. The input for it arrives with issue #12.
+// not decide which applies.
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
 import type { BankDeductionResult, PaymentScenario } from "@/lib/zakat/types";
 import { SPEC_COPY } from "./flow-copy";

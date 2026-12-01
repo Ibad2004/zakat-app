@@ -17,7 +17,6 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
-import { NotCovered } from "./NotCovered";
 import { ResultPanel } from "./ResultPanel";
 import { RuleLink } from "./RuleLink";
 import styles from "./result.module.css";
@@ -123,7 +122,7 @@ function DebtLines({ report }: { report: ZakatReport }) {
   return (
     <Section title="Debts subtracted">
       {report.debts.length === 0 ? (
-        <p>No debts were subtracted. This version does not ask about debts yet.</p>
+        <p>No debts were subtracted.</p>
       ) : (
         <ul className={styles.lines}>
           {report.debts.map((debt, index) => (
@@ -348,7 +347,6 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
         <p>
           <strong>{SPEC_COPY["result.disclaimer"]}</strong>
         </p>
-        <NotCovered />
         <div className={`${form.actions} no-print`}>
           <Button onClick={() => window.print()}>Print / Save as PDF</Button>
           <BackupButton />

@@ -8,7 +8,6 @@ import { useDraft } from "@/lib/draft/useDraft";
 import { localDate, rememberResult, summarise } from "@/lib/storage/result";
 import { useHydrated } from "@/lib/storage/useStorage";
 import form from "./form.module.css";
-import { NotCovered } from "./NotCovered";
 import { ProblemList } from "./ProblemList";
 import { ResultReport } from "./ResultReport";
 
@@ -45,7 +44,6 @@ export function ResultScreen() {
         <h1 className={form.title}>Zakat result</h1>
         <p>The result cannot be calculated yet. These need attention:</p>
         <ProblemList problems={outcome.problems} />
-        <NotCovered />
         <Link href="/review" className={form.editLink}>
           Back to review
         </Link>
