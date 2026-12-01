@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { sumPaisas } from "@/lib/zakat/money";
-import type { AssetStepId, Draft, HijriFields, WeightFields } from "@/lib/draft/draft";
+import {
+  FREQUENCIES,
+  type AssetStepId,
+  type Draft,
+  type HijriFields,
+  type WeightFields,
+} from "@/lib/draft/draft";
 import { formatGrams, formatRupees } from "@/lib/draft/format";
 import { formatGregorian, hijriMonthNames } from "@/lib/draft/hijri";
 import { parseRupees } from "@/lib/draft/parse";
@@ -195,6 +201,9 @@ function assetRows(draft: Draft, step: AssetStepId): Row[] {
           detail: join(
             `owed ${money(loan.outstanding)}`,
             `instalment ${money(loan.instalment)}`,
+            loan.frequency === null
+              ? "how often paid: not chosen"
+              : FREQUENCIES[loan.frequency].label.toLowerCase(),
             `${loan.count.trim() || "?"} in the coming year`,
           ),
           value: result ? formatRupees(result.subtracted) : "Check the amounts",
@@ -219,7 +228,23 @@ function assetRows(draft: Draft, step: AssetStepId): Row[] {
       ];
     }
     case "bank-deduction":
-      return [{ label: "Deducted on 1st Ramadan", value: money(draft.bankDeduction) }];
+      return [
+        { label: "Deducted on 1st Ramadan", value: money(draft.bankDeduction) },
+        ...(draft.bankDeduction.trim() && money(draft.bankDeduction) !== "Rs 0"
+          ? [
+              {
+                label: "Bank balances taken before the deduction",
+                detail: "scholars to confirm",
+                value:
+                  draft.balancesBeforeDeduction === null
+                    ? "Not answered"
+                    : draft.balancesBeforeDeduction
+                      ? "Yes"
+                      : "No",
+              },
+            ]
+          : []),
+      ];
   }
 }
 

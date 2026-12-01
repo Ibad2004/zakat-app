@@ -468,10 +468,11 @@ describe("debts", () => {
     click("Add instalment debt");
     type("Amount still owed (Rs)", "5,00,000");
     type("One instalment (Rs)", "1,00,000");
+    choose("How often is an instalment paid?", "Monthly");
     click("Next: bank deduction");
     const count = screen.getByLabelText("Instalments due in the coming Islamic year");
     expect(described(count)).toContain("Enter a number");
-    expect(described(count)).toContain("that is 12 at most");
+    expect(described(count)).toContain("this can be 12 at most");
     type("Instalments due in the coming Islamic year", "1.5");
     expect(described(count)).toContain("Enter a whole number");
     type("Instalments due in the coming Islamic year", "2");
@@ -545,7 +546,10 @@ describe("review", () => {
       ],
       dueDebts: [{ id: 16, name: "Rent", amount: "20,000" }],
       loans: [
-        { id: 17, name: "House", outstanding: "50,00,000", instalment: "1,00,000", count: "12" },
+        {
+          id: 17, name: "House", outstanding: "50,00,000", instalment: "1,00,000",
+          frequency: "monthly", count: "12",
+        },
       ],
       deferredMahr: "1,00,000",
       bankDeduction: "10,000",
@@ -663,7 +667,12 @@ describe("the result", () => {
       committees: [
         { id: 12, name: "Office", paidIn: "40,000", received: "1,20,000", repaidWithinYear: true },
       ],
-      loans: [{ id: 13, name: "House", outstanding: "5,00,000", instalment: "1,00,000", count: "12" }],
+      loans: [
+        {
+          id: 13, name: "House", outstanding: "5,00,000", instalment: "1,00,000",
+          frequency: "monthly", count: "12",
+        },
+      ],
       deferredMahr: "1,00,000",
       nextId: 20,
     });
@@ -696,5 +705,169 @@ describe("the result", () => {
     render(<ResultScreen />);
     expect(page()).toContain("The result cannot be calculated yet");
     expect(page()).not.toContain("Not covered yet");
+  });
+});
+
+describe("how often an instalment is paid", () => {
+  const countLabel = "Instalments due in the coming Islamic year";
+  const addLoan = () => {
+    open("/wizard/debts");
+    click("Add instalment debt");
+    type("Amount still owed (Rs)", "50,00,000");
+    type("One instalment (Rs)", "1,00,000");
+  };
+
+  it("asks how often, with the four choices", () => {
+    addLoan();
+    expect(
+      within(group("How often is an instalment paid?")).getAllByRole("button").map((b) => b.textContent),
+    ).toEqual(["Monthly", "Quarterly", "Half-yearly", "Yearly"]);
+  });
+
+  it("says the most that can be entered, for each choice", () => {
+    addLoan();
+    expect(described(screen.getByLabelText(countLabel))).toContain(
+      "Choose how often an instalment is paid first",
+    );
+    for (const [choice, cap] of [["Monthly", 12], ["Quarterly", 4], ["Half-yearly", 2], ["Yearly", 1]] as const) {
+      choose("How often is an instalment paid?", choice);
+      expect(described(screen.getByLabelText(countLabel))).toContain(
+        `this can be ${cap} at most`,
+      );
+    }
+  });
+
+  it("shows a clear error above the cap and keeps the number as typed", () => {
+    addLoan();
+    choose("How often is an instalment paid?", "Quarterly");
+    type(countLabel, "6");
+    click("Next: bank deduction");
+
+    const count = screen.getByLabelText(countLabel) as HTMLInputElement;
+    expect(router.path).toBe("/wizard/debts");
+    expect(document.activeElement).toBe(count);
+    expect(count.value).toBe("6");
+    expect(described(count)).toContain(
+      "Paid quarterly, at most 4 instalments fall in one year. Enter 4 or fewer",
+    );
+    expect(page()).not.toContain("To be subtracted: Rs 6");
+
+    type(countLabel, "4");
+    expect(count.getAttribute("aria-invalid")).toBeNull();
+    expect(page()).toContain("To be subtracted: Rs 4,00,000");
+    click("Next: bank deduction");
+    expect(router.path).toBe("/wizard/bank-deduction");
+  });
+
+  it("asks for the frequency before going on", () => {
+    addLoan();
+    type(countLabel, "12");
+    click("Next: bank deduction");
+    expect(described(group("How often is an instalment paid?"))).toContain(
+      "Choose how often the instalments are paid",
+    );
+    expect(router.path).toBe("/wizard/debts");
+  });
+
+  it("keeps the choice going back and forth", () => {
+    addLoan();
+    choose("How often is an instalment paid?", "Yearly");
+    type(countLabel, "1");
+    click("Next: bank deduction");
+    fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    expect(pressed("How often is an instalment paid?", "Yearly")).toBe("true");
+  });
+
+  it("blocks Calculate on the review for a debt saved without one, and says where", () => {
+    const old = cashOnly(
+      {
+        loans: [
+          {
+            id: 5, name: "House", outstanding: "50,00,000", instalment: "1,00,000",
+            frequency: null, count: "12",
+          },
+        ],
+        nextId: 6,
+      },
+      ["debts"],
+    );
+    draftStore.update(() => old);
+    open("/review");
+
+    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(true);
+    expect(page()).toContain("how often paid: not chosen");
+    const link = screen.getByRole("link", {
+      name: "Debts: Choose how often the instalments are paid",
+    });
+    expect(link.getAttribute("href")).toBe("/wizard/debts?from=review");
+
+    fireEvent.click(link);
+    choose("How often is an instalment paid?", "Monthly");
+    click("Back to review");
+    expect(router.path).toBe("/review");
+    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(false);
+    expect(page()).toContain("monthly");
+  });
+});
+
+describe("the bank balances question", () => {
+  const hint =
+    "Say whether the bank balances you entered were taken before or after this deduction";
+  const question = "Were the bank balances you entered taken before this deduction?";
+
+  it("is asked once an amount is entered, with the one-line hint, and saved", () => {
+    open("/wizard/bank-deduction");
+    expect(screen.queryByRole("group", { name: question })).toBeNull();
+
+    type("Amount the bank deducted on 1st Ramadan (Rs)", "10,000");
+    const answer = group(question);
+    expect(described(answer)).toContain(hint);
+    expect(pressed(question, "Yes")).toBe("false");
+
+    choose(question, "Yes");
+    expect(draftStore.get().balancesBeforeDeduction).toBe(true);
+    choose(question, "No");
+    expect(draftStore.get().balancesBeforeDeduction).toBe(false);
+    expect(pressed(question, "No")).toBe("true");
+  });
+
+  it("does not stop the person going on without an answer", () => {
+    open("/wizard/bank-deduction");
+    type("Amount the bank deducted on 1st Ramadan (Rs)", "10,000");
+    click("Next: prices");
+    expect(router.path).toBe("/wizard/prices");
+  });
+
+  const withDeduction = (before: boolean | null) =>
+    cashOnly({ bankDeduction: "10,000", balancesBeforeDeduction: before }, ["bank-deduction"]);
+
+  it.each([
+    [true, "Yes"],
+    [false, "No"],
+    [null, "Not answered"],
+  ] as const)("shows %s on the review, flagged for scholars", (before, shown) => {
+    draftStore.update(() => withDeduction(before));
+    open("/review");
+    const row = screen.getByText("Bank balances taken before the deduction").closest("div")!;
+    expect(row.textContent).toContain("scholars to confirm");
+    expect(row.textContent).toContain(shown);
+  });
+
+  it.each([
+    [true, "You said the bank balances you entered were taken before this deduction. Scholars to confirm."],
+    [false, "You said the bank balances you entered were taken after this deduction. Scholars to confirm."],
+    [null, "You did not say whether the bank balances you entered were taken before or after this deduction. Scholars to confirm."],
+  ] as const)("shows a flagged note on the result for %s, and calculates the same", (before, note) => {
+    draftStore.update(() => withDeduction(before));
+    render(<ResultScreen />);
+    expect(page()).toContain(note);
+    expect(page()).toContain("Exact amount: Rs 25,000");
+    expect(page()).toContain("Rs 15,000");
+  });
+
+  it("shows no note when nothing was deducted", () => {
+    draftStore.update(() => cashOnly());
+    render(<ResultScreen />);
+    expect(page()).not.toContain("Scholars to confirm");
   });
 });

@@ -363,7 +363,10 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
         <NotCountedLines report={report} />
         <DebtLines report={report} />
         <AddsUp report={report} />
-        <BankDeductionBlock result={report.bankDeduction} />
+        <BankDeductionBlock
+          result={report.bankDeduction}
+          balancesBefore={draft.balancesBeforeDeduction}
+        />
         <Notes report={report} />
         <Prices report={report} draft={draft} />
         <ZakatDate report={report} draft={draft} />

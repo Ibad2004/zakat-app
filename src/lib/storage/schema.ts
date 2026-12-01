@@ -1,10 +1,10 @@
 // The shape of saved data. Anything read from the device or from a backup file
 // is checked against it before it is used.
 import { z } from "zod";
-import { emptyLaterAnswers, type Draft } from "../draft/draft";
+import type { Draft } from "../draft/draft";
 import type { Status } from "../zakat/types";
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 // Far above anything the screens can produce. Text inputs stop at 200.
 const text = () => z.string().max(1000);
@@ -58,7 +58,8 @@ const draftShapeV1 = z.strictObject({
 const yesNo = () => z.boolean().nullable();
 const named = { id: id(), name: text() };
 
-const draftShape = draftShapeV1.extend({
+/** Version 2: with the steps after business stock. */
+const draftShapeV2 = draftShapeV1.extend({
   none: draftShapeV1.shape.none.extend({
     "money-owed": z.boolean().optional(),
     shares: z.boolean().optional(),
@@ -108,6 +109,20 @@ const draftShape = draftShapeV1.extend({
   ),
   deferredMahr: text(),
   bankDeduction: text(),
+});
+
+/** Version 3: instalment debts have a frequency, and the bank deduction has its question. */
+const draftShape = draftShapeV2.extend({
+  loans: list(
+    z.strictObject({
+      ...named,
+      outstanding: text(),
+      instalment: text(),
+      frequency: z.enum(["monthly", "quarterly", "half-yearly", "yearly"]).nullable(),
+      count: text(),
+    }),
+  ),
+  balancesBeforeDeduction: yesNo(),
 });
 
 /** Two items with one id would be edited together. */
@@ -182,25 +197,68 @@ const versionOf = (value: unknown): number | null =>
     ? value.version
     : null;
 
-/**
- * Brings saved data or a backup from version 1 to the current version. Every
- * answer is kept, and the new steps are left unanswered. A value that is not a
- * sound version 1 is returned as it is, so that the checks that follow refuse it.
- */
-export function upgrade(value: unknown): unknown {
-  if (versionOf(value) !== 1) return value;
+/** The answers that version 2 added, all still empty. */
+const laterAnswersV2 = () => ({
+  moneyOwed: [],
+  shares: [],
+  prizeBonds: [],
+  plots: [],
+  committees: [],
+  providentFunds: [],
+  dueDebts: [],
+  loans: [],
+  deferredMahr: "",
+  bankDeduction: "",
+});
+
+/** Changes the draft of a saved value or backup, if it is a sound draft of the old shape. */
+function withDraft(
+  value: unknown,
+  version: number,
+  schema: z.ZodType<unknown>,
+  change: (draft: Record<string, unknown>) => Record<string, unknown>,
+): unknown {
   const old = value as Record<string, unknown>;
-  const draft = draftShapeV1.nullable().safeParse(old.draft);
+  const draft = schema.nullable().safeParse(old.draft);
   if (!draft.success) return value;
   return {
     ...old,
-    version: DATA_VERSION,
-    draft: draft.data && { ...draft.data, ...emptyLaterAnswers() },
+    version,
+    draft: draft.data && change(draft.data as Record<string, unknown>),
   };
+}
+
+/**
+ * Brings saved data or a backup from an older version to the current one. Every
+ * answer is kept. From version 1 the new steps are left unanswered. From version
+ * 2 an instalment debt has no frequency yet, and the bank question is unanswered.
+ * A value that is not a sound older version is returned as it is, so that the
+ * checks that follow refuse it.
+ */
+export function upgrade(value: unknown): unknown {
+  let current = value;
+  if (versionOf(current) === 1) {
+    current = withDraft(current, 2, draftShapeV1, (draft) => ({ ...draft, ...laterAnswersV2() }));
+  }
+  if (versionOf(current) === 2) {
+    current = withDraft(current, DATA_VERSION, draftShapeV2, (draft) => ({
+      ...draft,
+      loans: (draft.loans as Record<string, unknown>[]).map((loan) => ({
+        id: loan.id,
+        name: loan.name,
+        outstanding: loan.outstanding,
+        instalment: loan.instalment,
+        frequency: null,
+        count: loan.count,
+      })),
+      balancesBeforeDeduction: null,
+    }));
+  }
+  return current;
 }
 
 /** True when the value says it was written by a version this app cannot read. */
 export function isOtherVersion(value: unknown): boolean {
   const version = versionOf(value);
-  return version !== null && version !== 1 && version !== DATA_VERSION;
+  return version !== null && version > DATA_VERSION;
 }

@@ -38,7 +38,23 @@ function Scenario({ title, scenario }: { title: string; scenario: PaymentScenari
   );
 }
 
-export function BankDeductionBlock({ result }: { result: BankDeductionResult }) {
+/** What the person said about the balances, with the question left for a scholar. */
+export function balancesNote(before: boolean | null): string {
+  const said =
+    before === null
+      ? "You did not say whether the bank balances you entered were taken before or after this deduction."
+      : `You said the bank balances you entered were taken ${before ? "before" : "after"} this deduction.`;
+  return `${said} Scholars to confirm. The calculation is the same either way.`;
+}
+
+export function BankDeductionBlock({
+  result,
+  balancesBefore,
+}: {
+  result: BankDeductionResult;
+  /** Leave out to show no note about the balances. */
+  balancesBefore?: boolean | null;
+}) {
   if (result.deductedPaisas <= 0) return null;
   const amount = formatRupees(result.deductedPaisas).replace("Rs ", "");
 
@@ -46,6 +62,7 @@ export function BankDeductionBlock({ result }: { result: BankDeductionResult }) 
     <section className={styles.bank}>
       <h2>{SPEC_COPY["result.bank.title"].replace("{x}", amount)}</h2>
       <p>{SPEC_COPY["result.bank.note"]}</p>
+      {balancesBefore !== undefined && <p>{balancesNote(balancesBefore)}</p>}
       <div className={styles.scenarios}>
         <Scenario title="If the bank deduction counts" scenario={result.ifCounted} />
         <Scenario title="If it does not" scenario={result.ifNotCounted} />

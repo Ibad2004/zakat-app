@@ -3,8 +3,13 @@
 // Committee (BC), provident fund, debts and the bank deduction (sections 3 to 6).
 import { formatRupees } from "@/lib/draft/format";
 import { parseRupees } from "@/lib/draft/parse";
-import { committeeAmounts, hasExcess, parseCount } from "@/lib/draft/validate";
-import type { LoanDraft } from "@/lib/draft/draft";
+import {
+  committeeAmounts,
+  hasExcess,
+  instalmentCap,
+  parseInstalmentCount,
+} from "@/lib/draft/validate";
+import { FREQUENCIES, type Frequency, type LoanDraft } from "@/lib/draft/draft";
 import { DEFAULT_OPTIONS } from "@/lib/zakat/calculate";
 import { longTermSubtraction } from "@/lib/zakat/debts";
 import { sumPaisas } from "@/lib/zakat/money";
@@ -165,7 +170,7 @@ export function ProvidentFundStep({ draft, errorFor }: StepProps) {
 export function loanSubtraction(loan: LoanDraft) {
   const outstanding = parseRupees(loan.outstanding);
   const instalment = parseRupees(loan.instalment);
-  const count = parseCount(loan.count);
+  const count = parseInstalmentCount(loan);
   if (!outstanding.ok || !instalment.ok || !count.ok) return null;
   const debt = {
     outstandingPaisas: outstanding.value,
@@ -231,7 +236,14 @@ export function DebtsStep({ draft, errorFor }: StepProps) {
         draft={draft}
         step="debts"
         list="loans"
-        blank={(id) => ({ id, name: "", outstanding: "", instalment: "", count: "" })}
+        blank={(id) => ({
+          id,
+          name: "",
+          outstanding: "",
+          instalment: "",
+          frequency: null,
+          count: "",
+        })}
         title="Instalment debt"
         addLabel="Add instalment debt"
         addId="add-loan"
@@ -264,10 +276,27 @@ export function DebtsStep({ draft, errorFor }: StepProps) {
                 onChange={(instalment) => set({ instalment })}
                 error={errorFor(`loan-${item.id}-instalment`)}
               />
+              <SegmentedField
+                id={`loan-${item.id}-frequency`}
+                label="How often is an instalment paid?"
+                value={item.frequency}
+                onChange={(frequency: Frequency) => set({ frequency })}
+                options={(Object.keys(FREQUENCIES) as Frequency[]).map((value) => ({
+                  value,
+                  label: FREQUENCIES[value].label,
+                }))}
+                error={errorFor(`loan-${item.id}-frequency`)}
+              />
               <TextField
                 id={`loan-${item.id}-count`}
                 label="Instalments due in the coming Islamic year"
-                hint="Count only those that fall in the year. Paid monthly, that is 12 at most."
+                hint={
+                  item.frequency === null
+                    ? "Choose how often an instalment is paid first. That sets the most you can enter."
+                    : `Count only those that fall in the year. Paid ${FREQUENCIES[
+                        item.frequency
+                      ].label.toLowerCase()}, this can be ${instalmentCap(item.frequency)} at most.`
+                }
                 inputMode="numeric"
                 value={item.count}
                 onChange={(count) => set({ count })}
@@ -301,6 +330,8 @@ export function DebtsStep({ draft, errorFor }: StepProps) {
 }
 
 export function BankDeductionStep({ draft, errorFor }: StepProps) {
+  const amount = parseRupees(draft.bankDeduction);
+  const deducted = amount.ok && amount.value > 0;
   return (
     <div className={styles.stack}>
       <p>{RULE_QUOTES.bankFacts}</p>
@@ -313,6 +344,18 @@ export function BankDeductionStep({ draft, errorFor }: StepProps) {
         onChange={(bankDeduction) => change("bank-deduction", { bankDeduction })}
         error={errorFor("bank-deduction")}
       />
+      {deducted && (
+        <SegmentedField
+          id="bank-before"
+          label="Were the bank balances you entered taken before this deduction?"
+          hint="Say whether the bank balances you entered were taken before or after this deduction"
+          value={draft.balancesBeforeDeduction === null ? null : draft.balancesBeforeDeduction ? "yes" : "no"}
+          onChange={(answer) =>
+            change("bank-deduction", { balancesBeforeDeduction: answer === "yes" })
+          }
+          options={[...YES_NO]}
+        />
+      )}
       <ScholarNote id="bank-deduction" />
     </div>
   );

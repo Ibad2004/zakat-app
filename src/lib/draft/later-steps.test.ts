@@ -334,7 +334,9 @@ describe("provident fund", () => {
 describe("debts", () => {
   const debts = (changes: Partial<Draft>) => base({ nextId: 9, ...changes }, ["debts"]);
   const loan = (outstanding: string, instalment: string, count: string) =>
-    debts({ loans: [{ id: 5, name: "House", outstanding, instalment, count }] });
+    debts({
+      loans: [{ id: 5, name: "House", outstanding, instalment, frequency: "monthly", count }],
+    });
 
   it("subtracts a debt due now in full", () => {
     const draft = debts({ dueDebts: [{ id: 5, name: "Rent", amount: "1,00,000" }] });

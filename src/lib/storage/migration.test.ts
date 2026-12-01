@@ -46,7 +46,7 @@ describe("saved data from version 1", () => {
     expect(storage.get()).toEqual({ draft: upgraded(), lastResult });
   });
 
-  it("is not rewritten until something changes, and is then saved as version 2", () => {
+  it("is not rewritten until something changes, and is then saved as version 3", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -54,7 +54,7 @@ describe("saved data from version 1", () => {
     expect(saved()).toBe(before);
 
     storage.update({ draft: { ...storage.get().draft!, bankDeduction: "500" } });
-    expect(JSON.parse(saved())).toMatchObject({ version: 2, draft: { bankDeduction: "500" } });
+    expect(JSON.parse(saved())).toMatchObject({ version: 3, draft: { bankDeduction: "500" } });
     expect(createAppStorage().get().lastResult).toEqual(lastResult);
   });
 
@@ -99,7 +99,7 @@ describe("a backup file from version 1", () => {
 
   it("can still be imported", () => {
     const result = parseBackup(file(oldDraft()));
-    expect(result.ok && result.backup).toMatchObject({ version: 2, lastResult });
+    expect(result.ok && result.backup).toMatchObject({ version: 3, lastResult });
     expect(result.ok && result.backup.draft).toEqual(upgraded());
   });
 
@@ -108,5 +108,85 @@ describe("a backup file from version 1", () => {
       ok: false,
       message: IMPORT_MESSAGES.wrongShape,
     });
+  });
+});
+
+/** A draft in exactly the version 2 shape: instalment debts without a frequency. */
+function draftV2(from = exampleDraft()) {
+  const old: Record<string, unknown> = {
+    ...from,
+    loans: [
+      { id: 5, name: "House", outstanding: "50,00,000", instalment: "1,00,000", count: "12" },
+    ],
+    nextId: 9,
+  };
+  delete old.balancesBeforeDeduction;
+  return old;
+}
+
+describe("saved data from version 2", () => {
+  const raw = () => JSON.stringify({ version: 2, draft: draftV2(), lastResult });
+
+  it("keeps every answer, gives instalment debts no frequency and leaves the bank question open", () => {
+    window.localStorage.setItem(DATA_KEY, raw());
+    const storage = createAppStorage();
+
+    expect(storage.status()).toBe("ok");
+    expect(storage.get().lastResult).toEqual(lastResult);
+    expect(storage.get().draft).toEqual({
+      ...exampleDraft(),
+      loans: [
+        {
+          id: 5,
+          name: "House",
+          outstanding: "50,00,000",
+          instalment: "1,00,000",
+          frequency: null,
+          count: "12",
+        },
+      ],
+      nextId: 9,
+    });
+  });
+
+  it("is not rewritten until something changes", () => {
+    const before = raw();
+    window.localStorage.setItem(DATA_KEY, before);
+    createAppStorage().get();
+    expect(saved()).toBe(before);
+  });
+
+  it("goes through both upgrades from version 1", () => {
+    window.localStorage.setItem(
+      DATA_KEY,
+      JSON.stringify({ version: 1, draft: oldDraft(), lastResult }),
+    );
+    expect(createAppStorage().get().draft).toEqual(upgraded());
+  });
+
+  it.each([
+    ["a damaged draft", () => ({ ...draftV2(), cash: 5 })],
+    ["a frequency under the old version", () => exampleDraft()],
+  ])("leaves %s untouched", (_, draft) => {
+    const bad = JSON.stringify({ version: 2, draft: draft(), lastResult: null });
+    window.localStorage.setItem(DATA_KEY, bad);
+    const storage = createAppStorage();
+    expect(storage.status()).toBe("unreadable");
+    storage.update({ draft: emptyDraft() });
+    expect(saved()).toBe(bad);
+  });
+
+  it("can still import a version 2 backup file", () => {
+    const file = JSON.stringify({
+      format: "zakat-backup",
+      version: 2,
+      appVersion: "0.1.0",
+      exportedAt: "2026-11-30T10:20:30.000Z",
+      draft: draftV2(),
+      lastResult,
+    });
+    const result = parseBackup(file);
+    expect(result.ok && result.backup.version).toBe(3);
+    expect(result.ok && result.backup.draft?.loans[0].frequency).toBeNull();
   });
 });

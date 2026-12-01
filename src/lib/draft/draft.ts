@@ -93,12 +93,24 @@ export interface DueDebtDraft {
   amount: string;
 }
 
+/** How often an instalment is paid, and so how many can fall in one year. */
+export const FREQUENCIES = {
+  monthly: { label: "Monthly", perYear: 12 },
+  quarterly: { label: "Quarterly", perYear: 4 },
+  "half-yearly": { label: "Half-yearly", perYear: 2 },
+  yearly: { label: "Yearly", perYear: 1 },
+} as const;
+
+export type Frequency = keyof typeof FREQUENCIES;
+
 export interface LoanDraft {
   id: number;
   name: string;
   outstanding: string;
   instalment: string;
-  /** How many instalments fall in the coming Islamic year. */
+  /** Null until chosen. A saved debt from before this was asked has none. */
+  frequency: Frequency | null;
+  /** How many instalments fall in the coming Islamic year, at most the cap for the frequency. */
   count: string;
 }
 
@@ -141,6 +153,8 @@ export interface LaterAnswers {
   loans: LoanDraft[];
   deferredMahr: string;
   bankDeduction: string;
+  /** Whether the bank balances entered were taken before the deduction. Null until answered. */
+  balancesBeforeDeduction: boolean | null;
 }
 
 export interface Draft extends LaterAnswers {
@@ -178,6 +192,7 @@ export const emptyLaterAnswers = (): LaterAnswers => ({
   loans: [],
   deferredMahr: "",
   bankDeduction: "",
+  balancesBeforeDeduction: null,
 });
 
 export function emptyDraft(): Draft {

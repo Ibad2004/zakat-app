@@ -5,12 +5,15 @@ import { buildRates, karatsHeld, priceNeededMessage } from "../rates/build";
 import { KARATS, RATE_MESSAGES } from "../rates/schema";
 import { MESSAGES } from "../zakat/schema";
 import type { GoldHolding, Karat, Rates } from "../zakat/types";
-import type {
-  AssetStepId,
-  CommitteeDraft,
-  Draft,
-  HijriFields,
-  ShareDraft,
+import {
+  FREQUENCIES,
+  type AssetStepId,
+  type CommitteeDraft,
+  type Draft,
+  type Frequency,
+  type HijriFields,
+  type LoanDraft,
+  type ShareDraft,
 } from "./draft";
 import {
   addDays,
@@ -38,6 +41,7 @@ export const DRAFT_MESSAGES = {
   karat: "Choose the karat",
   addOne: "Add at least one, or go back to the empty list and choose that you have none",
   confirm: "Check both prices, then confirm them",
+  frequency: "Choose how often the instalments are paid",
   expectation: "Choose strong or doubtful",
   purpose: "Choose why you hold these shares",
   intention: "Choose what you mean to do with it",
@@ -161,6 +165,25 @@ export function parseCount(text: string): Parsed {
   return value > 1000 ? { ok: false, message: MESSAGES.tooLarge } : { ok: true, value };
 }
 
+/** The most instalments that can fall in one year, for how often they are paid. */
+export const instalmentCap = (frequency: Frequency) => FREQUENCIES[frequency].perYear;
+
+export function capMessage(frequency: Frequency): string {
+  const cap = instalmentCap(frequency);
+  return `Paid ${FREQUENCIES[frequency].label.toLowerCase()}, at most ${cap} ${
+    cap === 1 ? "instalment falls" : "instalments fall"
+  } in one year. Enter ${cap} or fewer`;
+}
+
+/** The count, read and held to the cap. The number is never changed for the person. */
+export function parseInstalmentCount(loan: LoanDraft): Parsed {
+  const count = parseCount(loan.count);
+  if (!count.ok || loan.frequency === null) return count;
+  return count.value > instalmentCap(loan.frequency)
+    ? { ok: false, message: capMessage(loan.frequency) }
+    : count;
+}
+
 const chosen = (field: string, value: unknown, message: string): FieldError[] =>
   value === null ? [{ field, message }] : [];
 
@@ -264,8 +287,9 @@ function validateAssets(draft: Draft, step: AssetStepId): FieldError[] {
       return [
         ...draft.dueDebts.flatMap((d) => money(`due-${d.id}-amount`, d.amount)),
         ...draft.loans.flatMap((loan) => {
-          const count = parseCount(loan.count);
+          const count = parseInstalmentCount(loan);
           return [
+            ...chosen(`loan-${loan.id}-frequency`, loan.frequency, DRAFT_MESSAGES.frequency),
             ...money(`loan-${loan.id}-outstanding`, loan.outstanding),
             ...money(`loan-${loan.id}-instalment`, loan.instalment),
             ...(count.ok ? [] : [{ field: `loan-${loan.id}-count`, message: count.message }]),
