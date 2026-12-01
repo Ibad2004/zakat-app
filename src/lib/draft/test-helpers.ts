@@ -6,6 +6,17 @@ export function confirmPrices(draft: Draft): Draft {
   return { ...draft, prices: { ...draft.prices, confirmed: priceFingerprint(draft) } };
 }
 
+/** "I have none" for the steps after business stock. */
+export const NO_LATER_ITEMS = {
+  "money-owed": true,
+  shares: true,
+  plots: true,
+  committee: true,
+  "provident-fund": true,
+  debts: true,
+  "bank-deduction": true,
+} as const;
+
 /**
  * Cash, one bank account and 10 tola of 22K gold. 20 Jumada II 1448 is
  * 30 November 2026. The prices are made-up round figures, not market rates.
@@ -26,7 +37,7 @@ export function exampleDraft(changes: Partial<Draft> = {}): Draft {
         weight: { tola: "10", masha: "", grams: "" },
       },
     ],
-    none: { silver: true, "business-stock": true },
+    none: { silver: true, "business-stock": true, ...NO_LATER_ITEMS },
     prices: {
       unit: "per-tola",
       kind: "market",

@@ -2,7 +2,7 @@
 // only ever read as JSON data and checked; nothing in it is run.
 import { z } from "zod";
 import packageJson from "../../../package.json";
-import { dataShape, isOtherVersion, type AppData } from "./schema";
+import { DATA_VERSION, dataShape, isOtherVersion, upgrade, type AppData } from "./schema";
 
 export const BACKUP_FORMAT = "zakat-backup";
 export const APP_VERSION: string = packageJson.version;
@@ -30,7 +30,7 @@ export const IMPORT_MESSAGES = {
 export function buildBackup(data: AppData, now: Date): string {
   const backup: Backup = {
     format: BACKUP_FORMAT,
-    version: 1,
+    version: DATA_VERSION,
     appVersion: APP_VERSION,
     exportedAt: now.toISOString(),
     draft: data.draft,
@@ -52,7 +52,7 @@ export function parseBackup(text: string): ImportResult {
   }
   if (isOtherVersion(value)) return { ok: false, message: IMPORT_MESSAGES.otherVersion };
 
-  const parsed = backupSchema.safeParse(value);
+  const parsed = backupSchema.safeParse(upgrade(value));
   return parsed.success
     ? { ok: true, backup: parsed.data }
     : { ok: false, message: IMPORT_MESSAGES.wrongShape };

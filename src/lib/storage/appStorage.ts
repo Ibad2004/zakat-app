@@ -2,8 +2,15 @@
 // also held in memory, so the app keeps working when it cannot be saved.
 // Nothing is sent anywhere.
 import { THEME_STORAGE_KEY } from "../theme/theme";
-import { DATA_VERSION, isOtherVersion, storedSchema, type AppData } from "./schema";
+import {
+  DATA_VERSION,
+  isOtherVersion,
+  storedSchema,
+  upgrade,
+  type AppData,
+} from "./schema";
 
+/** The name stays the same across data versions, so that older saves are found. */
 export const DATA_KEY = "zakat-app-data-v1";
 
 /** Every key the app writes. */
@@ -46,7 +53,7 @@ function read(): State {
   }
   if (isOtherVersion(value)) return { data: nothing(), status: "other-version" };
 
-  const parsed = storedSchema.safeParse(value);
+  const parsed = storedSchema.safeParse(upgrade(value));
   if (!parsed.success) return { data: nothing(), status: "unreadable" };
   const { draft, lastResult } = parsed.data;
   return { data: { draft, lastResult }, status: "ok" };

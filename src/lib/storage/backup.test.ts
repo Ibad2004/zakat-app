@@ -32,7 +32,7 @@ describe("the backup file", () => {
     const version = JSON.parse(readFileSync("package.json", "utf8")).version;
     expect(parsed()).toEqual({
       format: "zakat-backup",
-      version: 1,
+      version: 2,
       appVersion: version,
       exportedAt: "2026-11-30T10:20:30.000Z",
       draft: exampleDraft(),
@@ -110,7 +110,7 @@ describe("files that are refused", () => {
   });
 
   it("says when the version is different", () => {
-    expect(refused({ ...parsed(), version: 2 })).toEqual({
+    expect(refused({ ...parsed(), version: 3 })).toEqual({
       ok: false,
       message: IMPORT_MESSAGES.otherVersion,
     });

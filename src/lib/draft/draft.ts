@@ -35,6 +35,73 @@ export interface StockItemDraft {
   value: string;
 }
 
+export interface MoneyOwedDraft {
+  id: number;
+  /** Who owes the money. */
+  name: string;
+  amount: string;
+  /** The engine's terms. Null until answered. */
+  expectation: "strong" | "doubtful" | null;
+}
+
+export interface ShareDraft {
+  id: number;
+  name: string;
+  value: string;
+  purpose: "trade" | "long-term" | null;
+  /** Optional, and used for long-term shares only. */
+  zakatablePart: string;
+}
+
+export interface PrizeBondDraft {
+  id: number;
+  name: string;
+  value: string;
+}
+
+/** Only "resell" is a firm intention to resell. */
+export type PlotIntention = "resell" | "live-in" | "build" | "rent-out" | "keep" | "unclear";
+
+export interface PlotDraft {
+  id: number;
+  name: string;
+  /** Current market value, never the purchase price. */
+  value: string;
+  intention: PlotIntention | null;
+}
+
+export interface CommitteeDraft {
+  id: number;
+  name: string;
+  paidIn: string;
+  received: string;
+  /** Asked only when more was received than paid in (Rule 5.3). */
+  repaidWithinYear: boolean | null;
+}
+
+export interface ProvidentFundDraft {
+  id: number;
+  name: string;
+  contribution: "compulsory" | "voluntary" | null;
+  received: boolean | null;
+  amount: string;
+}
+
+export interface DueDebtDraft {
+  id: number;
+  name: string;
+  amount: string;
+}
+
+export interface LoanDraft {
+  id: number;
+  name: string;
+  outstanding: string;
+  instalment: string;
+  /** How many instalments fall in the coming Islamic year. */
+  count: string;
+}
+
 export interface PricesDraft {
   unit: PriceUnit | null;
   /** Rule 2.5: the market rate is the default. */
@@ -50,7 +117,21 @@ export interface PricesDraft {
 /** The wizard steps that hold assets. Each can be answered with "I have none". */
 export type AssetStepId = "cash" | "bank" | "gold" | "silver" | "business-stock";
 
-export interface Draft {
+/** The answers added in version 2 of the saved data. */
+export interface LaterAnswers {
+  moneyOwed: MoneyOwedDraft[];
+  shares: ShareDraft[];
+  prizeBonds: PrizeBondDraft[];
+  plots: PlotDraft[];
+  committees: CommitteeDraft[];
+  providentFunds: ProvidentFundDraft[];
+  dueDebts: DueDebtDraft[];
+  loans: LoanDraft[];
+  deferredMahr: string;
+  bankDeduction: string;
+}
+
+export interface Draft extends LaterAnswers {
   person: { forWhom: "me" | "family"; name: string };
   zakatDate: HijriFields & {
     /** Days added to the calendar's Gregorian date, for moon sighting. */
@@ -74,6 +155,19 @@ export interface Draft {
 const emptyDate = (): HijriFields => ({ day: "", month: "", year: "" });
 export const emptyWeight = (): WeightFields => ({ tola: "", masha: "", grams: "" });
 
+export const emptyLaterAnswers = (): LaterAnswers => ({
+  moneyOwed: [],
+  shares: [],
+  prizeBonds: [],
+  plots: [],
+  committees: [],
+  providentFunds: [],
+  dueDebts: [],
+  loans: [],
+  deferredMahr: "",
+  bankDeduction: "",
+});
+
 export function emptyDraft(): Draft {
   return {
     person: { forWhom: "me", name: "" },
@@ -95,5 +189,7 @@ export function emptyDraft(): Draft {
       confirmed: null,
     },
     nextId: 1,
+    // Last, in the order of the saved shape, so that two drafts can be compared.
+    ...emptyLaterAnswers(),
   };
 }
