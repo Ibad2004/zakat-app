@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SetupRoute } from "@/components/FlowRoutes";
 import { SetupScreen } from "@/components/SetupScreen";
 
-export const metadata: Metadata = { title: "Your zakat date · Zakat" };
+export const metadata: Metadata = { title: "Your zakat date" };
 
 export default function SetupPage() {
   return (

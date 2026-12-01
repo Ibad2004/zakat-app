@@ -8,8 +8,10 @@ import "./globals.css";
 import { DEFAULT_LANGUAGE, LANGUAGES } from "./language";
 
 export const metadata: Metadata = {
-  title: "Zakat",
-  description: "Calculate your zakat, the right way",
+  title: { default: "Zakat", template: "%s · Zakat" },
+  description:
+    "Calculate your zakat, the right way. Follows the Hanafi fiqh, shows the source of every rule, and keeps your data on your device.",
+  icons: { icon: "/icon.svg" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

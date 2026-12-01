@@ -11,7 +11,7 @@ export async function generateMetadata({
   params,
 }: PageProps<"/wizard/[step]">): Promise<Metadata> {
   const step = findStep((await params).step);
-  return { title: step ? `${step.topic} · Zakat` : "Zakat" };
+  return { title: step ? step.topic : "Zakat" };
 }
 
 export default async function WizardPage({ params }: PageProps<"/wizard/[step]">) {
