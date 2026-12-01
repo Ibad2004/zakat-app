@@ -18,7 +18,7 @@ Zakat is a zakat planner for people in Pakistan.
 
 The app follows the **Hanafi** fiqh only. Each rule names its source in [docs/zakat-rules.md](docs/zakat-rules.md). The rules are a draft that still needs to be checked by a qualified mufti.
 
-This app is a calculation aid. Have a scholar review your result: for your own situation, **confirm with a scholar**.
+The rules await scholar review. Use this as a calculation aid and ask a scholar for your own situation.
 
 ## Privacy
 

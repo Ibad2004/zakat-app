@@ -57,6 +57,19 @@
   margin: 0;
 }
 
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-block-start: 4px;
+}
+
+.footerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+}
+
 /* The result report uses two columns on wide screens (section 3). */
 @media screen and (min-width: 960px) {
   .shell:has([data-wide]) {

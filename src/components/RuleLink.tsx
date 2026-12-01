@@ -1,8 +1,7 @@
-// A rule number that links to the rules document, until the app has its own
-// Rules & Sources page (issue #16).
+// A rule number that links to the rule on the Rules & Sources page.
+import Link from "next/link";
 import type { RuleId } from "@/lib/zakat/types";
-
-export const RULES_URL = "https://github.com/Ibad2004/zakat-app/blob/main/docs/zakat-rules.md";
+import { ruleAnchor } from "./rules-markdown";
 
 /** The document's section headings, as the page names them. */
 export const SECTION_ANCHORS: Record<string, string> = {
@@ -19,12 +18,14 @@ export const SECTION_ANCHORS: Record<string, string> = {
 
 export const ruleName = (id: RuleId) => (id.includes(".") ? `Rule ${id}` : `Section ${id}`);
 
-export const ruleHref = (id: RuleId) => `${RULES_URL}#${SECTION_ANCHORS[id.split(".")[0]]}`;
+/** A numbered rule has its own anchor. A section number points at the section. */
+export const ruleHref = (id: RuleId) =>
+  `/rules#${id.includes(".") ? ruleAnchor(id) : SECTION_ANCHORS[id]}`;
 
 export function RuleLink({ id, className }: { id: RuleId; className?: string }) {
   return (
-    <a className={className} href={ruleHref(id)} target="_blank" rel="noreferrer">
+    <Link className={className} href={ruleHref(id)}>
       {ruleName(id)}
-    </a>
+    </Link>
   );
 }

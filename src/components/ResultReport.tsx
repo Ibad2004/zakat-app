@@ -18,6 +18,7 @@ import { Card } from "./Card";
 import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
 import { ResultPanel } from "./ResultPanel";
+import { REVIEW_NOTE } from "./review-note";
 import { RuleLink } from "./RuleLink";
 import styles from "./result.module.css";
 
@@ -347,6 +348,7 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
         <p>
           <strong>{SPEC_COPY["result.disclaimer"]}</strong>
         </p>
+        <p>{REVIEW_NOTE}</p>
         <div className={`${form.actions} no-print`}>
           <Button onClick={() => window.print()}>Print / Save as PDF</Button>
           <BackupButton />

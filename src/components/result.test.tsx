@@ -14,6 +14,8 @@ import { SCHOLAR_QUESTION } from "./ResultPanel";
 import { ResultReport } from "./ResultReport";
 import { ResultScreen } from "./ResultScreen";
 import { RuleLink, SECTION_ANCHORS } from "./RuleLink";
+import { readRulesDocument } from "./rules-document";
+import { RulesPage } from "./RulesDocument";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -391,10 +393,56 @@ describe("rule links", () => {
     expect(Object.values(SECTION_ANCHORS)).toEqual(anchors);
   });
 
-  it("point a numbered rule at its section", () => {
+  it("point a numbered rule at its own anchor on the rules page", () => {
     render(<RuleLink id="2.4" />);
-    expect(screen.getByRole("link", { name: "Rule 2.4" }).getAttribute("href")).toMatch(
-      /docs\/zakat-rules\.md#2-zakat-date-and-which-price-to-use$/,
+    const link = screen.getByRole("link", { name: "Rule 2.4" });
+    expect(link.getAttribute("href")).toBe("/rules#rule-2-4");
+    expect(link.getAttribute("target")).toBeNull();
+  });
+
+  it("point a section number at its heading on the rules page", () => {
+    render(<RuleLink id="6" />);
+    expect(screen.getByRole("link", { name: "Section 6" }).getAttribute("href")).toBe(
+      "/rules#6-bank-deduction-on-1st-ramadan",
     );
+  });
+
+  it("on the result all reach an anchor that exists on the rules page", () => {
+    const report = engineReport({
+      cashPaisas: rupees(500_000),
+      bankBalances: [{ label: "Savings", amountPaisas: 12_345 }],
+      silverGrams: 100,
+      moneyOwedToThem: [{ amountPaisas: 700, expectation: "doubtful" }],
+      plots: [{ currentMarketValuePaisas: 5_000, firmResaleIntention: false }],
+      committees: [{ paidInPaisas: 100, receivedPaisas: 300, excessRepaidWithinComingYear: true }],
+      providentFunds: [
+        { contribution: "compulsory", received: false, amountPaisas: 900 },
+      ],
+      debts: debts({
+        shortTerm: [{ label: "Bill", amountPaisas: 5_000 }],
+        longTerm: [
+          { outstandingPaisas: 90_000, instalmentPaisas: 1_000, instalmentsDueInComingYear: 12 },
+        ],
+        deferredMahrPaisas: 900,
+      }),
+      bankDeductionPaisas: 100,
+    });
+    show(report);
+
+    const rules = render(
+      <RulesPage source={readRulesDocument()} cz50={null} />,
+    ).container;
+    const hrefs = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href")!)
+      .filter((href) => href.startsWith("/rules#"));
+    expect(hrefs.length).toBeGreaterThan(15);
+    for (const href of hrefs) {
+      const id = href.slice("/rules#".length);
+      expect(rules.querySelector(`[id="${id}"]`), href).not.toBeNull();
+    }
+    // Rule 5.3 and rule 5.4 each have their own place, not just the section.
+    expect(hrefs).toContain("/rules#rule-5-3");
+    expect(hrefs).toContain("/rules#rule-5-4");
   });
 });

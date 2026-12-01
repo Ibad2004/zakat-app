@@ -1,0 +1,109 @@
+/* The Rules & Sources page. Tokens only. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  font-size: var(--text-title-step);
+}
+
+.status,
+.callout {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--note-line);
+  border-radius: var(--radius-input);
+  background: var(--note-bg);
+  color: var(--note-ink);
+}
+
+.callout h2,
+.callout p {
+  margin-block: 0 8px;
+}
+
+.callout a,
+.status a {
+  color: var(--note-ink);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.contents {
+  margin: 0;
+  padding-inline-start: 24px;
+}
+
+.contents a {
+  display: inline-block;
+  padding-block: 10px;
+}
+
+.text h2 {
+  margin-block-start: 24px;
+  scroll-margin-block-start: 16px;
+}
+
+.text p,
+.text li,
+.quote {
+  max-inline-size: 70ch;
+}
+
+.text li a,
+.text p a {
+  overflow-wrap: anywhere;
+}
+
+.text p[id] {
+  scroll-margin-block-start: 16px;
+}
+
+.quote {
+  margin: 0;
+  padding: 12px;
+  border-inline-start: 4px solid var(--kashi);
+  background: var(--selected-bg);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.table th,
+.table td {
+  padding-block: 8px;
+  padding-inline: 8px;
+  border-block-end: 1px solid var(--line-soft);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table td {
+  min-inline-size: 8rem;
+}
+
+.table td a {
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .callout,
+  .status {
+    border: 2px solid var(--ink);
+    background: none;
+    color: var(--ink);
+  }
+}

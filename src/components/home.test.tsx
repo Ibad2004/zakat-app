@@ -6,7 +6,6 @@ import { draftStore } from "@/lib/draft/store";
 import { confirmPrices, exampleDraft } from "@/lib/draft/test-helpers";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { appStorage, DATA_KEY } from "@/lib/storage/appStorage";
-import { buildBackup } from "@/lib/storage/backup";
 import { inputFingerprint } from "@/lib/storage/result";
 import type { ResultSummary } from "@/lib/storage/schema";
 import { mockSystemTheme } from "@/lib/theme/test-helpers";
@@ -187,101 +186,26 @@ describe("Home with a last result", () => {
   });
 });
 
-describe("backup, import and delete on Home", () => {
-  const choose = async (contents: string) => {
-    const file = new File([contents], "backup.json", { type: "application/json" });
-    await act(async () => {
-      fireEvent.change(screen.getByLabelText("Import a backup file"), {
-        target: { files: [file] },
-      });
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
-  };
-  const backupText = () =>
-    buildBackup({ draft: exampleDraft(), lastResult: summary() }, new Date("2026-11-30T09:00:00Z"));
-
-  it("downloads one JSON file with what is saved", async () => {
-    draftStore.update(() => exampleDraft());
-    const blobs: Blob[] = [];
-    const names: string[] = [];
-    URL.createObjectURL = (blob) => {
-      blobs.push(blob as Blob);
-      return "blob:test";
-    };
-    URL.revokeObjectURL = () => {};
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
-      this: HTMLAnchorElement,
-    ) {
-      names.push(this.download);
-    });
-
+describe("Home has no settings controls of its own", () => {
+  it("links to the settings and the rules, and holds no backup, import, delete or theme controls", () => {
     render(<Home />);
-    click("Save a backup file");
-
-    expect(names).toEqual([expect.stringMatching(/^zakat-backup-\d{4}-\d{2}-\d{2}\.json$/)]);
-    const contents = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.readAsText(blobs[0]);
-    });
-    expect(JSON.parse(contents).draft).toEqual(exampleDraft());
+    expect(link("Settings")?.getAttribute("href")).toBe("/settings");
+    expect(link("Rules & Sources")?.getAttribute("href")).toBe("/rules");
+    for (const name of [
+      "Save a backup file",
+      "Delete all data on this device",
+      "System",
+      "Light",
+      "Dark",
+    ]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByLabelText("Import a backup file")).toBeNull();
   });
 
-  it("cannot back up when there is nothing", () => {
+  it("points the how zakat is calculated rule link at the rules page", () => {
     render(<Home />);
-    expect(
-      (screen.getByRole("button", { name: "Save a backup file" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-  });
-
-  it("shows what will be replaced and replaces only after confirming", async () => {
-    draftStore.update(() => exampleDraft({ cash: "1", bankAccounts: [] }));
-    render(<Home />);
-    await choose(backupText());
-
-    const panel = screen.getByRole("group", { name: /Replace what is saved/ });
-    expect(panel.textContent).toContain("This will be replaced:");
-    expect(panel.textContent).toContain("Bank accounts: 0");
-    expect(panel.textContent).toContain("With the backup made on 30 November 2026:");
-    expect(panel.textContent).toContain("Bank accounts: 1");
-    expect(draftStore.get().cash).toBe("1");
-
-    click("Replace");
-    expect(appStorage.get()).toEqual({ draft: exampleDraft(), lastResult: summary() });
-    expect(page()).toContain("The backup was imported.");
-  });
-
-  it("changes nothing when the import is cancelled", async () => {
-    draftStore.update(() => exampleDraft({ cash: "1" }));
-    render(<Home />);
-    await choose(backupText());
-    click("Cancel");
-    expect(draftStore.get().cash).toBe("1");
-  });
-
-  it("explains a damaged file and leaves the data as it was", async () => {
-    draftStore.update(() => exampleDraft());
-    const before = window.localStorage.getItem(DATA_KEY);
-    render(<Home />);
-    await choose("{damaged");
-    expect(page()).toContain("damaged or is not a backup file. Nothing was changed.");
-    expect(screen.queryByRole("button", { name: "Replace" })).toBeNull();
-    expect(window.localStorage.getItem(DATA_KEY)).toBe(before);
-  });
-
-  it("deletes everything only after confirming", () => {
-    appStorage.update({ draft: exampleDraft(), lastResult: summary() });
-    render(<Home />);
-    click("Delete all data on this device");
-    click("Cancel");
-    expect(appStorage.get().draft).not.toBeNull();
-
-    click("Delete all data on this device");
-    click("Delete everything");
-    expect(window.localStorage.length).toBe(0);
-    expect(page()).toContain("All data on this device was deleted.");
-    expect(page()).not.toContain("Last result");
-    expect(mainActions()).toEqual(["Calculate my zakat"]);
+    expect(link("Section 7")?.getAttribute("href")).toBe("/rules#7-the-calculation-step-by-step");
   });
 });
 

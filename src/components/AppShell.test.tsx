@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LANGUAGES } from "@/app/language";
 import Home from "@/app/page";
@@ -42,7 +42,16 @@ describe("AppShell", () => {
   it("has a header with the name, and a footer with the scholar note", () => {
     renderShell();
     expect(screen.getByRole("banner").textContent).toBe("Zakat");
-    expect(screen.getByRole("contentinfo").textContent).toBe(SCHOLAR_NOTE);
+    expect(screen.getByRole("contentinfo").textContent).toBe(
+      `${SCHOLAR_NOTE}Rules & SourcesSettings`,
+    );
+  });
+
+  it("links to the rules and the settings from the footer", () => {
+    renderShell();
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByRole("link", { name: "Rules & Sources" }).getAttribute("href")).toBe("/rules");
+    expect(footer.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
   });
 
   it("uses the scholar note from the README", () => {

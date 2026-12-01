@@ -1,13 +1,14 @@
 // The frame around every page: skip link, header, main and footer.
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Language } from "@/app/language";
 import styles from "./AppShell.module.css";
+import { REVIEW_NOTE } from "./review-note";
 
 const MAIN_ID = "main";
 
 /** The same words as the note in README.md. */
-export const SCHOLAR_NOTE =
-  "This app is a calculation aid. Have a scholar review your result: for your own situation, confirm with a scholar.";
+export const SCHOLAR_NOTE = REVIEW_NOTE;
 
 export function AppShell({ language, children }: { language: Language; children: ReactNode }) {
   return (
@@ -29,6 +30,10 @@ export function AppShell({ language, children }: { language: Language; children:
       </main>
       <footer className={styles.footer}>
         <p>{SCHOLAR_NOTE}</p>
+        <nav aria-label="More" className={styles.footerLinks}>
+          <Link href="/rules">Rules &amp; Sources</Link>
+          <Link href="/settings">Settings</Link>
+        </nav>
       </footer>
     </div>
   );
