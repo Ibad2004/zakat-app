@@ -114,7 +114,7 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
           label={`Silver price${unitName} (Rs)`}
           hint={
             silverNeeded
-              ? "Needed because you own more than gold alone. Your wealth is added together by value and compared with the value of 52.5 tola of silver (Rule 1.1)."
+              ? "The silver price is needed because you own more than gold alone, so your wealth is compared with the value of 52.5 tola of silver (Rule 1.1)."
               : "Not needed for your wealth, which is gold alone (Rule 1.2). Adding a price changes nothing."
           }
           inputMode="decimal"
@@ -124,7 +124,7 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
         />
       ) : (
         <div className={styles.field}>
-          <p className={styles.label}>Silver: not needed</p>
+          <p className={styles.label}>Silver price: not needed</p>
           <p className={styles.hint}>
             You own gold alone, so the gold nisab is used and no silver price is asked for (Rule
             1.2).

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
 import type { AssetStepId } from "@/lib/draft/draft";
@@ -79,7 +80,7 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
     () => router.push(next),
   );
 
-  const { title, skip, why } = STEP_COPY[stepId];
+  const { title, why } = STEP_COPY[stepId];
   const Body = BODIES[stepId];
   const asset = stepId === "prices" ? null : (stepId as AssetStepId);
   const hasData = asset !== null && hasEntries(draft, asset);
@@ -102,6 +103,9 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
         count={numbered.length}
         topic={step.topic}
       />
+      <Link href="/owned" className={styles.smallLink}>
+        Change what I own
+      </Link>
       <h1 className={styles.title}>{title}</h1>
       <Body draft={draft} errorFor={errorFor} />
       <WhyDisclosure why={why} />
@@ -109,16 +113,11 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
       <div className={styles.actions}>
         {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
         {asset !== null && saidNone(draft, asset) && (
-          <p className={styles.muted}>You chose: {skip}</p>
+          <p className={styles.muted}>You skipped this form.</p>
         )}
-        {asset !== null && !hasData && (
-          <Button variant="secondary" onClick={skipForm}>
-            {skip}
-          </Button>
-        )}
-        {asset !== null && hasData && !skipping && (
-          <Button variant="secondary" onClick={() => setSkipping(true)}>
-            Skip this form
+        {asset !== null && !skipping && (
+          <Button variant="secondary" onClick={hasData ? () => setSkipping(true) : skipForm}>
+            Skip
           </Button>
         )}
         {skipping && (
@@ -128,7 +127,7 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
             onCancel={() => setSkipping(false)}
             onConfirm={skipForm}
           >
-            <p>Nothing from this form will be counted. The entries you made here are removed.</p>
+            <p>Your entries here will be removed.</p>
           </ConfirmPanel>
         )}
         <Button type="submit">{nextLabel}</Button>
