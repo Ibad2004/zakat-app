@@ -1,10 +1,11 @@
 // The shape of saved data. Anything read from the device or from a backup file
 // is checked against it before it is used.
 import { z } from "zod";
-import type { Draft } from "../draft/draft";
+import type { AssetStepId, Draft } from "../draft/draft";
+import { hasEntries } from "../draft/items";
 import type { Status } from "../zakat/types";
 
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 
 // Far above anything the screens can produce. Text inputs stop at 200.
 const text = () => z.string().max(1000);
@@ -112,7 +113,7 @@ const draftShapeV2 = draftShapeV1.extend({
 });
 
 /** Version 3: instalment debts have a frequency, and the bank deduction has its question. */
-const draftShape = draftShapeV2.extend({
+const draftShapeV3 = draftShapeV2.extend({
   loans: list(
     z.strictObject({
       ...named,
@@ -123,6 +124,33 @@ const draftShape = draftShapeV2.extend({
     }),
   ),
   balancesBeforeDeduction: yesNo(),
+});
+
+const tick = z.literal(true).optional();
+
+/**
+ * Version 4: the calendar the zakat date was typed in, and the tiles ticked on
+ * "What do you own?". Null means the person has not chosen yet.
+ */
+const draftShape = draftShapeV3.extend({
+  dateCalendar: z.enum(["hijri", "gregorian"]),
+  gregorianDate: z.strictObject(hijriFields),
+  owned: z
+    .strictObject({
+      cash: tick,
+      bank: tick,
+      gold: tick,
+      silver: tick,
+      "business-stock": tick,
+      "money-owed": tick,
+      shares: tick,
+      plots: tick,
+      committee: tick,
+      "provident-fund": tick,
+      debts: tick,
+      "bank-deduction": tick,
+    })
+    .nullable(),
 });
 
 /** Two items with one id would be edited together. */
@@ -230,7 +258,7 @@ function withDraft(
 
 /**
  * Brings saved data or a backup from an older version to the current one. Every
- * answer is kept. From version 1 the new steps are left unanswered. From version
+ * answer is kept. From version 3 the tiles that already have data are ticked. From version 1 the new steps are left unanswered. From version
  * 2 an instalment debt has no frequency yet, and the bank question is unanswered.
  * A value that is not a sound older version is returned as it is, so that the
  * checks that follow refuse it.
@@ -241,7 +269,7 @@ export function upgrade(value: unknown): unknown {
     current = withDraft(current, 2, draftShapeV1, (draft) => ({ ...draft, ...laterAnswersV2() }));
   }
   if (versionOf(current) === 2) {
-    current = withDraft(current, DATA_VERSION, draftShapeV2, (draft) => ({
+    current = withDraft(current, 3, draftShapeV2, (draft) => ({
       ...draft,
       loans: (draft.loans as Record<string, unknown>[]).map((loan) => ({
         id: loan.id,
@@ -254,7 +282,42 @@ export function upgrade(value: unknown): unknown {
       balancesBeforeDeduction: null,
     }));
   }
+  if (versionOf(current) === 3) {
+    current = withDraft(current, DATA_VERSION, draftShapeV3, (draft) => ({
+      ...draft,
+      dateCalendar: "hijri",
+      gregorianDate: { day: "", month: "", year: "" },
+      owned: tilesWithData(draft),
+    }));
+  }
   return current;
+}
+
+const TILE_STEPS: readonly AssetStepId[] = [
+  "cash",
+  "bank",
+  "gold",
+  "silver",
+  "business-stock",
+  "money-owed",
+  "shares",
+  "plots",
+  "committee",
+  "provident-fund",
+  "debts",
+  "bank-deduction",
+];
+
+/**
+ * The tiles to tick for a draft saved before "What do you own?": the ones that
+ * already have data. Null when none has, so the person is asked.
+ */
+function tilesWithData(draft: Record<string, unknown>): Record<string, true> | null {
+  const owned: Record<string, true> = {};
+  for (const step of TILE_STEPS) {
+    if (hasEntries(draft as unknown as Draft, step)) owned[step] = true;
+  }
+  return Object.keys(owned).length > 0 ? owned : null;
 }
 
 /** True when the value says it was written by a version this app cannot read. */
