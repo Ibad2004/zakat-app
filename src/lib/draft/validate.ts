@@ -4,15 +4,12 @@ import { priceAge } from "../rates/age";
 import { buildRates, karatsHeld, priceNeededMessage } from "../rates/build";
 import { KARATS, RATE_MESSAGES } from "../rates/schema";
 import { MESSAGES } from "../zakat/schema";
-import type { GoldHolding, Karat, Rates } from "../zakat/types";
+import type { Karat, Rates } from "../zakat/types";
 import {
-  FREQUENCIES,
   type AssetStepId,
   type CommitteeDraft,
   type Draft,
-  type Frequency,
   type HijriFields,
-  type LoanDraft,
   type ShareDraft,
 } from "./draft";
 import {
@@ -22,9 +19,39 @@ import {
   hijriToGregorian,
   type HijriDay,
 } from "./hijri";
-import { parseRupees, toLatinDigits, type Parsed } from "./parse";
+import { parseRupees, toLatinDigits } from "./parse";
 import type { StepId } from "./steps";
-import { isWeightEmpty, milligramsToGrams, parseWeight } from "./weight";
+import { parseGregorianDate } from "./calendar";
+import { saidNone } from "./flow";
+import { silverPriceNeeded } from "./partial";
+import { parseWeight } from "./weight";
+import {
+  capMessage,
+  committeeAmounts,
+  goldHoldings,
+  hasEntries,
+  hasExcess,
+  instalmentCap,
+  parseCount,
+  parseInstalmentCount,
+} from "./items";
+
+export {
+  saidNone,
+  capMessage,
+  committeeAmounts,
+  goldHoldings,
+  hasEntries,
+  hasExcess,
+  instalmentCap,
+  parseCount,
+  parseInstalmentCount,
+};
+
+/** A typed price that stands in for a silver price that is not needed. Any price in range would do. */
+export const SILVER_STAND_IN_PAISAS = 100_000;
+
+export const SILVER_NEEDED_MESSAGE = "Enter the silver price. It is needed for the nisab";
 
 export interface FieldError {
   field: string;
@@ -48,6 +75,8 @@ export const DRAFT_MESSAGES = {
   contribution: "Choose compulsory or voluntary",
   received: "Choose yes or no",
   unanswered: "This step has not been answered",
+  outOfRange: "This date is outside the years the app can use",
+  chooseOne: "Choose at least one",
 } as const;
 
 export type DateResult = { ok: true; date: HijriDay } | { ok: false; errors: FieldError[] };
@@ -102,9 +131,21 @@ export function priceDateWarning(draft: Draft): string | null {
   }
 }
 
+/** The zakat date as typed, in whichever calendar the person chose. */
+function validateZakatDate(draft: Draft): FieldError[] {
+  if (draft.dateCalendar === "hijri") {
+    const zakatDate = parseHijriDate(draft.zakatDate);
+    return zakatDate.ok ? [] : zakatDate.errors;
+  }
+  const typed = parseGregorianDate(draft.gregorianDate);
+  if (!typed.ok) return typed.errors;
+  // The Hijri date it falls on must be one the app can use.
+  const hijri = parseHijriDate(draft.zakatDate);
+  return hijri.ok ? [] : [{ field: "g-year", message: DRAFT_MESSAGES.outOfRange }];
+}
+
 export function validateSetup(draft: Draft): FieldError[] {
-  const zakatDate = parseHijriDate(draft.zakatDate);
-  const errors = zakatDate.ok ? [] : zakatDate.errors;
+  const errors = validateZakatDate(draft);
 
   if (draft.wealthFellToZero === null) {
     errors.push({ field: "fell", message: DRAFT_MESSAGES.fell });
@@ -115,90 +156,13 @@ export function validateSetup(draft: Draft): FieldError[] {
   return errors;
 }
 
-/** Whether anything has been entered on a step. */
-export function hasEntries(draft: Draft, step: AssetStepId): boolean {
-  switch (step) {
-    case "cash":
-      return draft.cash.trim() !== "";
-    case "bank":
-      return draft.bankAccounts.length > 0;
-    case "gold":
-      return draft.goldItems.length > 0;
-    case "silver":
-      return !isWeightEmpty(draft.silver);
-    case "business-stock":
-      return draft.stockItems.length > 0;
-    case "money-owed":
-      return draft.moneyOwed.length > 0;
-    case "shares":
-      return draft.shares.length > 0 || draft.prizeBonds.length > 0;
-    case "plots":
-      return draft.plots.length > 0;
-    case "committee":
-      return draft.committees.length > 0;
-    case "provident-fund":
-      return draft.providentFunds.length > 0;
-    case "debts":
-      return (
-        draft.dueDebts.length > 0 || draft.loans.length > 0 || draft.deferredMahr.trim() !== ""
-      );
-    case "bank-deduction":
-      return draft.bankDeduction.trim() !== "";
-  }
-}
-
-export const saidNone = (draft: Draft, step: AssetStepId) =>
-  !hasEntries(draft, step) && draft.none[step] === true;
-
 function money(field: string, text: string): FieldError[] {
   const parsed = parseRupees(text);
   return parsed.ok ? [] : [{ field, message: parsed.message }];
 }
 
-/** A whole number from 0 to the engine's limit of 1000. */
-export function parseCount(text: string): Parsed {
-  const clean = toLatinDigits(text).trim();
-  if (/^[-−]\s*\d/.test(clean)) return { ok: false, message: MESSAGES.negative };
-  if (clean === "") return { ok: false, message: MESSAGES.number };
-  if (!/^\d+$/.test(clean)) return { ok: false, message: MESSAGES.wholeCount };
-  const value = Number(clean);
-  return value > 1000 ? { ok: false, message: MESSAGES.tooLarge } : { ok: true, value };
-}
-
-/** The most instalments that can fall in one year, for how often they are paid. */
-export const instalmentCap = (frequency: Frequency) => FREQUENCIES[frequency].perYear;
-
-export function capMessage(frequency: Frequency): string {
-  const cap = instalmentCap(frequency);
-  return `Paid ${FREQUENCIES[frequency].label.toLowerCase()}, at most ${cap} ${
-    cap === 1 ? "instalment falls" : "instalments fall"
-  } in one year. Enter ${cap} or fewer`;
-}
-
-/** The count, read and held to the cap. The number is never changed for the person. */
-export function parseInstalmentCount(loan: LoanDraft): Parsed {
-  const count = parseCount(loan.count);
-  if (!count.ok || loan.frequency === null) return count;
-  return count.value > instalmentCap(loan.frequency)
-    ? { ok: false, message: capMessage(loan.frequency) }
-    : count;
-}
-
 const chosen = (field: string, value: unknown, message: string): FieldError[] =>
   value === null ? [{ field, message }] : [];
-
-/** Null until both amounts can be read. */
-export function committeeAmounts(item: CommitteeDraft) {
-  const paidIn = parseRupees(item.paidIn);
-  const received = parseRupees(item.received);
-  return paidIn.ok && received.ok ? { paidIn: paidIn.value, received: received.value } : null;
-}
-
-/** Whether more has been received than paid in, which makes the rest a debt. */
-export function hasExcess(item: CommitteeDraft): boolean {
-  const amounts = committeeAmounts(item);
-  return amounts !== null && amounts.received > amounts.paidIn;
-}
 
 function validateCommittee(item: CommitteeDraft): FieldError[] {
   const prefix = `bc-${item.id}`;
@@ -303,22 +267,6 @@ function validateAssets(draft: Draft, step: AssetStepId): FieldError[] {
   }
 }
 
-/** The gold entries that are complete enough to be calculated. */
-export function goldHoldings(draft: Draft): GoldHolding[] {
-  return draft.goldItems.flatMap((item): GoldHolding[] => {
-    const weight = parseWeight(item.weight);
-    if (item.karat === null || !weight.ok) return [];
-    return [
-      {
-        label: item.name.trim() || undefined,
-        karat: item.karat,
-        grams: milligramsToGrams(weight.milligrams),
-        use: item.use,
-      },
-    ];
-  });
-}
-
 export const heldKarats = (draft: Draft): Karat[] => karatsHeld(goldHoldings(draft));
 
 /** Changes whenever anything the person is asked to confirm changes. */
@@ -356,9 +304,16 @@ export function readPrices(draft: Draft): PricesResult {
     else errors.push({ field: `price-${karat}`, message: parsed.message });
   }
 
+  // The silver price is asked for only when the nisab needs it (Rules 1.1 and 1.2).
+  // When it is not needed and none was typed, a stand-in price satisfies the engine's
+  // input. It is never used: gold alone is compared by weight or by the gold price.
   let silverPaisas: number | undefined;
   if (prices.silver.trim() === "") {
-    errors.push({ field: "price-silver", message: RATE_MESSAGES.number });
+    if (silverPriceNeeded(draft)) {
+      errors.push({ field: "price-silver", message: SILVER_NEEDED_MESSAGE });
+    } else {
+      silverPaisas = SILVER_STAND_IN_PAISAS;
+    }
   } else {
     const parsed = parseRupees(prices.silver);
     if (parsed.ok) silverPaisas = parsed.value;

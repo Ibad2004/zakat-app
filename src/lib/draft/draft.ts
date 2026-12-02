@@ -157,12 +157,27 @@ export interface LaterAnswers {
   balancesBeforeDeduction: boolean | null;
 }
 
+/** The calendar the zakat date is typed in. The zakat year is tracked in Hijri either way. */
+export type DateCalendar = "hijri" | "gregorian";
+
 export interface Draft extends LaterAnswers {
   person: { forWhom: "me" | "family"; name: string };
+  /**
+   * The zakat date in Hijri. When it is typed in Gregorian, the Hijri fields are
+   * worked out from it (see calendar.ts).
+   */
   zakatDate: HijriFields & {
-    /** Days added to the calendar's Gregorian date, for moon sighting. */
+    /** Days added to the calendar's Gregorian date, when the local date differs. */
     adjustment: -1 | 0 | 1;
   };
+  dateCalendar: DateCalendar;
+  /** What was typed, when dateCalendar is "gregorian". */
+  gregorianDate: HijriFields;
+  /**
+   * The tiles ticked on "What do you own?". Null until the person has chosen,
+   * and then every form is shown.
+   */
+  owned: Partial<Record<AssetStepId, true>> | null;
   /** Null until answered. */
   wealthFellToZero: boolean | null;
   /** Asked only when wealth fell to zero (Rule 2.2). */
@@ -218,5 +233,8 @@ export function emptyDraft(): Draft {
     nextId: 1,
     // Last, in the order of the saved shape, so that two drafts can be compared.
     ...emptyLaterAnswers(),
+    dateCalendar: "hijri",
+    gregorianDate: emptyDate(),
+    owned: null,
   };
 }

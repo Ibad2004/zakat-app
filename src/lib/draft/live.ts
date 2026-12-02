@@ -1,0 +1,69 @@
+// The "Zakat so far" figure. It runs the real engine on what has been entered, and
+// says plainly when it cannot give an amount. It never says that no zakat is due
+// when the engine has not decided (undetermined) or the year restarts. It is
+// information only: the answer is on the result screen.
+import { calculateZakat } from "../zakat/calculate";
+import type { Draft } from "./draft";
+import { roundUpToRupee } from "./format";
+import { partialInput } from "./partial";
+import { parseHijriDate, readPrices } from "./validate";
+
+export type LiveEstimate =
+  /** Zakat is due on what has been entered. The amount is rounded up to a whole rupee. */
+  | { kind: "due"; paisas: number; exactPaisas: number; skipped: number }
+  /** Not due on what has been entered, in the engine's own words. */
+  | { kind: "below-nisab"; message: string; skipped: number }
+  /** No amount can be given yet, and why. */
+  | { kind: "not-enough"; reason: string; skipped: number };
+
+export const LIVE_REASONS = {
+  date: "Enter your zakat date first.",
+  silver:
+    "Add the silver price on the Prices step. Your wealth is more than gold alone, so the silver nisab is used.",
+  restarted:
+    "Your zakat year restarts, so no amount is given for this year. Enter the new start date.",
+} as const;
+
+const notEnough = (reason: string, skipped = 0): LiveEstimate => ({
+  kind: "not-enough",
+  reason,
+  skipped,
+});
+
+/** Says which price is missing, in plain words. */
+function priceReason(errors: { field: string; message: string }[]): string {
+  const [first] = errors;
+  if (first.field === "price-silver") return LIVE_REASONS.silver;
+  const karat = /^price-(\d+)$/.exec(first.field)?.[1];
+  if (karat) return `Add the ${karat}K gold price on the Prices step.`;
+  return `The prices are not complete yet. ${first.message}.`;
+}
+
+export function liveEstimate(draft: Draft): LiveEstimate {
+  const date = parseHijriDate(draft.zakatDate);
+  if (!date.ok) return notEnough(LIVE_REASONS.date);
+
+  const prices = readPrices(draft);
+  if (!prices.ok) return notEnough(priceReason(prices.errors));
+
+  const { input, skipped } = partialInput(draft, date.date, prices.rates);
+  const result = calculateZakat(input);
+  if (!result.ok) return notEnough(`${result.errors[0].message}.`, skipped);
+
+  const { report } = result;
+  switch (report.status) {
+    case "due":
+      return {
+        kind: "due",
+        paisas: roundUpToRupee(report.zakatPaisas!),
+        exactPaisas: report.zakatPaisas!,
+        skipped,
+      };
+    case "not-due":
+      return { kind: "below-nisab", message: report.explanation.message, skipped };
+    case "undetermined":
+      return notEnough(report.explanation.message, skipped);
+    case "year-restarted":
+      return notEnough(LIVE_REASONS.restarted, skipped);
+  }
+}
