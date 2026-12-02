@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Language } from "@/app/language";
 import styles from "./AppShell.module.css";
+import { BrandMark } from "./BrandMark";
 import { REVIEW_NOTE } from "./review-note";
 
 const MAIN_ID = "main";
@@ -17,7 +18,11 @@ export function AppShell({ language, children }: { language: Language; children:
         Skip to content
       </a>
       <header className={styles.header}>
-        <span className={styles.name}>Zakat</span>
+        {/* The name and the mark lead to the home page. */}
+        <Link href="/" className={styles.homeLink}>
+          <BrandMark size={28} />
+          <span className={styles.name}>Zakat</span>
+        </Link>
         {language === "ur" && (
           <span className={styles.name} lang="ur" dir="rtl">
             زکوٰۃ

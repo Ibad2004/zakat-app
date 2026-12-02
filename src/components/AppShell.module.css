@@ -35,6 +35,19 @@
   border-block-end: 1px solid var(--line);
 }
 
+/* The brand mark and the name, as one link to the home page. */
+.homeLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: var(--touch-target);
+  text-decoration: none;
+}
+
+.homeLink:hover .name {
+  color: var(--accent-hover);
+}
+
 .name {
   color: var(--accent);
   font-size: var(--text-section);

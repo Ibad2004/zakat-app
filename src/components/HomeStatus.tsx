@@ -8,10 +8,12 @@ import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
 import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
 import {
   continueHref,
+  formsDone,
   freshDraftKeepingPrices,
   hasEnteredAnything,
   hasTypedPrices,
 } from "@/lib/draft/progress";
+import { formatDateTime } from "@/lib/rates/auto/labels";
 import { stepHref } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
@@ -62,8 +64,26 @@ export function HomeStatus() {
     lastResult !== null &&
     inputFingerprint(current.input) === lastResult.inputFingerprint;
 
+  // What is saved, in one plain line, while the calculation is not yet a result.
+  const forms = draft && started ? formsDone(draft) : null;
+
   return (
     <div className={styles.stack}>
+      {draft && started && forms && (
+        <div className={styles.stack}>
+          {!unchanged && (
+            <p>
+              You have an unfinished calculation.
+              {draft.lastChanged ? ` Last changed ${formatDateTime(draft.lastChanged)}.` : ""}{" "}
+              {forms.done} of {forms.total} forms done.
+            </p>
+          )}
+          <p className={styles.muted}>
+            Your entries stay on this device. Use Settings to make a backup file.
+          </p>
+        </div>
+      )}
+
       {priceDate && (
         <div className={warning ? styles.note : undefined}>
           <p>Prices saved for {formatGregorian(priceDate)}</p>
