@@ -218,7 +218,7 @@ describe("skipping", () => {
   it("skips a form with no amount, and counts it as nothing", () => {
     draftStore.update(() => ({ ...dated(), owned: { cash: true, gold: true } }));
     open("/wizard/cash");
-    click("I have no cash");
+    click("Skip");
     expect(router.path).toBe("/wizard/gold");
     expect(draftStore.get().none.cash).toBe(true);
     expect(draftStore.get().cash).toBe("");
@@ -227,14 +227,13 @@ describe("skipping", () => {
   it("asks before skipping a form that holds entries, then removes them", () => {
     draftStore.update(() => ({ ...dated(), cash: "9,000", owned: { cash: true, gold: true } }));
     open("/wizard/cash");
-    expect(screen.queryByRole("button", { name: "I have no cash" })).toBeNull();
 
-    click("Skip this form");
+    click("Skip");
     expect(router.path).toBe("/wizard/cash");
     click("Cancel");
     expect(draftStore.get().cash).toBe("9,000");
 
-    click("Skip this form");
+    click("Skip");
     click("Skip and remove my entries");
     expect(router.path).toBe("/wizard/gold");
     expect(draftStore.get().cash).toBe("");
@@ -243,18 +242,18 @@ describe("skipping", () => {
 
   it("has a skip on every form", () => {
     const steps = [
-      ["cash", "I have no cash"],
-      ["bank", "I have no bank balance"],
-      ["gold", "I have no gold"],
-      ["silver", "I have no silver"],
-      ["business-stock", "I have no business stock"],
-      ["money-owed", "I have no money owed to me"],
-      ["shares", "I have no shares or prize bonds"],
-      ["plots", "I have no plots or property"],
-      ["committee", "I have no committee (BC)"],
-      ["provident-fund", "I have no provident fund"],
-      ["debts", "I have no debts"],
-      ["bank-deduction", "I have no bank deduction"],
+      ["cash", "Skip"],
+      ["bank", "Skip"],
+      ["gold", "Skip"],
+      ["silver", "Skip"],
+      ["business-stock", "Skip"],
+      ["money-owed", "Skip"],
+      ["shares", "Skip"],
+      ["plots", "Skip"],
+      ["committee", "Skip"],
+      ["provident-fund", "Skip"],
+      ["debts", "Skip"],
+      ["bank-deduction", "Skip"],
     ] as const;
     for (const [step, label] of steps) {
       draftStore.update(() => ({ ...dated(), owned: { [step]: true } }));
@@ -426,7 +425,7 @@ describe("the silver price", () => {
       return draft;
     });
     open("/wizard/prices");
-    expect(screen.getByText("Silver: not needed")).toBeDefined();
+    expect(screen.getByText("Silver price: not needed")).toBeDefined();
     expect(screen.queryByLabelText(/Silver price/)).toBeNull();
 
     click("Add a price anyway");
@@ -455,7 +454,7 @@ describe("the silver price", () => {
     });
     open("/wizard/prices");
     const field = screen.getByLabelText("Silver price per tola (Rs)");
-    expect(page()).toContain("Needed because you own more than gold alone");
+    expect(page()).toContain("The silver price is needed because you own more than gold alone");
     expect(page()).toContain("52.5 tola of silver");
     expect(screen.queryByText("Silver: not needed")).toBeNull();
     click("Next: review");

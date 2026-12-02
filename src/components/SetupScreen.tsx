@@ -141,7 +141,8 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
       <div className={styles.wizardTop}>
-        <BackLink href={fromReview ? "/review" : "/"} />
+        {/* The date is the first step, so there is nothing before it. */}
+        {fromReview && <BackLink href="/review" />}
       </div>
       <h1 className={styles.title}>Your zakat date</h1>
       <p>

@@ -153,12 +153,12 @@ describe("progress", () => {
 });
 
 describe.each([
-  ["money-owed", "Add money owed to you", "I have no money owed to me", "Next: shares and prize bonds"],
-  ["shares", "Add shares", "I have no shares or prize bonds", "Next: plots"],
-  ["plots", "Add plot or property", "I have no plots or property", "Next: committee (BC)"],
-  ["committee", "Add committee", "I have no committee (BC)", "Next: provident fund"],
-  ["provident-fund", "Add provident fund", "I have no provident fund", "Next: debts"],
-  ["debts", "Add debt due now", "I have no debts", "Next: bank deduction"],
+  ["money-owed", "Add money owed to you", "Skip", "Next: shares and prize bonds"],
+  ["shares", "Add shares", "Skip", "Next: plots"],
+  ["plots", "Add plot or property", "Skip", "Next: committee (BC)"],
+  ["committee", "Add committee", "Skip", "Next: provident fund"],
+  ["provident-fund", "Add provident fund", "Skip", "Next: debts"],
+  ["debts", "Add debt due now", "Skip", "Next: bank deduction"],
 ] as const)("%s", (step, add, skip, next) => {
   it("needs an entry or I have none, and says so at the add button", () => {
     open(`/wizard/${step}`);
@@ -175,17 +175,18 @@ describe.each([
     expect(router.path).not.toBe(`/wizard/${step}`);
 
     act(() => router.push(`/wizard/${step}`));
-    expect(page()).toContain(`You chose: ${skip}`);
+    expect(page()).toContain("You skipped this form.");
     click(next);
     expect(router.path).not.toBe(`/wizard/${step}`);
   });
 
-  it("offers I have none only while empty, and forgets it once something is added", () => {
+  it("forgets the skip once something is added, and then asks before skipping", () => {
     open(`/wizard/${step}`);
     click(skip);
     act(() => router.push(`/wizard/${step}`));
     click(add);
-    expect(screen.queryByRole("button", { name: skip })).toBeNull();
+    click(skip);
+    expect(page()).toContain("Your entries here will be removed.");
     expect(draftStore.get().none[step]).toBe(false);
   });
 
@@ -523,7 +524,7 @@ describe("bank deduction", () => {
 
   it("can be skipped, and then nothing was deducted", () => {
     open("/wizard/bank-deduction");
-    click("I have no bank deduction");
+    click("Skip");
     expect(draftStore.get().none["bank-deduction"]).toBe(true);
     expect(router.path).toBe("/wizard/prices");
   });

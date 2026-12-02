@@ -163,16 +163,16 @@ describe("the whole flow", () => {
       click(next);
     }
 
-    click("I have no silver");
-    click("I have no business stock");
+    click("Skip");
+    click("Skip");
     for (const skip of [
-      "I have no money owed to me",
-      "I have no shares or prize bonds",
-      "I have no plots or property",
-      "I have no committee (BC)",
-      "I have no provident fund",
-      "I have no debts",
-      "I have no bank deduction",
+      "Skip",
+      "Skip",
+      "Skip",
+      "Skip",
+      "Skip",
+      "Skip",
+      "Skip",
     ]) {
       click(skip);
     }
@@ -239,18 +239,19 @@ describe("wizard checks", () => {
     expect(screen.getAllByText("Enter a number, like 2 or 2.5").length).toBeGreaterThan(0);
   });
 
-  it("offers I have none only while the step is empty", () => {
+  it("always offers Skip, and asks first once the step has entries", () => {
     open("/wizard/gold");
-    expect(button("I have no gold")).toBeDefined();
+    expect(button("Skip")).toBeDefined();
     click("Add gold item");
-    expect(screen.queryByRole("button", { name: "I have no gold" })).toBeNull();
-    click(/Remove/);
-    expect(button("I have no gold")).toBeDefined();
+    click("Skip");
+    expect(document.body.textContent).toContain("Skip this form?");
+    expect(document.body.textContent).toContain("Your entries here will be removed.");
+    expect(router.path).toBe("/wizard/gold");
   });
 
   it("forgets I have none once something is entered", () => {
     open("/wizard/cash");
-    click("I have no cash");
+    click("Skip");
     act(() => router.push("/wizard/cash"));
     type("Cash at home (Rs)", "5");
     type("Cash at home (Rs)", "");

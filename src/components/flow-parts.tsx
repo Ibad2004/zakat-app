@@ -33,10 +33,11 @@ export function useStepForm(validate: () => FieldError[], proceed: () => void) {
 
 export function BackLink({ href }: { href: string }) {
   return (
-    <Link href={href} className={styles.back} aria-label="Back">
+    <Link href={href} className={styles.back}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
         <path d="M12 4 6 10l6 6" stroke="currentColor" strokeWidth="2" />
       </svg>
+      <span>Back</span>
     </Link>
   );
 }
