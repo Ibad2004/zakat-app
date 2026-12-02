@@ -2,6 +2,7 @@
 
 // The full report. Every figure comes from the rules engine's report; this
 // screen only shows it, and rounds the amount to pay up to a whole rupee.
+import { PriceSources } from "./PriceSources";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { KARATS } from "@/lib/rates/schema";
@@ -353,6 +354,7 @@ function Prices({ report, draft }: { report: ZakatReport; draft: Draft }) {
           ))}
         </tbody>
       </table>
+      <PriceSources draft={draft} />
       {warning && <p className={form.note}>{warning}</p>}
     </Section>
   );

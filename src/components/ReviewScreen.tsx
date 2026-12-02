@@ -34,6 +34,7 @@ import { PLOT_INTENTIONS } from "./InvestmentSteps";
 import { loanSubtraction } from "./CommitteeDebtSteps";
 import styles from "./form.module.css";
 import { priceRows, PriceTable } from "./PriceTable";
+import { PriceSources } from "./PriceSources";
 import { ProblemList } from "./ProblemList";
 import { useCalendarSupported } from "./useCalendar";
 import { VisuallyHidden } from "./VisuallyHidden";
@@ -385,6 +386,7 @@ export function ReviewScreen() {
           ]}
         />
         {rows.length > 0 && <PriceTable rows={rows} caption="Prices in both units" />}
+        <PriceSources draft={draft} />
         {warning && <p className={styles.note}>{warning}</p>}
       </Section>
 

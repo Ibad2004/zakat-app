@@ -9,6 +9,7 @@ import {
   type AssetStepId,
   type CommitteeDraft,
   type Draft,
+  type PriceOrigin,
   type HijriFields,
   type ShareDraft,
 } from "./draft";
@@ -271,13 +272,17 @@ export const heldKarats = (draft: Draft): Karat[] => karatsHeld(goldHoldings(dra
 
 /** Changes whenever anything the person is asked to confirm changes. */
 export function priceFingerprint(draft: Draft): string {
-  const { unit, kind, date, gold, silver } = draft.prices;
+  const { unit, kind, date, gold, silver, origins } = draft.prices;
+  // A typed price is written as it always was, so that a confirmation saved before
+  // automatic prices still holds. An automatic price also carries its source.
+  const row = (text: string, origin: PriceOrigin): string | string[] =>
+    origin.kind === "user" ? text.trim() : [text.trim(), origin.source, origin.kind];
   return JSON.stringify([
     unit,
     kind,
     date,
-    heldKarats(draft).map((karat) => [karat, gold[karat].trim()]),
-    silver.trim(),
+    heldKarats(draft).map((karat) => [karat, row(gold[karat], origins.gold[karat])]),
+    row(silver, origins.silver),
   ]);
 }
 
@@ -326,7 +331,15 @@ export function readPrices(draft: Draft): PricesResult {
     { unit: prices.unit, kind: prices.kind, date: prices.date, goldPaisas, silverPaisas },
     held,
   );
-  if (result.ok) return result;
+  if (result.ok) {
+    // Every price used came from a server, none was typed: these are current rates.
+    const used = [
+      ...held.map((karat) => prices.origins.gold[karat]),
+      ...(prices.silver.trim() === "" ? [] : [prices.origins.silver]),
+    ];
+    const automatic = used.length > 0 && used.every((origin) => origin.kind !== "user");
+    return automatic ? { ok: true, rates: { ...result.rates, source: "current" } } : result;
+  }
 
   const fields: Record<string, string> = {
     unit: "unit",

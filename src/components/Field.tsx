@@ -37,12 +37,15 @@ export function TextField({
   onChange,
   inputMode,
   type = "text",
+  focusOnShow = false,
   ...described
 }: Described & {
   value: string;
   onChange: (value: string) => void;
   inputMode?: "decimal" | "numeric";
   type?: "text" | "date";
+  /** For a field that appears because the person asked for it, such as after pressing an edit button. */
+  focusOnShow?: boolean;
 }) {
   const { id, label, hint, error } = described;
   return (
@@ -57,6 +60,7 @@ export function TextField({
         type={type}
         inputMode={inputMode}
         autoComplete="off"
+        autoFocus={focusOnShow}
         maxLength={200}
         value={value}
         aria-invalid={error ? true : undefined}

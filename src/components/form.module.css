@@ -407,3 +407,35 @@
 .smallLink:active {
   transform: translateY(1px);
 }
+
+/* A small note under the name of a price in the table. */
+.rowNote {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: normal;
+}
+
+/* A round icon button, as big as a touch target. */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
+  padding: 0;
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.iconButton:active {
+  transform: translateY(1px);
+}
