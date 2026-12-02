@@ -1,7 +1,7 @@
 // The "Zakat so far" figure, and the silver price that is asked for only when needed.
 import { describe, expect, it } from "vitest";
 import { calculateZakat } from "../zakat/calculate";
-import type { Draft } from "./draft";
+import { emptyOrigins, type Draft } from "./draft";
 import { roundUpToRupee } from "./format";
 import { liveEstimate, LIVE_REASONS } from "./live";
 import { silverPriceNeeded } from "./partial";
@@ -142,6 +142,7 @@ describe("not enough information", () => {
         date: "2026-11-30",
         gold: { 24: "20,000", 22: "", 21: "", 18: "10,000" },
         silver: "",
+        origins: emptyOrigins(),
         confirmed: null,
       },
       nextId: 4,

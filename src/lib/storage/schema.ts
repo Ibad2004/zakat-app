@@ -5,7 +5,7 @@ import type { AssetStepId, Draft } from "../draft/draft";
 import { hasEntries } from "../draft/items";
 import type { Status } from "../zakat/types";
 
-export const DATA_VERSION = 4;
+export const DATA_VERSION = 5;
 
 // Far above anything the screens can produce. Text inputs stop at 200.
 const text = () => z.string().max(1000);
@@ -132,7 +132,7 @@ const tick = z.literal(true).optional();
  * Version 4: the calendar the zakat date was typed in, and the tiles ticked on
  * "What do you own?". Null means the person has not chosen yet.
  */
-const draftShape = draftShapeV3.extend({
+const draftShapeV4 = draftShapeV3.extend({
   dateCalendar: z.enum(["hijri", "gregorian"]),
   gregorianDate: z.strictObject(hijriFields),
   owned: z
@@ -151,6 +151,46 @@ const draftShape = draftShapeV3.extend({
       "bank-deduction": tick,
     })
     .nullable(),
+});
+
+const priceOrigin = z.strictObject({
+  source: z.string().max(200),
+  kind: z.enum(["user", "pakistan-market", "international-estimate"]),
+  fetchedAt: z.iso.datetime({ offset: true }).nullable(),
+});
+
+const lastSteps = [
+  "cash",
+  "bank",
+  "gold",
+  "silver",
+  "business-stock",
+  "money-owed",
+  "shares",
+  "plots",
+  "committee",
+  "provident-fund",
+  "debts",
+  "bank-deduction",
+  "prices",
+  "setup",
+  "owned",
+  "review",
+] as const;
+
+/**
+ * Version 5: where each price came from (its source, kind and fetch time), the
+ * page the person was last on, and when the entries were last changed.
+ */
+const draftShape = draftShapeV4.extend({
+  prices: draftShapeV1.shape.prices.extend({
+    origins: z.strictObject({
+      gold: z.strictObject({ 24: priceOrigin, 22: priceOrigin, 21: priceOrigin, 18: priceOrigin }),
+      silver: priceOrigin,
+    }),
+  }),
+  lastStep: z.enum(lastSteps).nullable(),
+  lastChanged: z.iso.datetime({ offset: true }).nullable(),
 });
 
 /** Two items with one id would be edited together. */
@@ -258,7 +298,9 @@ function withDraft(
 
 /**
  * Brings saved data or a backup from an older version to the current one. Every
- * answer is kept. From version 3 the tiles that already have data are ticked. From version 1 the new steps are left unanswered. From version
+ * answer is kept. From version 4 every saved price has source "user", and no last
+ * page or last change time is known. From version 3 the tiles that already have
+ * data are ticked. From version 1 the new steps are left unanswered. From version
  * 2 an instalment debt has no frequency yet, and the bank question is unanswered.
  * A value that is not a sound older version is returned as it is, so that the
  * checks that follow refuse it.
@@ -283,11 +325,27 @@ export function upgrade(value: unknown): unknown {
     }));
   }
   if (versionOf(current) === 3) {
-    current = withDraft(current, DATA_VERSION, draftShapeV3, (draft) => ({
+    current = withDraft(current, 4, draftShapeV3, (draft) => ({
       ...draft,
       dateCalendar: "hijri",
       gregorianDate: { day: "", month: "", year: "" },
       owned: tilesWithData(draft),
+    }));
+  }
+  if (versionOf(current) === 4) {
+    // Every price already saved was typed by the person, so its source is "user".
+    const typed = { source: "user", kind: "user", fetchedAt: null };
+    current = withDraft(current, DATA_VERSION, draftShapeV4, (draft) => ({
+      ...draft,
+      prices: {
+        ...(draft.prices as Record<string, unknown>),
+        origins: {
+          gold: { 24: { ...typed }, 22: { ...typed }, 21: { ...typed }, 18: { ...typed } },
+          silver: { ...typed },
+        },
+      },
+      lastStep: null,
+      lastChanged: null,
     }));
   }
   return current;

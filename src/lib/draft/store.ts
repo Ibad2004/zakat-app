@@ -2,7 +2,7 @@
 // The app saves it on the device; prices that are used again stay prices the
 // person typed (source "user").
 import { appStorage } from "../storage/appStorage";
-import { emptyDraft, type Draft } from "./draft";
+import { emptyDraft, type Draft, type LastStep } from "./draft";
 
 export interface DraftStorage {
   /** Null when no draft has been started. */
@@ -48,7 +48,18 @@ export function createDraftStore(storage: DraftStorage) {
     get: (): Draft => storage.load() ?? blank,
     hasDraft: (): boolean => storage.load() !== null,
     update(change: (draft: Draft) => Draft): void {
-      storage.save(change(storage.load() ?? blank));
+      // Every change to the entries is dated, so that Home can say when it was made.
+      storage.save({ ...change(storage.load() ?? blank), lastChanged: new Date().toISOString() });
+      notify();
+    },
+    /**
+     * Notes the page the person is on, for Continue. It does not count as a change,
+     * and it does not start a draft by itself.
+     */
+    visit(step: LastStep): void {
+      const draft = storage.load();
+      if (draft === null || draft.lastStep === step) return;
+      storage.save({ ...draft, lastStep: step });
       notify();
     },
     reset(): void {

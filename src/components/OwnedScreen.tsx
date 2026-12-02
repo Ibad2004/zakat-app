@@ -16,7 +16,7 @@ import {
 } from "@/lib/draft/flow";
 import { inSentence, stepHref } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
-import { useDraft } from "@/lib/draft/useDraft";
+import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
 import { DRAFT_MESSAGES } from "@/lib/draft/validate";
 import { Button } from "./Button";
 import { ConfirmPanel } from "./ConfirmPanel";
@@ -31,6 +31,7 @@ type Pending = { kind: "tile"; step: AssetStepId } | { kind: "all"; steps: Asset
 
 export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
   const [draft, update] = useDraft();
+  useRecordVisit("owned");
   const router = useRouter();
   const [pending, setPending] = useState<Pending | null>(null);
 

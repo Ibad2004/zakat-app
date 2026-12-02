@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyDraft, emptyLaterAnswers } from "../draft/draft";
 import { hasEnteredAnything } from "../draft/progress";
+import { pricesConfirmed } from "../draft/validate";
 import { exampleDraft } from "../draft/test-helpers";
 import { appStorage, createAppStorage, DATA_KEY } from "./appStorage";
 import { IMPORT_MESSAGES, parseBackup } from "./backup";
@@ -20,13 +21,24 @@ const OLD_NONE = { silver: true, "business-stock": true };
 
 /** The fields that version 4 added. */
 const V4_FIELDS = ["dateCalendar", "gregorianDate", "owned"] as const;
+/** The fields that version 5 added, besides the origin of each price. */
+const V5_FIELDS = ["lastStep", "lastChanged"] as const;
+
+/** Takes a draft back to the shape before version 5. */
+function withoutV5(draft: Record<string, unknown>): Record<string, unknown> {
+  const old = { ...draft };
+  for (const key of V5_FIELDS) delete old[key];
+  const { origins: _origins, ...prices } = old.prices as Record<string, unknown>;
+  void _origins;
+  return { ...old, prices };
+}
 
 /** A draft in exactly the version 1 shape. */
 function oldDraft(from = exampleDraft()) {
   const old: Record<string, unknown> = { ...from, none: OLD_NONE };
   for (const key of Object.keys(emptyLaterAnswers())) delete old[key];
   for (const key of V4_FIELDS) delete old[key];
-  return old;
+  return withoutV5(old);
 }
 
 /** The tiles the example draft has data for. */
@@ -53,7 +65,7 @@ describe("saved data from version 1", () => {
     expect(storage.get()).toEqual({ draft: upgraded(), lastResult });
   });
 
-  it("is not rewritten until something changes, and is then saved as version 4", () => {
+  it("is not rewritten until something changes, and is then saved as version 5", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -61,7 +73,7 @@ describe("saved data from version 1", () => {
     expect(saved()).toBe(before);
 
     storage.update({ draft: { ...storage.get().draft!, bankDeduction: "500" } });
-    expect(JSON.parse(saved())).toMatchObject({ version: 4, draft: { bankDeduction: "500" } });
+    expect(JSON.parse(saved())).toMatchObject({ version: 5, draft: { bankDeduction: "500" } });
     expect(createAppStorage().get().lastResult).toEqual(lastResult);
   });
 
@@ -106,7 +118,7 @@ describe("a backup file from version 1", () => {
 
   it("can still be imported", () => {
     const result = parseBackup(file(oldDraft()));
-    expect(result.ok && result.backup).toMatchObject({ version: 4, lastResult });
+    expect(result.ok && result.backup).toMatchObject({ version: 5, lastResult });
     expect(result.ok && result.backup.draft).toEqual(upgraded());
   });
 
@@ -129,7 +141,7 @@ function draftV2(from = exampleDraft()) {
   };
   delete old.balancesBeforeDeduction;
   for (const key of V4_FIELDS) delete old[key];
-  return old;
+  return withoutV5(old);
 }
 
 describe("saved data from version 2", () => {
@@ -196,7 +208,7 @@ describe("saved data from version 2", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(4);
+    expect(result.ok && result.backup.version).toBe(5);
     expect(result.ok && result.backup.draft?.loans[0].frequency).toBeNull();
   });
 });
@@ -205,7 +217,7 @@ describe("saved data from version 2", () => {
 function draftV3(from = exampleDraft()) {
   const old: Record<string, unknown> = { ...from };
   for (const key of V4_FIELDS) delete old[key];
-  return old;
+  return withoutV5(old);
 }
 
 describe("saved data from version 3", () => {
@@ -268,7 +280,7 @@ describe("saved data from version 3", () => {
     expect(hasEnteredAnything(draft)).toBe(false);
   });
 
-  it("is not rewritten until something changes, and is then saved as version 4", () => {
+  it("is not rewritten until something changes, and is then saved as version 5", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -277,7 +289,7 @@ describe("saved data from version 3", () => {
 
     storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
     expect(JSON.parse(saved())).toMatchObject({
-      version: 4,
+      version: 5,
       draft: { cash: "70,000", dateCalendar: "hijri", owned: { cash: true } },
     });
   });
@@ -312,7 +324,135 @@ describe("saved data from version 3", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(4);
+    expect(result.ok && result.backup.version).toBe(5);
     expect(result.ok && result.backup.draft?.owned).toEqual({ cash: true, bank: true, gold: true });
+  });
+});
+
+/** A draft in exactly the version 4 shape: no origin for the prices, no last page, no last change. */
+function draftV4(from = exampleDraft()) {
+  return withoutV5({ ...from });
+}
+
+describe("saved data from version 4", () => {
+  const raw = (draft: unknown = draftV4(), result: unknown = lastResult) =>
+    JSON.stringify({ version: 4, draft, lastResult: result });
+
+  it("keeps every answer and every typed price, and gives each price the source user", () => {
+    window.localStorage.setItem(DATA_KEY, raw());
+    const storage = createAppStorage();
+
+    expect(storage.status()).toBe("ok");
+    expect(storage.get().lastResult).toEqual(lastResult);
+    const draft = storage.get().draft!;
+    expect(draft).toEqual(exampleDraft());
+    expect(draft.prices.gold[22]).toBe("4,00,000");
+    expect(draft.prices.silver).toBe("4,500");
+    expect(draft.prices.unit).toBe("per-tola");
+    for (const origin of [...Object.values(draft.prices.origins.gold), draft.prices.origins.silver]) {
+      expect(origin).toEqual({ source: "user", kind: "user", fetchedAt: null });
+    }
+  });
+
+  it("keeps the confirmation of the typed prices", () => {
+    window.localStorage.setItem(DATA_KEY, raw());
+    const draft = createAppStorage().get().draft!;
+    expect(draft.prices.confirmed).not.toBeNull();
+    expect(pricesConfirmed(draft)).toBe(true);
+  });
+
+  it("knows no last page and no last change time yet", () => {
+    window.localStorage.setItem(DATA_KEY, raw());
+    const draft = createAppStorage().get().draft!;
+    expect(draft.lastStep).toBeNull();
+    expect(draft.lastChanged).toBeNull();
+  });
+
+  it("is not rewritten until something changes, and is then saved as version 5", () => {
+    const before = raw();
+    window.localStorage.setItem(DATA_KEY, before);
+    const storage = createAppStorage();
+    storage.get();
+    expect(saved()).toBe(before);
+
+    storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
+    const written = JSON.parse(saved());
+    expect(written.version).toBe(5);
+    expect(written.draft.prices.origins.silver).toEqual({ source: "user", kind: "user", fetchedAt: null });
+    expect(createAppStorage().get().draft?.cash).toBe("70,000");
+  });
+
+  it("works when only a result was saved", () => {
+    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 4, draft: null, lastResult }));
+    expect(createAppStorage().get()).toEqual({ draft: null, lastResult });
+  });
+
+  it("goes through every upgrade from version 1, 2 and 3", () => {
+    for (const [version, draft] of [
+      [1, oldDraft()],
+      [2, draftV2()],
+      [3, draftV3()],
+    ] as const) {
+      window.localStorage.setItem(DATA_KEY, JSON.stringify({ version, draft, lastResult }));
+      const upgradedDraft = createAppStorage().get().draft!;
+      expect(upgradedDraft.lastStep).toBeNull();
+      expect(upgradedDraft.prices.origins.gold[22].source).toBe("user");
+    }
+  });
+
+  it.each([
+    ["a damaged draft", () => ({ ...draftV4(), cash: 5 })],
+    ["new fields under the old version", () => exampleDraft()],
+    ["a last page under the old version", () => ({ ...draftV4(), lastStep: "gold" })],
+  ])("leaves %s untouched", (_, draft) => {
+    const bad = raw(draft(), null);
+    window.localStorage.setItem(DATA_KEY, bad);
+    const storage = createAppStorage();
+    expect(storage.status()).toBe("unreadable");
+    storage.update({ draft: emptyDraft() });
+    expect(saved()).toBe(bad);
+  });
+
+  it("can still import a version 4 backup file", () => {
+    const file = JSON.stringify({
+      format: "zakat-backup",
+      version: 4,
+      appVersion: "0.1.0",
+      exportedAt: "2026-11-30T10:20:30.000Z",
+      draft: draftV4(),
+      lastResult,
+    });
+    const result = parseBackup(file);
+    expect(result.ok && result.backup.version).toBe(5);
+    expect(result.ok && result.backup.draft?.prices.gold[22]).toBe("4,00,000");
+    expect(result.ok && result.backup.draft?.prices.origins.silver.source).toBe("user");
+  });
+});
+
+describe("saved data from version 5", () => {
+  it("keeps an automatic price with its source, kind and fetch time", () => {
+    const draft = exampleDraft();
+    draft.prices.origins.gold[22] = {
+      source: "hamariweb.com (Sarafa Association rate)",
+      kind: "pakistan-market",
+      fetchedAt: "2026-11-30T09:00:00.000Z",
+    };
+    draft.lastStep = "gold";
+    draft.lastChanged = "2026-11-30T09:05:00.000Z";
+    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 5, draft, lastResult }));
+    const storage = createAppStorage();
+    expect(storage.status()).toBe("ok");
+    expect(storage.get().draft).toEqual(draft);
+  });
+
+  it.each([
+    ["an unknown kind", { source: "x", kind: "guess", fetchedAt: null }],
+    ["a time that is not a time", { source: "x", kind: "pakistan-market", fetchedAt: "yesterday" }],
+    ["an extra field", { source: "x", kind: "user", fetchedAt: null, key: "no" }],
+  ])("refuses %s in a price origin", (_, origin) => {
+    const draft = exampleDraft();
+    (draft.prices.origins.gold as Record<number, unknown>)[22] = origin;
+    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 5, draft, lastResult: null }));
+    expect(createAppStorage().status()).toBe("unreadable");
   });
 });

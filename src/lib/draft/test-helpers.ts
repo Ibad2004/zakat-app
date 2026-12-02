@@ -1,4 +1,4 @@
-import { emptyDraft, type Draft } from "./draft";
+import { emptyDraft, emptyOrigins, type Draft } from "./draft";
 import { priceFingerprint } from "./validate";
 
 /** Marks the prices as checked, as ticking the box does. */
@@ -44,6 +44,7 @@ export function exampleDraft(changes: Partial<Draft> = {}): Draft {
       date: "2026-11-30",
       gold: { 24: "", 22: "4,00,000", 21: "", 18: "" },
       silver: "4,500",
+      origins: emptyOrigins(),
       confirmed: null,
     },
     nextId: 3,

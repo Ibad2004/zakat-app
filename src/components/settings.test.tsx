@@ -162,7 +162,7 @@ describe("backup, import and delete", () => {
       reader.onload = () => resolve(String(reader.result));
       reader.readAsText(blobs[0]);
     });
-    expect(JSON.parse(contents).draft).toEqual(exampleDraft());
+    expect(JSON.parse(contents).draft).toEqual({ ...exampleDraft(), lastChanged: expect.any(String) });
   });
 
   it("cannot back up when there is nothing", () => {

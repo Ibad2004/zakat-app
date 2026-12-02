@@ -114,6 +114,20 @@ export interface LoanDraft {
   count: string;
 }
 
+/**
+ * Where a price came from. "user" is a price the person typed, or one they edited.
+ * An automatic price keeps the name of its source and the time it was fetched.
+ */
+export interface PriceOrigin {
+  /** "user", or the name shown to the person, such as the website. */
+  source: string;
+  kind: "user" | "pakistan-market" | "international-estimate";
+  /** An ISO time. Null for a typed price. */
+  fetchedAt: string | null;
+}
+
+export const userOrigin = (): PriceOrigin => ({ source: "user", kind: "user", fetchedAt: null });
+
 export interface PricesDraft {
   unit: PriceUnit | null;
   /** Rule 2.5: the market rate is the default. */
@@ -122,9 +136,14 @@ export interface PricesDraft {
   date: string;
   gold: Record<Karat, string>;
   silver: string;
+  /** Where each price came from. A price that was typed or edited has source "user". */
+  origins: { gold: Record<Karat, PriceOrigin>; silver: PriceOrigin };
   /** The fingerprint of the prices the person confirmed; see priceFingerprint(). */
   confirmed: string | null;
 }
+
+/** The pages Continue can open, besides the forms. */
+export type LastStep = AssetStepId | "prices" | "setup" | "owned" | "review";
 
 /** The wizard steps that hold answers. Each can be answered with "I have none". */
 export type AssetStepId =
@@ -191,6 +210,10 @@ export interface Draft extends LaterAnswers {
   prices: PricesDraft;
   /** Gives each list item its own id. */
   nextId: number;
+  /** The page the person was last on, so that Continue can open it. Null until one is visited. */
+  lastStep: LastStep | null;
+  /** When the entries were last changed, as an ISO time. Null for a draft saved before this was kept. */
+  lastChanged: string | null;
 }
 
 const emptyDate = (): HijriFields => ({ day: "", month: "", year: "" });
@@ -208,6 +231,11 @@ export const emptyLaterAnswers = (): LaterAnswers => ({
   deferredMahr: "",
   bankDeduction: "",
   balancesBeforeDeduction: null,
+});
+
+export const emptyOrigins = (): PricesDraft["origins"] => ({
+  gold: { 24: userOrigin(), 22: userOrigin(), 21: userOrigin(), 18: userOrigin() },
+  silver: userOrigin(),
 });
 
 export function emptyDraft(): Draft {
@@ -228,6 +256,7 @@ export function emptyDraft(): Draft {
       date: "",
       gold: { 24: "", 22: "", 21: "", 18: "" },
       silver: "",
+      origins: emptyOrigins(),
       confirmed: null,
     },
     nextId: 1,
@@ -236,5 +265,7 @@ export function emptyDraft(): Draft {
     dateCalendar: "hijri",
     gregorianDate: emptyDate(),
     owned: null,
+    lastStep: null,
+    lastChanged: null,
   };
 }

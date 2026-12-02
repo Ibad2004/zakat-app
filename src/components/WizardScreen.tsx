@@ -7,7 +7,7 @@ import type { AssetStepId } from "@/lib/draft/draft";
 import { clearStepData, flowSteps, numberedFlow } from "@/lib/draft/flow";
 import { findStep, inSentence, stepHref, type StepId } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
-import { useDraft } from "@/lib/draft/useDraft";
+import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
 import { hasEntries, saidNone, validateStep } from "@/lib/draft/validate";
 import {
   BankStep,
@@ -51,6 +51,7 @@ const BODIES: Record<StepId, ComponentType<StepProps>> = {
 
 export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromReview: boolean }) {
   const [draft] = useDraft();
+  useRecordVisit(stepId);
   const router = useRouter();
 
   const [skipping, setSkipping] = useState(false);

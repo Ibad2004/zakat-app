@@ -17,7 +17,7 @@ import { parseRupees } from "@/lib/draft/parse";
 import { isOwned, TILES } from "@/lib/draft/flow";
 import { inSentence, stepHref, STEPS } from "@/lib/draft/steps";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
-import { useDraft } from "@/lib/draft/useDraft";
+import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
 import {
   hasEntries,
   hasExcess,
@@ -319,6 +319,7 @@ function Rows({ rows }: { rows: Row[] }) {
 
 export function ReviewScreen() {
   const [draft] = useDraft();
+  useRecordVisit("review");
   const router = useRouter();
   const supported = useCalendarSupported();
   const result = toEngineInput(draft);

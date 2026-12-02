@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useSyncExternalStore, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { emptyDraft } from "@/lib/draft/draft";
+import { emptyDraft, emptyOrigins } from "@/lib/draft/draft";
 import type { StepId } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { confirmPrices, exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
@@ -389,6 +389,7 @@ describe("the Zakat so far bar", () => {
           date: "2026-11-30",
           gold: { 24: "20,000", 22: "", 21: "", 18: "10,000" },
           silver: "",
+          origins: emptyOrigins(),
           confirmed: null,
         },
         nextId: 4,

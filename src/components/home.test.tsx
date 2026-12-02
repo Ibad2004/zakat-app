@@ -100,7 +100,7 @@ describe("Home with a draft", () => {
     click("Start again");
     expect(document.activeElement).toBe(screen.getByRole("group", { name: "Start again?" }));
     click("Cancel");
-    expect(draftStore.get()).toEqual(exampleDraft());
+    expect(draftStore.get()).toEqual({ ...exampleDraft(), lastChanged: expect.any(String) });
   });
 
   it("starts again when confirmed, keeping prices to be confirmed again", () => {

@@ -42,7 +42,7 @@ describe("saving and reading back", () => {
     expect(reloaded.status()).toBe("ok");
     expect(reloaded.get()).toEqual({ draft: exampleDraft(), lastResult: SUMMARY });
     expect(Object.keys(window.localStorage)).toEqual([DATA_KEY]);
-    expect(JSON.parse(saved()!).version).toBe(4);
+    expect(JSON.parse(saved()!).version).toBe(5);
   });
 
   it("saves on every change made through the draft store", () => {
@@ -102,7 +102,7 @@ describe("data that cannot be trusted", () => {
   });
 
   it("does the same with another version of the format", () => {
-    const raw = JSON.stringify({ version: 5, draft: null, lastResult: null });
+    const raw = JSON.stringify({ version: 6, draft: null, lastResult: null });
     window.localStorage.setItem(DATA_KEY, raw);
     const storage = createAppStorage();
 

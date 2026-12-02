@@ -11,7 +11,7 @@ import {
 import type { Draft, HijriFields } from "@/lib/draft/draft";
 import { formatGregorian, formatHijri, hijriMonthNames, HIJRI_YEARS } from "@/lib/draft/hijri";
 import { draftStore } from "@/lib/draft/store";
-import { useDraft } from "@/lib/draft/useDraft";
+import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
 import { parseHijriDate, validateSetup, zakatGregorianDate } from "@/lib/draft/validate";
 import { Button } from "./Button";
 import { ErrorText, SegmentedField, SelectField, TextField } from "./Field";
@@ -120,6 +120,7 @@ function GregorianDateFields({
 
 export function SetupScreen({ fromReview }: { fromReview: boolean }) {
   const [draft, update] = useDraft();
+  useRecordVisit("setup");
   const router = useRouter();
   const supported = useCalendarSupported();
   const gregorian = zakatGregorianDate(draft);
