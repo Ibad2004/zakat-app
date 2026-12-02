@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StepId } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { exampleDraft } from "@/lib/draft/test-helpers";
-import { SetupRoute, WizardRoute } from "./FlowRoutes";
+import { OwnedRoute, SetupRoute, WizardRoute } from "./FlowRoutes";
 import { ReviewScreen } from "./ReviewScreen";
 
 const router = vi.hoisted(() => {
@@ -48,6 +48,7 @@ function App() {
   const path = useSyncExternalStore(router.subscribe, () => router.path);
   const route = path.split("?")[0];
   if (route === "/setup") return <SetupRoute />;
+  if (route === "/owned") return <OwnedRoute />;
   if (route === "/review") return <ReviewScreen />;
   if (route === "/result") return <h1>Result</h1>;
   return <WizardRoute stepId={route.replace("/wizard/", "") as StepId} />;
@@ -82,6 +83,21 @@ const group = (name: string) => screen.getByRole("group", { name });
 const choose = (groupName: string, option: string) =>
   fireEvent.click(within(group(groupName)).getByRole("button", { name: option }));
 
+const ALL_TILES = [
+  "Cash in hand",
+  "Bank accounts",
+  "Gold",
+  "Silver",
+  "Goods to sell",
+  "Shares and prize bonds",
+  "Plots to resell",
+  "Committee (BC)",
+  "Money others owe me",
+  "Provident fund",
+  "Debts and instalments",
+  "Bank took zakat",
+];
+
 function fillSetup() {
   type("Day", "20");
   type("Month", "6");
@@ -95,6 +111,12 @@ describe("the whole flow", () => {
     type("Name (optional)", "Ayesha");
     fillSetup();
     expect(screen.getByText(/Gregorian date: 30 November 2026/)).toBeDefined();
+    click("Next: what you own");
+
+    // Every tile is ticked here, so every form follows, in order.
+    expect(title()).toBe("What do you own?");
+    for (const tile of ALL_TILES) click(tile);
+    expect(screen.getByText("12 selected")).toBeDefined();
     click("Next: cash");
 
     expect(title()).toBe("How much cash do you have?");
@@ -127,8 +149,19 @@ describe("the whole flow", () => {
     back();
     expect((screen.getByLabelText("Cash at home (Rs)") as HTMLInputElement).value).toBe("50,000");
     back();
+    expect(title()).toBe("What do you own?");
+    expect(screen.getByText("12 selected")).toBeDefined();
+    back();
     expect((screen.getByLabelText("Name (optional)") as HTMLInputElement).value).toBe("Ayesha");
-    for (const next of ["Next: cash", "Next: bank balances", "Next: gold", "Next: silver"]) click(next);
+    for (const next of [
+      "Next: what you own",
+      "Next: cash",
+      "Next: bank balances",
+      "Next: gold",
+      "Next: silver",
+    ]) {
+      click(next);
+    }
 
     click("I have no silver");
     click("I have no business stock");
@@ -230,7 +263,7 @@ describe("wizard checks", () => {
     fillSetup();
     expect(screen.queryByRole("group", { name: "New start date (Hijri)" })).toBeNull();
     choose("Since this zakat year started, did your net wealth ever fall to zero?", "Yes");
-    click("Next: cash");
+    click("Next: what you own");
     expect(router.path).toBe("/setup");
     expect(group("New start date (Hijri)")).toBeDefined();
   });

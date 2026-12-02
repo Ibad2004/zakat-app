@@ -14,6 +14,7 @@ import {
 import { formatGrams, formatRupees } from "@/lib/draft/format";
 import { formatGregorian, hijriMonthNames } from "@/lib/draft/hijri";
 import { parseRupees } from "@/lib/draft/parse";
+import { isOwned, TILES } from "@/lib/draft/flow";
 import { inSentence, stepHref, STEPS } from "@/lib/draft/steps";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { useDraft } from "@/lib/draft/useDraft";
@@ -252,14 +253,15 @@ function setupRows(draft: Draft, gregorian: string | null): Row[] {
   const months = hijriMonthNames();
   const hijri = ({ day, month, year }: HijriFields) =>
     day && month && year ? `${day} ${months[Number(month) - 1]} ${year} AH` : "Not entered";
-  const correction = { [-1]: "One day earlier", 0: "No change", 1: "One day later" } as const;
+  const correction = { [-1]: "One day earlier", 0: "Matches", 1: "One day later" } as const;
 
   return [
     { label: "For", value: draft.person.forWhom === "me" ? "Me" : "A family member" },
     ...(draft.person.name.trim() ? [{ label: "Name", value: draft.person.name.trim() }] : []),
     { label: "Zakat date (Hijri)", value: hijri(draft.zakatDate) },
     { label: "Gregorian date", value: gregorian ? formatGregorian(gregorian) : "Not available" },
-    { label: "Moon sighting correction", value: correction[draft.zakatDate.adjustment] },
+    { label: "Date typed in", value: draft.dateCalendar === "hijri" ? "Hijri" : "Gregorian" },
+    { label: "Local date adjustment", value: correction[draft.zakatDate.adjustment] },
     {
       label: "Wealth fell to zero this zakat year",
       value:
@@ -333,8 +335,19 @@ export function ReviewScreen() {
         {!supported && <p className={styles.note}>{CALENDAR_MISSING}</p>}
       </Section>
 
+      {draft.owned !== null && (
+        <Section title="What you own" editHref="/owned?from=review">
+          <p>
+            {TILES.filter((tile) => draft.owned?.[tile.id])
+              .map((tile) => tile.label)
+              .join(", ") || "Nothing ticked"}
+          </p>
+        </Section>
+      )}
+
       {STEPS.map(({ id, topic }) => {
-        if (id === "prices") return null;
+        // Only the forms that were ticked are shown.
+        if (id === "prices" || !isOwned(draft, id)) return null;
         return (
           <Section key={id} title={topic} editHref={stepHref(id, true)}>
             {hasEntries(draft, id) ? (

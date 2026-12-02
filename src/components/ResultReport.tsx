@@ -9,6 +9,7 @@ import type { Draft } from "@/lib/draft/draft";
 import { formatGrams, formatRupees, roundUpToRupee } from "@/lib/draft/format";
 import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
 import { parseRupees } from "@/lib/draft/parse";
+import { silverPriceNeeded } from "@/lib/draft/partial";
 import { priceDateWarning, zakatGregorianDate } from "@/lib/draft/validate";
 import type { RuleId, ZakatReport } from "@/lib/zakat/types";
 import { BackupButton } from "./BackupControls";
@@ -95,6 +96,18 @@ function Owned({ report }: { report: ZakatReport }) {
   );
 }
 
+/** Section 4 of the rules: what a person uses themselves is not counted. */
+const PERSONAL_USE = [
+  {
+    label: "The house you live in, your car, clothes, furniture, utensils, household appliances",
+    reason: "Not counted: personal-use items",
+  },
+  {
+    label: "Phone, laptop, TV and similar personal equipment",
+    reason: "Not counted, however expensive",
+  },
+] as const;
+
 function NotCountedLines({ report }: { report: ZakatReport }) {
   return (
     <Section title="Not counted">
@@ -115,6 +128,23 @@ function NotCountedLines({ report }: { report: ZakatReport }) {
           ))}
         </ul>
       )}
+      <p>
+        <strong>Things you use yourself.</strong> A reminder: these are not counted, so they add
+        nothing.
+      </p>
+      <dl className={`${form.rows} tabular-nums`}>
+        {PERSONAL_USE.map((item) => (
+          <div key={item.label} className={form.row}>
+            <dt>
+              {item.label}
+              <small>{item.reason}</small>
+            </dt>
+            <dd>
+              {formatRupees(0)} <RuleLink id="4" className={styles.rule} />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </Section>
   );
 }
@@ -278,15 +308,23 @@ function Prices({ report, draft }: { report: ZakatReport; draft: Draft }) {
     const parsed = parseRupees(text);
     return parsed.ok ? `${formatRupees(parsed.value)} ${unit}` : "";
   };
+  // A silver price that was not needed and not typed was never used.
+  const silverUnused = !silverPriceNeeded(draft) && draft.prices.silver.trim() === "";
   const rows = [
     ...KARATS.filter((karat) => ratesUsed.goldPerGramPaisas[karat] !== undefined).map(
       (karat) => ({
         label: `${karat}K gold`,
         typed: typed(draft.prices.gold[karat]),
-        used: ratesUsed.goldPerGramPaisas[karat]!,
+        used: formatRupees(ratesUsed.goldPerGramPaisas[karat]!),
       }),
     ),
-    { label: "Silver", typed: typed(draft.prices.silver), used: ratesUsed.silverPerGramPaisas },
+    silverUnused
+      ? { label: "Silver", typed: "Not needed", used: "Not used" }
+      : {
+          label: "Silver",
+          typed: typed(draft.prices.silver),
+          used: formatRupees(ratesUsed.silverPerGramPaisas),
+        },
   ];
   const warning = priceDateWarning(draft);
 
@@ -310,7 +348,7 @@ function Prices({ report, draft }: { report: ZakatReport; draft: Draft }) {
             <tr key={row.label}>
               <th scope="row">{row.label}</th>
               <td>{row.typed}</td>
-              <td>{formatRupees(row.used)}</td>
+              <td>{row.used}</td>
             </tr>
           ))}
         </tbody>
@@ -330,7 +368,7 @@ function ZakatDate({ report, draft }: { report: ZakatReport; draft: Draft }) {
         Gregorian:{" "}
         {gregorian ? formatGregorian(gregorian) : "not available in this browser"}
         {gregorian && adjustment !== 0
-          ? `, moved one day ${adjustment === 1 ? "later" : "earlier"} for moon sighting`
+          ? `, moved one day ${adjustment === 1 ? "later" : "earlier"} to match your local date`
           : ""}
       </p>
     </Section>

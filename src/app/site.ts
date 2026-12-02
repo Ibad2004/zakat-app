@@ -10,4 +10,4 @@ export function siteUrl(): string {
 export const PUBLIC_PATHS = ["/", "/rules"] as const;
 
 /** Pages for one person's entries, which search engines have no use for. */
-export const PRIVATE_PATHS = ["/setup", "/wizard/", "/review", "/result", "/settings"] as const;
+export const PRIVATE_PATHS = ["/setup", "/owned", "/wizard/", "/review", "/result", "/settings"] as const;

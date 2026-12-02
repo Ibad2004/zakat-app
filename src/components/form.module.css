@@ -380,3 +380,27 @@
 .note a {
   color: var(--note-ink);
 }
+
+/* A small text link that does something on the page, so it is a button. */
+.smallLink {
+  align-self: flex-start;
+  min-block-size: var(--touch-target);
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-small);
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.smallLink:hover {
+  color: var(--accent-hover);
+  text-decoration-thickness: 2px;
+}
+
+.smallLink:active {
+  transform: translateY(1px);
+}

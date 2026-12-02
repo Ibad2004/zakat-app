@@ -2,7 +2,9 @@
 
 // Prices are typed by the person. Only the karats held are asked for, and a
 // karat price is never worked out from another (Rule 2.6).
+import { useState } from "react";
 import { KARATS } from "@/lib/rates/schema";
+import { silverPriceNeeded } from "@/lib/draft/partial";
 import type { PricesDraft } from "@/lib/draft/draft";
 import { formatGregorian } from "@/lib/draft/hijri";
 import { draftStore } from "@/lib/draft/store";
@@ -47,6 +49,10 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
       ? read.errors.find((error) => error.field === field)?.message
       : undefined);
   const confirmError = errorFor("confirm");
+  // Rules 1.1 and 1.2: silver is priced only when the silver nisab is used.
+  const silverNeeded = silverPriceNeeded(draft);
+  const [addAnyway, setAddAnyway] = useState(false);
+  const showSilver = silverNeeded || prices.silver.trim() !== "" || addAnyway;
 
   return (
     <div className={styles.stack}>
@@ -102,15 +108,32 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
           error={errorFor(`price-${karat}`)}
         />
       ))}
-      <TextField
-        id="price-silver"
-        label={`Silver price${unitName} (Rs)`}
-        hint="Needed even if you have no silver, because the silver nisab is valued with it."
-        inputMode="decimal"
-        value={prices.silver}
-        onChange={(silver) => set({ silver })}
-        error={errorFor("price-silver")}
-      />
+      {showSilver ? (
+        <TextField
+          id="price-silver"
+          label={`Silver price${unitName} (Rs)`}
+          hint={
+            silverNeeded
+              ? "Needed because you own more than gold alone. Your wealth is added together by value and compared with the value of 52.5 tola of silver (Rule 1.1)."
+              : "Not needed for your wealth, which is gold alone (Rule 1.2). Adding a price changes nothing."
+          }
+          inputMode="decimal"
+          value={prices.silver}
+          onChange={(silver) => set({ silver })}
+          error={errorFor("price-silver")}
+        />
+      ) : (
+        <div className={styles.field}>
+          <p className={styles.label}>Silver: not needed</p>
+          <p className={styles.hint}>
+            You own gold alone, so the gold nisab is used and no silver price is asked for (Rule
+            1.2).
+          </p>
+          <button type="button" className={styles.smallLink} onClick={() => setAddAnyway(true)}>
+            Add a price anyway
+          </button>
+        </div>
+      )}
 
       {rows.length > 0 && <PriceTable rows={rows} caption="Check both prices" />}
       <div>

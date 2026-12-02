@@ -1,12 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  GREGORIAN_YEARS,
+  gregorianMonthNames,
+  switchCalendar,
+  syncHijri,
+} from "@/lib/draft/calendar";
 import type { Draft, HijriFields } from "@/lib/draft/draft";
-import { formatGregorian, hijriMonthNames, HIJRI_YEARS } from "@/lib/draft/hijri";
-import { inSentence, stepHref, STEPS } from "@/lib/draft/steps";
+import { formatGregorian, formatHijri, hijriMonthNames, HIJRI_YEARS } from "@/lib/draft/hijri";
 import { draftStore } from "@/lib/draft/store";
 import { useDraft } from "@/lib/draft/useDraft";
-import { validateSetup, zakatGregorianDate } from "@/lib/draft/validate";
+import { parseHijriDate, validateSetup, zakatGregorianDate } from "@/lib/draft/validate";
 import { Button } from "./Button";
 import { ErrorText, SegmentedField, SelectField, TextField } from "./Field";
 import { CALENDAR_MISSING, RULE_QUOTES, SOURCES } from "./flow-copy";
@@ -67,18 +73,70 @@ function HijriDateFields({
   );
 }
 
+function GregorianDateFields({
+  value,
+  onChange,
+  errorFor,
+}: {
+  value: HijriFields;
+  onChange: (changes: Partial<HijriFields>) => void;
+  errorFor: (field: string) => string | undefined;
+}) {
+  return (
+    <fieldset className={`${styles.fieldset} ${styles.stack}`}>
+      <legend>Zakat date (Gregorian)</legend>
+      <TextField
+        id="g-day"
+        label="Day"
+        inputMode="numeric"
+        value={value.day}
+        onChange={(day) => onChange({ day })}
+        error={errorFor("g-day")}
+      />
+      <SelectField
+        id="g-month"
+        label="Month"
+        placeholder="Choose a month"
+        value={value.month}
+        onChange={(month) => onChange({ month })}
+        options={gregorianMonthNames().map((name, i) => ({
+          value: String(i + 1),
+          label: `${i + 1}. ${name}`,
+        }))}
+        error={errorFor("g-month")}
+      />
+      <TextField
+        id="g-year"
+        label="Year"
+        hint={`A year from ${GREGORIAN_YEARS.min} to ${GREGORIAN_YEARS.max}`}
+        inputMode="numeric"
+        value={value.year}
+        onChange={(year) => onChange({ year })}
+        error={errorFor("g-year")}
+      />
+    </fieldset>
+  );
+}
+
 export function SetupScreen({ fromReview }: { fromReview: boolean }) {
   const [draft, update] = useDraft();
   const router = useRouter();
   const supported = useCalendarSupported();
   const gregorian = zakatGregorianDate(draft);
-  const next = fromReview ? "/review" : stepHref(STEPS[0].id);
+  const hijri = parseHijriDate(draft.zakatDate);
+  const next = fromReview ? "/review" : "/owned";
+  const typedGregorian = draft.dateCalendar === "gregorian";
+  const [asked, setAsked] = useState(false);
+  // A correction that is already set is never hidden.
+  const adjusting = asked || draft.zakatDate.adjustment !== 0;
 
   const { errorFor, errorCount, submit } = useStepForm(
     () => validateSetup(draftStore.get()),
     () => router.push(next),
   );
-  const change = (changes: Partial<Draft>) => update((old) => ({ ...old, ...changes }));
+  // The Hijri fields follow a date typed in Gregorian (see calendar.ts).
+  const change = (changes: Partial<Draft>) =>
+    update((old) => syncHijri({ ...old, ...changes }));
 
   return (
     <form className={styles.form} onSubmit={submit} noValidate>
@@ -111,33 +169,71 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
       <p>
         Enter this year&rsquo;s zakat date. Calculate on your zakat date and pay soon after.
       </p>
-      <HijriDateFields
-        legend="Zakat date (Hijri)"
-        prefix=""
-        value={draft.zakatDate}
-        onChange={(changes) => change({ zakatDate: { ...draft.zakatDate, ...changes } })}
-        errorFor={errorFor}
-      />
-
-      {!supported && <p className={styles.note}>{CALENDAR_MISSING}</p>}
-      <p role="status">
-        {gregorian
-          ? `Gregorian date: ${formatGregorian(gregorian)} (Umm al-Qura calendar)`
-          : ""}
-      </p>
       {supported && (
         <SegmentedField
-          id="adjustment"
-          label="Moon sighting correction"
-          hint="Dates are converted with the Umm al-Qura calendar. If your local moon sighting differs, move the Gregorian date by one day."
-          value={draft.zakatDate.adjustment}
-          onChange={(adjustment) => change({ zakatDate: { ...draft.zakatDate, adjustment } })}
+          id="calendar"
+          label="Which calendar do you want to type the date in?"
+          value={draft.dateCalendar}
+          onChange={(calendar) => update((old) => syncHijri(switchCalendar(old, calendar)))}
           options={[
-            { value: -1, label: "One day earlier" },
-            { value: 0, label: "No change" },
-            { value: 1, label: "One day later" },
+            { value: "hijri", label: "Hijri" },
+            { value: "gregorian", label: "Gregorian" },
           ]}
         />
+      )}
+      {typedGregorian ? (
+        <GregorianDateFields
+          value={draft.gregorianDate}
+          onChange={(changes) => change({ gregorianDate: { ...draft.gregorianDate, ...changes } })}
+          errorFor={errorFor}
+        />
+      ) : (
+        <HijriDateFields
+          legend="Zakat date (Hijri)"
+          prefix=""
+          value={draft.zakatDate}
+          onChange={(changes) => change({ zakatDate: { ...draft.zakatDate, ...changes } })}
+          errorFor={errorFor}
+        />
+      )}
+
+      {!supported && <p className={styles.note}>{CALENDAR_MISSING}</p>}
+      <div role="status" className={styles.stack}>
+        <p>{hijri.ok ? `Hijri date: ${formatHijri(hijri.date)}` : ""}</p>
+        <p>
+          {gregorian
+            ? `Gregorian date: ${formatGregorian(gregorian)} (Umm al-Qura calendar)`
+            : ""}
+        </p>
+      </div>
+      {supported && (
+        <div className={styles.stack}>
+          <button
+            type="button"
+            className={styles.smallLink}
+            aria-expanded={adjusting}
+            aria-controls="adjustment"
+            onClick={() => setAsked(!asked)}
+          >
+            Not matching your local date? Adjust by one day
+          </button>
+          {adjusting && (
+            <SegmentedField
+              id="adjustment"
+              label="Adjust the date"
+              hint="Dates are converted with the Umm al-Qura calendar. If the date where you live is one day different, choose it here."
+              value={draft.zakatDate.adjustment}
+              onChange={(adjustment) =>
+                change({ zakatDate: { ...draft.zakatDate, adjustment } })
+              }
+              options={[
+                { value: 0, label: "Matches" },
+                { value: -1, label: "One day earlier" },
+                { value: 1, label: "One day later" },
+              ]}
+            />
+          )}
+        </div>
       )}
 
       <SegmentedField
@@ -181,7 +277,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
       <div className={styles.actions}>
         {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
         <Button type="submit">
-          {fromReview ? "Back to review" : `Next: ${inSentence(STEPS[0].topic)}`}
+          {fromReview ? "Back to review" : "Next: what you own"}
         </Button>
       </div>
     </form>
