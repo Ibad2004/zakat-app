@@ -4,53 +4,80 @@ App name: **Zakat** (زکوٰۃ)
 Subtitle: **Calculate your zakat, the right way** / **اپنی زکوٰۃ درست حساب کریں**
 Play Store listing title: **Zakat – Calculator for Pakistan**
 
-The look is inspired by the blue and turquoise kashi tilework of Multan and Lahore. It should feel calm, exact and trustworthy, like a careful family hisaab. The design avoids the usual green-and-gold "Islamic app" look.
+The look is warm paper, navy ink and gold. It should feel calm, exact and trustworthy, like a careful family hisaab.
 
 Mockups: the "Zakat — app design" canvas (Home EN, Home UR, Wizard gold step, Result report).
 
 ## 1. Colour tokens
 
+The look is warm paper, navy ink and gold (version 2 of the palette, which replaces the blue and turquoise one). Every colour is a CSS variable. Colour is never the only signal: every value also has a label.
+
 | Token | Hex | Use |
 |---|---|---|
-| `--kashi` | `#1C3D74` | Brand, headings, result panel background, links |
-| `--kashi-dark` | `#122A52` | Link hover |
-| `--firoza` | `#1E6B67` | Primary buttons, progress, brand mark |
-| `--firoza-tile` | `#3FA39C` | Decorative tile pattern only (never text) |
-| `--ground` | `#F4F7F8` | Page background |
-| `--surface` | `#FFFFFF` | Cards, inputs |
-| `--ink` | `#17202E` | Main text |
-| `--muted` | `#4F5B6B` | Secondary text (passes 4.5:1 on ground and surface) |
-| `--line` | `#D6DEE3` | Card borders |
-| `--line-soft` | `#E6ECEF` | Row dividers |
-| `--input-line` | `#7B8794` | Input and toggle borders |
-| `--gold` | `#8A6414` | Gold values only |
-| `--selected-bg` | `#E8EEF6` | Selected option background |
-| `--note-bg` / `--note-line` / `--note-ink` | `#FFF4E5` / `#F0D2A8` / `#7A3E0C` | "Ask your scholar" notes |
-| `--on-kashi` / `--on-kashi-muted` | `#FFFFFF` / `#CFE0F2` | Text on the result panel |
+| `--ground` | `#F6EFE2` | Page background |
+| `--surface` | `#FFFBF2` | Cards and tiles |
+| `--line` | `#D9CCB0` | Card borders |
+| `--line-soft` | `#D9CCB0` | Row dividers |
+| `--ink` | `#1F2A44` | Main text |
+| `--muted` | `#575F73` | Secondary text |
+| `--accent` | `#1F2A44` | Headings and links |
+| `--accent-hover` | `#7A5A12` | Link hover |
+| `--gold` | `#E9B949` | Gold: the Zakat so far bar, the tick and the border of a selected tile. Never text on the light page |
+| `--gold-text` | `#7A5A12` | Gold used as text on the light page |
+| `--button` | `#1F2A44` | Primary buttons and progress |
+| `--on-button` | `#FFFFFF` | Text on a primary button |
+| `--input-bg` | `#FFFFFF` | Input background |
+| `--input-line` | `#8C8468` | Input and toggle borders |
+| `--selected-bg` | `#1F2A44` | Selected tile and selected option |
+| `--on-selected` | `#FFFFFF` | Text on a selected tile |
+| `--note-bg` | `#FFFBF2` | Notes and error messages |
+| `--note-line` | `#E9B949` | Note border |
+| `--note-ink` | `#7A5A12` | Note text |
+| `--panel-bg` | `#1F2A44` | Result panel background |
+| `--on-panel` | `#FFFFFF` | Text on the result panel |
+| `--on-panel-muted` | `#F6EFE2` | Secondary text on the result panel |
+| `--tile` | `#E9B949` | The tile band on the result panel (decoration only) |
+| `--bar` | `#E9B949` | The Zakat so far bar |
+| `--on-bar` | `#1F2A44` | Text on the Zakat so far bar (navy) |
+| `--focus` | `#1F2A44` | Keyboard focus ring |
 
-All text pairs above meet WCAG AA (4.5:1). Colour is never the only signal: every value also has a label.
+Selected tile: navy (dark: `#24365C`) with a gold border and a gold tick. The "Zakat so far" bar is gold `#E9B949` with navy text. Hover, keyboard focus (a 2 px ring in `--focus`) and pressed states are shown on buttons, tiles, chips and inputs; transitions are short and are switched off under `prefers-reduced-motion`.
+
+All text pairs meet WCAG AA (4.5:1) and all borders and rings meet 3:1; the tests in `src/lib/theme/` check this for both themes.
 
 ### Dark mode
 
-The app follows the phone's setting (`prefers-color-scheme`), and Settings offers **System / Light / Dark** (saved on the device). Every colour is a CSS variable, so dark mode only swaps the values:
+The app follows the phone's setting (`prefers-color-scheme`), and Settings offers **System / Light / Dark** (saved on the device). Dark mode only swaps the values:
 
-| Token | Dark value | Note |
+| Token | Hex | Use |
 |---|---|---|
-| `--ground` | `#0F1722` | Page background |
-| `--surface` | `#18222F` | Cards, inputs |
-| `--ink` | `#E8EEF3` | Main text |
-| `--muted` | `#A7B3C1` | Secondary text |
-| `--line` / `--line-soft` / `--input-line` | `#2A3644` / `#223040` / `#5E6F82` | Borders |
-| `--kashi` (headings, links) | `#8FB4E8` | Lighter blue so it stays readable |
-| `--firoza` (primary button) | `#5CC2BA` with button text `#06201F` | Dark text on a light button passes contrast |
-| `--gold` | `#E0B653` | Gold values |
-| `--selected-bg` | `#22385A` | Selected option |
-| `--note-bg` / `--note-line` / `--note-ink` | `#2E2112` / `#5A3E1C` / `#F2C58A` | Scholar notes |
-| Result panel background | `#13294D` | Text `#FFFFFF`, muted `#B9CDE6`; the tile band keeps its colours |
+| `--ground` | `#0F1A30` | Page background |
+| `--surface` | `#16233F` | Cards and tiles |
+| `--line` | `#2F4268` | Card borders |
+| `--line-soft` | `#2F4268` | Row dividers |
+| `--ink` | `#EDE6D6` | Main text |
+| `--muted` | `#AEB8CC` | Secondary text |
+| `--accent` | `#EDE6D6` | Headings and links |
+| `--accent-hover` | `#E9B949` | Link hover |
+| `--gold` | `#E9B949` | Gold |
+| `--gold-text` | `#E9B949` | Gold used as text |
+| `--button` | `#EDE6D6` | Primary buttons and progress |
+| `--on-button` | `#0F1A30` | Text on a primary button |
+| `--input-bg` | `#0F1A30` | Input background |
+| `--input-line` | `#6F82A6` | Input and toggle borders |
+| `--selected-bg` | `#24365C` | Selected tile and selected option |
+| `--on-selected` | `#EDE6D6` | Text on a selected tile |
+| `--note-bg` | `#16233F` | Notes and error messages |
+| `--note-line` | `#E9B949` | Note border |
+| `--note-ink` | `#E9B949` | Note text |
+| `--panel-bg` | `#24365C` | Result panel background |
+| `--on-panel` | `#EDE6D6` | Text on the result panel |
+| `--on-panel-muted` | `#AEB8CC` | Secondary text on the result panel |
+| `--tile` | `#E9B949` | The tile band on the result panel (decoration only) |
+| `--bar` | `#E9B949` | The Zakat so far bar |
+| `--on-bar` | `#1F2A44` | Text on the Zakat so far bar (navy) |
+| `--focus` | `#EDE6D6` | Keyboard focus ring |
 
-Check every dark pair for 4.5:1 contrast when building; adjust a value if a check fails.
-
-The light and dark `--input-line` values were darkened so that input borders reach 3:1 (WCAG 1.4.11).
 
 ## 2. Typography
 
@@ -68,14 +95,14 @@ The light and dark `--input-line` values were darkened so that input borders rea
 
 ## 4. Components
 
-- **Brand mark:** an 8-point star (two squares, one rotated 45°) in firoza with a ground-coloured centre dot.
+- **Brand mark:** an 8-point star (two squares, one rotated 45°) in the button colour with a ground-coloured centre dot.
 - **Language pill:** shows the *other* language ("اردو" / "English").
 - **Price confirmation:** rows (label left, value right) showing each typed price both per tola and per gram, for the user to confirm. Gold values in `--gold`.
 - **Wizard header:** back button (icon, `aria-label="Back"`), "Step N of 12: <topic>", and a 12-segment progress bar.
 - **Item list row:** name + detail (karat, weight) on the left, value on the right.
 - **Segmented control:** real `<button>`s with `aria-pressed`, inside `role="group"` with a label.
 - **"Why?" disclosure:** a `<details>` element that explains the rule and links to its source.
-- **Result panel (the signature element):** a kashi panel with a 24 px tile band across the top, the large zakat figure, one line of explanation, and the nisab method with its rule number.
+- **Result panel (the signature element):** a navy panel with a 24 px tile band across the top, the large zakat figure, one line of explanation, and the nisab method with its rule number.
 - **Scholar note:** a note-coloured box. Used for the bank deduction (shown both ways) and anything else listed as an open point.
 - **Ledger section:** a white card with rows; totals have a double rule above them (`border-top: 3px double`).
 
@@ -120,7 +147,7 @@ Urdu strings must be checked by a native reader before launch.
 
 - Real `<button>`, `<a href>`, `<input>` with `<label>`; never click handlers on a div.
 - Icon-only buttons have `aria-label`; decorative SVG has `aria-hidden="true"`.
-- Visible focus ring: 3 px `--kashi` outline with 2 px offset.
+- Visible focus ring: 2 px `--focus` outline with 2 px offset.
 - Number inputs use `inputmode="decimal"` and accept Urdu digits (convert them to Latin).
 - Respect `prefers-reduced-motion`; the only motion is the result figure appearing once.
 - Text can be zoomed to 200% without anything being cut off.

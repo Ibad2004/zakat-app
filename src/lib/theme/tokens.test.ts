@@ -19,36 +19,20 @@ const tableRows = (text: string) =>
     .slice(2)
     .map((line) => line.split("|").slice(1, -1));
 
-const tokenNames = (cell: string) => [...cell.matchAll(/`(--[a-z-]+)`/g)].map((m) => m[1]);
-const colours = (cell: string) =>
-  [...cell.matchAll(/`(#[0-9A-Fa-f]{6})`/g)].map((m) => m[1].toLowerCase());
-
-function specLight(): Tokens {
+/** One token per row: | `--token` | `#hex` | use |. */
+function readTable(text: string): Tokens {
   const tokens: Tokens = {};
-  for (const [nameCell, valueCell] of tableRows(lightPart)) {
-    const values = colours(valueCell);
-    tokenNames(nameCell).forEach((name, i) => (tokens[name] = values[i]));
-  }
-  // "Result panel background" is listed as a use of --kashi.
-  tokens["--result-bg"] = tokens["--kashi"];
-  return tokens;
-}
-
-function specDark(): Tokens {
-  const tokens: Tokens = {};
-  for (const [nameCell, valueCell, noteCell] of tableRows(darkPart)) {
-    if (nameCell.includes("Result panel background")) {
-      tokens["--result-bg"] = colours(valueCell)[0];
-      [tokens["--on-kashi"], tokens["--on-kashi-muted"]] = colours(noteCell);
-      continue;
-    }
-    const values = colours(valueCell);
-    tokenNames(nameCell).forEach((name, i) => (tokens[name] = values[i]));
-    // The primary button row also gives the button text colour.
-    if (nameCell.includes("primary button")) tokens["--on-firoza"] = values[1];
+  for (const [nameCell, valueCell] of tableRows(text)) {
+    const name = /`(--[a-z-]+)`/.exec(nameCell)?.[1];
+    const value = /`(#[0-9A-Fa-f]{6})`/.exec(valueCell)?.[1];
+    if (!name || !value) throw new Error(`Not a colour row: ${nameCell}`);
+    tokens[name] = value.toLowerCase();
   }
   return tokens;
 }
+
+const specLight = () => readTable(lightPart);
+const specDark = () => readTable(darkPart);
 
 function cssBlock(selector: string): Tokens {
   const start = css.indexOf(`${selector} {`);
@@ -65,22 +49,18 @@ const themes = { light: cssLight, dark: { ...cssLight, ...cssDarkChanges } };
 
 describe("tokens in globals.css", () => {
   it("has every light colour in the spec", () => {
-    expect(Object.keys(specLight()).length).toBe(19);
+    expect(Object.keys(specLight()).length).toBe(26);
     expect(cssLight).toMatchObject(specLight());
   });
 
   it("has every dark colour in the spec", () => {
-    expect(Object.keys(specDark()).length).toBe(18);
+    // Dark lists every token, so both themes can be read side by side.
+    expect(Object.keys(specDark())).toEqual(Object.keys(specLight()));
     expect(cssDarkChanges).toMatchObject(specDark());
   });
 
   it("adds no colour that the spec does not have", () => {
-    const allowed = new Set([
-      ...Object.values(specLight()),
-      ...Object.values(specDark()),
-      // The spec's white, used for the light primary button text.
-      "#ffffff",
-    ]);
+    const allowed = new Set([...Object.values(specLight()), ...Object.values(specDark())]);
     for (const value of [...Object.values(cssLight), ...Object.values(cssDarkChanges)]) {
       expect(allowed).toContain(value);
     }
@@ -107,25 +87,36 @@ const PAGE = ["--ground", "--surface"];
 const on = (foreground: string, backgrounds: string[], minimum: number) =>
   backgrounds.map((background) => ({ foreground, background, minimum }));
 
+const FIELD = ["--input-bg"];
+
 const PAIRS = [
-  ...on("--ink", [...PAGE, "--selected-bg"], TEXT),
-  ...on("--muted", PAGE, TEXT),
-  // Headings and links.
-  ...on("--kashi", PAGE, TEXT),
-  // Link hover.
-  ...on("--kashi-dark", PAGE, TEXT),
-  ...on("--gold", PAGE, TEXT),
+  // Body text on the page, cards, inputs and the note boxes.
+  ...on("--ink", [...PAGE, ...FIELD, "--note-bg"], TEXT),
+  ...on("--muted", [...PAGE, ...FIELD], TEXT),
+  // Headings and links, and the link hover.
+  ...on("--accent", PAGE, TEXT),
+  ...on("--accent-hover", PAGE, TEXT),
+  // Gold used as text.
+  ...on("--gold-text", [...PAGE, "--note-bg"], TEXT),
   ...on("--note-ink", ["--note-bg"], TEXT),
-  ...on("--on-kashi", ["--result-bg"], TEXT),
-  ...on("--on-kashi-muted", ["--result-bg"], TEXT),
-  // Primary button text.
-  ...on("--on-firoza", ["--firoza"], TEXT),
-  // Primary buttons, progress and the brand mark against the page.
-  ...on("--firoza", PAGE, LARGE_OR_UI),
-  // The focus ring.
-  ...on("--kashi", ["--selected-bg"], LARGE_OR_UI),
-  // Input and toggle borders.
-  ...on("--input-line", PAGE, LARGE_OR_UI),
+  // The selected tile, option and chip: the text, and the gold tick and border.
+  ...on("--on-selected", ["--selected-bg"], TEXT),
+  ...on("--gold", ["--selected-bg"], LARGE_OR_UI),
+  // The result panel.
+  ...on("--on-panel", ["--panel-bg"], TEXT),
+  ...on("--on-panel-muted", ["--panel-bg"], TEXT),
+  ...on("--tile", ["--panel-bg"], LARGE_OR_UI),
+  // Buttons: the text, and the button against the page.
+  ...on("--on-button", ["--button"], TEXT),
+  ...on("--button", PAGE, LARGE_OR_UI),
+  // The Zakat so far bar: navy text on gold.
+  ...on("--on-bar", ["--bar"], TEXT),
+  // The keyboard focus ring, on the page and on a card.
+  ...on("--focus", PAGE, LARGE_OR_UI),
+  // Input and toggle borders, against the page, a card and the input itself.
+  ...on("--input-line", [...PAGE, ...FIELD], LARGE_OR_UI),
+  // Card borders are decoration, but must still be seen.
+  ...on("--line", ["--ground"], 1.2),
 ];
 
 describe("contrast", () => {
@@ -146,5 +137,51 @@ describe("contrast", () => {
 
   it.each(results)("$name reaches $minimum to 1", ({ ratio, minimum }) => {
     expect(ratio).toBeGreaterThanOrEqual(minimum);
+  });
+});
+
+describe("sizes and states", () => {
+  const components = () =>
+    readdirSync("src/components").filter((name) => /\.(css|tsx)$/.test(name));
+  const read = (name: string) => readFileSync(`src/components/${name}`, "utf8");
+
+  it("keeps the touch target at 44 px or more and the focus ring at 2 px or more", () => {
+    expect(css).toMatch(/--touch-target:\s*44px/);
+    const ring = /--focus-width:\s*(\d+)px/.exec(css);
+    expect(Number(ring?.[1])).toBeGreaterThanOrEqual(2);
+    expect(css).toMatch(/:focus-visible\s*{[^}]*outline:\s*var\(--focus-width\) solid var\(--focus\)/);
+  });
+
+  it("turns animation off for people who ask for less motion", () => {
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*transition-duration: 0\.01ms/);
+  });
+
+  it("uses only transitions of 200 ms or less", () => {
+    for (const file of components().filter((name) => name.endsWith(".css"))) {
+      for (const [, time] of read(file).matchAll(/transition[^;]*?\s(\d+)ms/g)) {
+        expect(Number(time), file).toBeLessThanOrEqual(200);
+      }
+    }
+  });
+
+  it("gives buttons, tiles, chips and inputs hover and pressed states", () => {
+    const form = read("form.module.css");
+    const buttons = read("Button.module.css");
+    const tiles = read("tiles.module.css");
+    for (const source of [form, buttons, tiles]) expect(source).toMatch(/:hover/);
+    expect(buttons).toMatch(/\.button:active/);
+    expect(form).toMatch(/\.segment:active/);
+    expect(tiles).toMatch(/\.tile:active/);
+    expect(form).toMatch(/\.input:hover/);
+  });
+
+  it("uses only variables that globals.css defines", () => {
+    const defined = new Set([...css.matchAll(/(--[a-z-]+):/g)].map((match) => match[1]));
+    for (const file of components()) {
+      for (const [, name] of read(file).matchAll(/var\((--[a-z-]+)\)/g)) {
+        if (name.startsWith("--font-")) continue;
+        expect(defined, `${file} ${name}`).toContain(name);
+      }
+    }
   });
 });

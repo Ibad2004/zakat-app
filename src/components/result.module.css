@@ -20,16 +20,16 @@
 .panel {
   overflow: hidden;
   border-radius: var(--radius-card);
-  background: var(--result-bg);
-  color: var(--on-kashi);
+  background: var(--panel-bg);
+  color: var(--on-panel);
 }
 
 /* The 24 px tile band. The tile colour is for decoration only. */
 .tiles {
   block-size: 24px;
   background-image:
-    linear-gradient(45deg, var(--firoza-tile) 25%, transparent 25% 75%, var(--firoza-tile) 75%),
-    linear-gradient(45deg, var(--firoza-tile) 25%, transparent 25% 75%, var(--firoza-tile) 75%);
+    linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%),
+    linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%);
   background-position:
     0 0,
     12px 12px;
@@ -41,7 +41,7 @@
 }
 
 .panelBody h2 {
-  color: var(--on-kashi);
+  color: var(--on-panel);
 }
 
 .panelBody p:last-child {
@@ -77,13 +77,13 @@
 }
 
 .panelMuted {
-  color: var(--on-kashi-muted);
+  color: var(--on-panel-muted);
   font-size: var(--text-small);
 }
 
 .panel a,
 .panel a:hover {
-  color: var(--on-kashi);
+  color: var(--on-panel);
 }
 
 .panelLink {
@@ -93,7 +93,7 @@
 
 /* The usual focus colour does not show on the panel. */
 .panel :focus-visible {
-  outline-color: var(--on-kashi);
+  outline-color: var(--on-panel);
 }
 
 .lines {

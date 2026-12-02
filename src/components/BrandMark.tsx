@@ -3,8 +3,8 @@
 export function BrandMark() {
   return (
     <svg aria-hidden="true" focusable="false" width="48" height="48" viewBox="0 0 48 48">
-      <rect x="10" y="10" width="28" height="28" fill="var(--firoza)" />
-      <rect x="10" y="10" width="28" height="28" fill="var(--firoza)" transform="rotate(45 24 24)" />
+      <rect x="10" y="10" width="28" height="28" fill="var(--button)" />
+      <rect x="10" y="10" width="28" height="28" fill="var(--button)" transform="rotate(45 24 24)" />
       <circle cx="24" cy="24" r="6" fill="var(--ground)" />
     </svg>
   );

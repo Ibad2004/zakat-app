@@ -36,7 +36,7 @@
 }
 
 .name {
-  color: var(--kashi);
+  color: var(--accent);
   font-size: var(--text-section);
   font-weight: var(--weight-strong);
 }

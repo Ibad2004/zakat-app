@@ -25,13 +25,27 @@
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
+  transition:
+    box-shadow 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.option:hover {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.option:active {
+  transform: scale(0.98);
 }
 
 /* Colour is not the only signal: the pressed option also has a heavier
    weight and a thicker, stronger border. */
 .option[aria-pressed="true"] {
-  border-color: var(--kashi);
-  box-shadow: inset 0 0 0 1px var(--kashi);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
   background: var(--selected-bg);
+  color: var(--on-selected);
   font-weight: var(--weight-strong);
 }
