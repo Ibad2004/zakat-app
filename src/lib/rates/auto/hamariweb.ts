@@ -20,6 +20,13 @@ const CACHE_SECONDS = 15 * 60;
 const RETAIN_SECONDS = 7 * 24 * 60 * 60;
 const TIMEOUT_MS = 10_000;
 
+/**
+ * The site sits behind a service that sometimes challenges automated requests, and
+ * answers 403 or 429. This reader does not try to get past that. It leaves the
+ * site alone for six hours, and the other sources are used instead.
+ */
+const REFUSED_PAUSE_SECONDS = 6 * 60 * 60;
+
 const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 };
@@ -108,6 +115,12 @@ async function get(fetcher: typeof fetch, path: string): Promise<string> {
   } catch {
     throw new ReadError("The Pakistani rate site could not be reached.");
   }
+  if (response.status === 403 || response.status === 429) {
+    throw new ReadError(
+      "The Pakistani rate site did not allow this request, so it is not asked again for a while.",
+      REFUSED_PAUSE_SECONDS,
+    );
+  }
   if (!response.ok) {
     throw new ReadError(`The Pakistani rate site answered with status ${response.status}.`);
   }
@@ -117,6 +130,8 @@ async function get(fetcher: typeof fetch, path: string): Promise<string> {
 export function hamariwebAdapter(): PriceAdapter {
   // robots.txt is read again once a day.
   let robots: { text: string; at: number } | null = null;
+  // Set when the site refused a request. Nothing is asked of it until then.
+  let leftAloneUntil = 0;
 
   async function allowed(context: ReadContext, paths: string[]): Promise<void> {
     if (!robots || context.now.getTime() - robots.at > 24 * 60 * 60 * 1000) {
@@ -135,13 +150,38 @@ export function hamariwebAdapter(): PriceAdapter {
     cacheSeconds: CACHE_SECONDS,
     retainSeconds: RETAIN_SECONDS,
     async read(context): Promise<SourceReading> {
-      await allowed(context, [GOLD_PATH, SILVER_PATH]);
-      const gold = parseGoldPage(await get(context.fetch, GOLD_PATH));
+      const left = leftAloneUntil - context.now.getTime();
+      if (left > 0) {
+        throw new ReadError(
+          "The Pakistani rate site did not allow a request, so it is not asked again for a while.",
+          Math.ceil(left / 1000),
+        );
+      }
+      const refused = (error: unknown) => {
+        if (error instanceof ReadError && error.pauseSeconds) {
+          leftAloneUntil = context.now.getTime() + error.pauseSeconds * 1000;
+        }
+      };
+      try {
+        await allowed(context, [GOLD_PATH, SILVER_PATH]);
+      } catch (error) {
+        refused(error);
+        throw error;
+      }
+      let goldPage: string;
+      try {
+        goldPage = await get(context.fetch, GOLD_PATH);
+      } catch (error) {
+        refused(error);
+        throw error;
+      }
+      const gold = parseGoldPage(goldPage);
       // Gold alone is still useful, so a silver page that fails is left out.
       let silver: Page | null = null;
       try {
         silver = parseSilverPage(await get(context.fetch, SILVER_PATH));
-      } catch {
+      } catch (error) {
+        refused(error);
         silver = null;
       }
       const times = [gold.sourceTime, silver?.sourceTime ?? null].filter(

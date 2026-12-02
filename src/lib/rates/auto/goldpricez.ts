@@ -16,6 +16,9 @@ export const GOLDPRICEZ_SOURCE = "GoldPriceZ.com";
 const ENDPOINT = "https://goldpricez.com/api/rates/currency/pkr/measure/gram/metal/all";
 const TIMEOUT_MS = 10_000;
 
+/** After a "too many requests" answer, the provider is left alone for five minutes. */
+const SLOW_DOWN_SECONDS = 5 * 60;
+
 /** The longest a response may be reused. The provider's terms set this. */
 export const GOLDPRICEZ_CACHE_SECONDS = 60;
 
@@ -80,7 +83,7 @@ export function goldpricezAdapter(apiKey: string): PriceAdapter {
         throw new ReadError("The international price service could not be reached.");
       }
       if (response.status === 429) {
-        throw new ReadError("The international price service asked to be called less often.", true);
+        throw new ReadError("The international price service asked to be called less often.", SLOW_DOWN_SECONDS);
       }
       if (response.status === 401 || response.status === 403) {
         throw new ReadError("The international price service did not accept the key.");

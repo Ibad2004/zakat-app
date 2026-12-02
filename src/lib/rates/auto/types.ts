@@ -27,8 +27,11 @@ export interface SourceReading {
 export class ReadError extends Error {
   constructor(
     message: string,
-    /** True when the source asked to be called less often. */
-    readonly slowDown = false,
+    /**
+     * How long to leave the source alone afterwards, in seconds. Set when the source
+     * asked to be called less often or refused. Without it, a short pause is used.
+     */
+    readonly pauseSeconds?: number,
   ) {
     super(message);
     this.name = "ReadError";

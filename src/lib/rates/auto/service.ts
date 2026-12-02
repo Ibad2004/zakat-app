@@ -13,9 +13,8 @@ import {
   type SourceReading,
 } from "./types";
 
-/** After a failure, the source is left alone for this long. After "slow down", for longer. */
+/** After a failure, the source is left alone for this long, unless the error gives its own pause. */
 const FAILURE_PAUSE_SECONDS = 60;
-const SLOW_DOWN_PAUSE_SECONDS = 5 * 60;
 
 export interface ServiceOptions {
   /** In the order they are tried. All Pakistani sources, then the international one. */
@@ -91,7 +90,7 @@ export function createPriceService(options: ServiceOptions) {
         }
       } catch (error) {
         const pause =
-          error instanceof ReadError && error.slowDown ? SLOW_DOWN_PAUSE_SECONDS : FAILURE_PAUSE_SECONDS;
+          error instanceof ReadError && error.pauseSeconds ? error.pauseSeconds : FAILURE_PAUSE_SECONDS;
         result = {
           at: now.getTime(),
           until: now.getTime() + pause * 1000,

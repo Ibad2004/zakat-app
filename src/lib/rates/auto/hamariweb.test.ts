@@ -161,3 +161,47 @@ describe("the Hamariweb reader", () => {
     expect((error as Error).message).toBe("The Pakistani rate site could not be reached.");
   });
 });
+
+describe("when the Pakistani site refuses", () => {
+  const refuse = (status: number) => () => html("blocked", status);
+  const site = (path: string) => `https://hamariweb.com${path}`;
+
+  it("is left alone for six hours after a 403, and does not try to get past it", async () => {
+    const adapter = hamariwebAdapter();
+    const { fetcher, calls } = fakeFetch({
+      [site("/robots.txt")]: () => html(ROBOTS_OPEN),
+      [site(GOLD_PATH)]: refuse(403),
+    });
+    const error = (await adapter
+      .read({ fetch: fetcher, now: NOW })
+      .catch((caught: unknown) => caught)) as { pauseSeconds?: number };
+    expect(error.pauseSeconds).toBe(6 * 60 * 60);
+
+    const before = calls.length;
+    const later = new Date(NOW.getTime() + 60 * 60 * 1000);
+    await expect(adapter.read({ fetch: fetcher, now: later })).rejects.toThrow(/not asked again/);
+    expect(calls.length).toBe(before);
+
+    // After six hours it may ask again.
+    const after = new Date(NOW.getTime() + 6 * 60 * 60 * 1000 + 1000);
+    await expect(adapter.read({ fetch: fetcher, now: after })).rejects.toThrow();
+    expect(calls.length).toBeGreaterThan(before);
+  });
+
+  it("gives the gold it read, and then leaves the site alone, when only the silver page is refused", async () => {
+    const adapter = hamariwebAdapter();
+    const { fetcher, calls } = fakeFetch({
+      [site("/robots.txt")]: () => html(ROBOTS_OPEN),
+      [site(GOLD_PATH)]: () => html(goldPage()),
+      [site(SILVER_PATH)]: refuse(429),
+    });
+    const reading = await adapter.read({ fetch: fetcher, now: NOW });
+    expect(reading.perTola["24"]).toBe(rupees(388_836));
+    expect(reading.perTola.silver).toBeUndefined();
+    const before = calls.length;
+    await expect(
+      adapter.read({ fetch: fetcher, now: new Date(NOW.getTime() + 20 * 60 * 1000) }),
+    ).rejects.toThrow(/not asked again/);
+    expect(calls.length).toBe(before);
+  });
+});

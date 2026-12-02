@@ -329,7 +329,7 @@ describe("caching", () => {
   it("leaves a source alone for a while after it fails, and for longer after it asks to slow down", async () => {
     clock.now = START;
     const a = failing("a", "pakistan-market");
-    const b = failing("b", "international-estimate", new ReadError("Slow down.", true));
+    const b = failing("b", "international-estimate", new ReadError("Slow down.", 300));
     const s = service([a, b]);
     await s.get();
     clock.now = START + 30_000;

@@ -69,18 +69,18 @@ describe("the provider reader", () => {
   });
 
   it.each([
-    [429, "asked to be called less often", true],
-    [401, "did not accept the key", false],
-    [403, "did not accept the key", false],
-    [500, "status 500", false],
-  ])("turns status %s into a plain message", async (status, text, slowDown) => {
+    [429, "asked to be called less often", 300],
+    [401, "did not accept the key", undefined],
+    [403, "did not accept the key", undefined],
+    [500, "status 500", undefined],
+  ])("turns status %s into a plain message", async (status, text, pause) => {
     const { fetcher } = fakeFetch({ [URL]: () => json({ error: true, key: KEY }, status) });
     const error = (await goldpricezAdapter(KEY)
       .read({ fetch: fetcher, now: NOW })
       .catch((caught: unknown) => caught)) as ReadError;
     expect(error).toBeInstanceOf(ReadError);
     expect(error.message).toContain(text);
-    expect(error.slowDown).toBe(slowDown);
+    expect(error.pauseSeconds).toBe(pause);
     expect(error.message).not.toContain(KEY);
   });
 
