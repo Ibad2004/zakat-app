@@ -10,7 +10,7 @@ The rules await scholar review. Use this as a calculation aid and ask a scholar 
 
 ## What it does
 
-You answer twelve steps, then type today's gold and silver prices. The app adds up what is counted, subtracts the debts that may be subtracted, compares the result with the nisab and gives the zakat due.
+You answer twelve steps, then confirm today's gold and silver prices, which the app fills in when it can. The app adds up what is counted, subtracts the debts that may be subtracted, compares the result with the nisab and gives the zakat due.
 
 1. Cash, bank balances, gold, silver and business stock.
 2. Money owed to you, shares and prize bonds, and plots.
@@ -23,7 +23,7 @@ Other screens:
 - **Rules & Sources** (`/rules`): the whole rules document, with its sources, the open points for the scholar and the CZ-50 declaration. The page is built from `docs/zakat-rules.md`, and a test fails if the two differ.
 - **Settings** (`/settings`): theme, saved price date, backup, import and delete, About.
 
-This version covers one person and the current year only. Prices are typed by you, per tola or per gram, for one day. Urdu with a right-to-left layout, a calculation for each family member, a payment tracker and automatic rates are planned and not built yet.
+This version covers one person and the current year only. Prices are for one day, never an average. They are filled in automatically when the zakat date is today, and you can always type your own, per tola or per gram. Urdu with a right-to-left layout, a calculation for each family member and a payment tracker are planned and not built yet.
 
 ## Fiqh
 
@@ -34,6 +34,8 @@ The rules await scholar review. Use this as a calculation aid and ask a scholar 
 ## Privacy
 
 Everything you enter stays on your device, in the browser's local storage. No server stores your data, and there are no accounts, no cookies, no analytics and no third-party scripts. The app asks for no camera, microphone or location.
+
+To fill in the prices, the app asks its own server for today's gold and silver prices. That request carries nothing you entered. The server reads public price sources and sends back prices only.
 
 You can save a backup file, bring it back, or delete everything on the device from Settings. Backup files are made by you and kept by you.
 
@@ -57,7 +59,30 @@ npm run build
 npm run start
 ```
 
-The sitemap and robots file use `SITE_URL` if it is set, and otherwise Vercel's production address. Nothing else is configured, and no secret is needed.
+The sitemap and robots file use `SITE_URL` if it is set, and otherwise Vercel's production address. 
+
+## Automatic prices
+
+`GET /api/prices` tries three sources in order and returns, for 24K, 22K, 21K, 18K and silver, the price per tola in paisas (as strings), the source name, its kind (`pakistan-market` or `international-estimate`) and the time it was fetched.
+
+1. **Pakistani market rate.** Read on the server from hamariweb.com, which publishes the Sarafa Association daily rate. The reader fetches `robots.txt` first and does not read a page it disallows. It identifies itself as `zakat-app`, caches for 15 minutes, and if the site refuses a request (403 or 429) it leaves the site alone for six hours and does not try to get around the refusal. Switch it off with `PK_RATE_SOURCES=none`.
+2. **International estimate.** goldpricez.com, used only when `GOLD_API_PROVIDER=goldpricez` and `GOLD_API_KEY` are set. Dollars per ounce × dollar-to-rupee rate ÷ 31.1035 × 11.664 × purity. It is always labelled an international estimate. The provider allows an answer to be reused for 60 seconds at most, so nothing from it is kept longer, and its name is shown wherever its prices appear.
+3. **Typed by you.**
+
+Checks before a price is shown: a sane range (one named constant in `src/lib/rates/auto/validate.ts`), two Pakistani sources must agree within 2 percent, and the tola to 10 gram ratio must be 1.1664 where both are published. If every source fails, the app says the prices are unavailable and asks you to type them. The last good Pakistani reading is kept on the server and on the device with its date, and is offered only as an earlier price, never as today's.
+
+Automatic prices count only when the zakat date is today. Every filled price can be edited, and an edited price is recorded as typed by you.
+
+Environment variables (names only, set them in `.env.local` or in the host's settings; never commit values):
+
+- `GOLD_API_KEY`: key for the international price service. Optional; used only together with `GOLD_API_PROVIDER`.
+- `GOLD_API_PROVIDER`: which provider to use. Optional; `goldpricez` is the only one built.
+- `PK_RATE_SOURCES`: set to `none` to turn off the Pakistani reader. Optional.
+- `SITE_URL`: used by the sitemap and robots file. Optional.
+
+The key is read in one file on the server (`src/lib/rates/auto/env.ts`) and is never sent to the browser or written to a log. Without any variable the app still runs: it uses the Pakistani reader, and then typed prices.
+
+The open points about these prices (m, n, o) are in [docs/issue-18-open-points.md](docs/issue-18-open-points.md).
 
 ## How to test
 
