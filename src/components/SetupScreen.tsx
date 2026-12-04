@@ -15,7 +15,7 @@ import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
 import { parseHijriDate, validateSetup, zakatGregorianDate } from "@/lib/draft/validate";
 import { Button } from "./Button";
 import { ErrorText, SegmentedField, SelectField, TextField } from "./Field";
-import { CALENDAR_MISSING, RULE_QUOTES, SOURCES } from "./flow-copy";
+import { CALENDAR_MISSING, RULE_QUOTES, SETUP_WHY } from "./flow-copy";
 import { BackLink, useStepForm, WhyDisclosure } from "./flow-parts";
 import styles from "./form.module.css";
 import { useCalendarSupported } from "./useCalendar";
@@ -268,13 +268,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
         </>
       )}
 
-      <WhyDisclosure
-        why={{
-          rule: "2.1 and 2.2",
-          quotes: [RULE_QUOTES.hawl, RULE_QUOTES.restart],
-          sources: [SOURCES.hawl],
-        }}
-      />
+      <WhyDisclosure why={SETUP_WHY} />
 
       <div className={styles.actions}>
         {errorCount > 0 && <ErrorText id="form" alert error="Check the fields marked above" />}

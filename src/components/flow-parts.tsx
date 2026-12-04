@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import type { FieldError } from "@/lib/draft/validate";
 import { focusField } from "./Field";
 import type { Why } from "./flow-copy";
+import { refHref, RuleRefLink } from "./RuleLink";
 import styles from "./form.module.css";
 
 /**
@@ -74,10 +75,19 @@ export function WhyDisclosure({ why }: { why: Why }) {
   return (
     <details className={styles.why}>
       <summary>Why?</summary>
-      <p className={styles.muted}>From the rules, section or rule {why.rule}:</p>
+      <p className={styles.muted}>From the rules:</p>
       {why.quotes.map((quote) => (
         <p key={quote}>&ldquo;{quote}&rdquo;</p>
       ))}
+      <h3 className={styles.whyHeading}>The rule, with all its sources</h3>
+      <ul>
+        {why.rules.map((ref) => (
+          <li key={refHref(ref)}>
+            <RuleRefLink refTo={ref} />
+          </li>
+        ))}
+      </ul>
+      <h3 className={styles.whyHeading}>Sources</h3>
       <ul>
         {why.sources.map((source) => (
           <li key={source.url}>

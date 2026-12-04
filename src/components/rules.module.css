@@ -61,8 +61,17 @@
   overflow-wrap: anywhere;
 }
 
-.text p[id] {
+.text p[id],
+.text tr[id] {
   scroll-margin-block-start: 16px;
+}
+
+/* The rule a link opened: focus moves there, and it is marked, whether the
+   link was followed by keyboard, touch or mouse. */
+.text :target,
+.text [tabindex="-1"]:focus {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 4px;
 }
 
 .quote {

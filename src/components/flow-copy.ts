@@ -4,6 +4,7 @@
 // lines other than gold are not given in either document, and neither are most
 // labels, hints and messages in the screen and draft files.
 import type { StepId } from "@/lib/draft/steps";
+import type { RuleRef } from "./RuleLink";
 
 export const SPEC_COPY = {
   "cta.start": "Calculate my zakat",
@@ -107,18 +108,28 @@ const COMMITTEE_SOURCE = source(
 );
 
 export interface Why {
-  /** Rule or section number in docs/zakat-rules.md. */
-  rule: string;
+  /**
+   * The rules, sections or table rows in docs/zakat-rules.md that the quotes
+   * come from. Each is a link to that exact place on the Rules & Sources page.
+   */
+  rules: RuleRef[];
   quotes: string[];
   sources: Source[];
 }
+
+/** The "Why?" note on the zakat date screen. */
+export const SETUP_WHY: Why = {
+  rules: [{ rule: "2.1" }, { rule: "2.2" }],
+  quotes: [RULE_QUOTES.hawl, RULE_QUOTES.restart],
+  sources: [SOURCES.hawl],
+};
 
 export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why }> = {
   cash: {
     title: "How much cash do you have?",
     skip: "I have no cash",
     why: {
-      rule: "3",
+      rules: [{ rule: "3", row: "Cash at home" }],
       quotes: [RULE_QUOTES.cash],
       sources: [
         {
@@ -132,7 +143,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "What are your bank balances?",
     skip: "I have no bank balance",
     why: {
-      rule: "2.3",
+      rules: [{ rule: "3", row: "Bank balances (all accounts, savings and current)" }, { rule: "2.3" }],
       quotes: [RULE_QUOTES.bank, RULE_QUOTES.received],
       sources: [{ name: "Deoband, fatwa 1367/271=TL/1429", url: "https://islamqa.org/hanafi/darulifta-deoband/24910/calculate-zakaat-on-day-of-calculation-or-min-balance-in-lunar-year/" }],
     },
@@ -141,7 +152,11 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: SPEC_COPY["gold.question"],
     skip: SPEC_COPY["step.skip.gold"],
     why: {
-      rule: "3",
+      rules: [
+        { rule: "3", row: "Gold and silver, including jewellery worn every day" },
+        { rule: "4" },
+        { rule: "1.3" },
+      ],
       quotes: [RULE_QUOTES.worn, RULE_QUOTES.stones, RULE_QUOTES.weights],
       sources: [JEWELLERY_SOURCE, STONES_SOURCE],
     },
@@ -150,7 +165,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Do you have any silver?",
     skip: "I have no silver",
     why: {
-      rule: "3",
+      rules: [{ rule: "3", row: "Gold and silver, including jewellery worn every day" }, { rule: "4" }],
       quotes: [RULE_QUOTES.worn, RULE_QUOTES.stones],
       sources: [JEWELLERY_SOURCE, STONES_SOURCE],
     },
@@ -159,7 +174,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Do you have any business stock?",
     skip: "I have no business stock",
     why: {
-      rule: "3",
+      rules: [{ rule: "3", row: "Business stock (goods bought to sell)" }],
       quotes: [RULE_QUOTES.stock],
       sources: [
         {
@@ -173,7 +188,10 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Does anyone owe you money?",
     skip: "I have no money owed to me",
     why: {
-      rule: "3",
+      rules: [
+        { rule: "3", row: "Money lent to others (expected to come back)" },
+        { rule: "4", row: "Money lent that the lender does not expect back" },
+      ],
       quotes: [RULE_QUOTES.lentExpected, RULE_QUOTES.lentPaying, RULE_QUOTES.lentNotExpected],
       sources: [
         source("Deoband, fatwa 1087/1066/N=11/1438", "https://islamqa.org/hanafi/darulifta-deoband/137076/how-should-zakah-be-applied-to-loans-given-to-friends-and-family-without-fixed-repayment-dates/"),
@@ -188,7 +206,12 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Do you have any shares or prize bonds?",
     skip: "I have no shares or prize bonds",
     why: {
-      rule: "3",
+      rules: [
+        { rule: "3", row: "Shares bought to trade" },
+        { rule: "3", row: "Shares held long term for dividends" },
+        { rule: "3", row: "Prize bonds" },
+        { rule: "9" },
+      ],
       quotes: [RULE_QUOTES.sharesTrade, RULE_QUOTES.sharesLongTerm, RULE_QUOTES.bonds],
       sources: [
         source("Darul Iftaa", "https://islamqa.org/hanafi/daruliftaa/8498/zakat-on-shares/"),
@@ -207,7 +230,11 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Do you have any plots or property?",
     skip: "I have no plots or property",
     why: {
-      rule: "3",
+      rules: [
+        { rule: "3", row: "Plot or property bought with a firm intention to resell" },
+        { rule: "4", row: "Plot or property bought to live in, to build a home, or to rent out" },
+        { rule: "4", row: "Plot bought with no clear intention to resell" },
+      ],
       quotes: [
         RULE_QUOTES.plotResale,
         RULE_QUOTES.plotValue,
@@ -226,7 +253,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Are you in a committee (BC)?",
     skip: "I have no committee (BC)",
     why: {
-      rule: "5.3",
+      rules: [{ rule: "3", row: "Committee (BC) money paid in, not yet received" }, { rule: "5.3" }],
       quotes: [RULE_QUOTES.committeePaid, RULE_QUOTES.committeeEarly],
       sources: [COMMITTEE_SOURCE],
     },
@@ -235,7 +262,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Do you have a provident fund?",
     skip: "I have no provident fund",
     why: {
-      rule: "4",
+      rules: [{ rule: "4", row: "Provident fund (GP fund) deducted compulsorily and not yet received" }],
       quotes: [RULE_QUOTES.fund, RULE_QUOTES.fundRule],
       sources: [
         source("Deoband, fatwa 1740/D=247K=1430", "https://islamqa.org/hanafi/darulifta-deoband/26346/do-i-need-to-pay-zakat-on-provident-fund-pf-even-if-i-don-t-have-the-amount-yet/"),
@@ -247,7 +274,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Do you owe any money?",
     skip: "I have no debts",
     why: {
-      rule: "5",
+      rules: [{ rule: "5.1" }, { rule: "5.2" }, { rule: "5.4" }],
       quotes: [RULE_QUOTES.debtsNow, RULE_QUOTES.debtsInstalments, RULE_QUOTES.mahr],
       sources: [
         source(
@@ -265,7 +292,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     title: "Did your bank deduct zakat on 1st Ramadan?",
     skip: "I have no bank deduction",
     why: {
-      rule: "6",
+      rules: [{ rule: "6" }],
       quotes: [RULE_QUOTES.bankFacts, RULE_QUOTES.bankDiffer],
       sources: [
         source("Allied Bank", "https://www.abl.com/zakat-on-bank-deposits-pakistan/"),
@@ -277,7 +304,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
   prices: {
     title: "Gold and silver prices",
     why: {
-      rule: "2.5",
+      rules: [{ rule: "2.6" }, { rule: "2.5" }],
       quotes: [RULE_QUOTES.karat, RULE_QUOTES.market],
       sources: [
         {

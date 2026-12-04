@@ -13,7 +13,13 @@ export type Block =
   | { type: "paragraph"; inline: Inline[]; ruleId?: string }
   | { type: "quote"; inline: Inline[] }
   | { type: "list"; ordered: boolean; items: Inline[][] }
-  | { type: "table"; header: Inline[][]; rows: Inline[][][] };
+  | {
+      type: "table";
+      header: Inline[][];
+      rows: Inline[][][];
+      /** Each row's anchor, from its section and its first cell, so a form can link to it. */
+      rowIds: (string | undefined)[];
+    };
 
 /** The heading's anchor, in the way GitHub makes it: "6. Bank deduction" is "6-bank-deduction". */
 export const slug = (heading: string) =>
@@ -24,6 +30,17 @@ export const slug = (heading: string) =>
 
 /** The anchor of a numbered rule such as "5.2". */
 export const ruleAnchor = (id: string) => `rule-${id.replace(".", "-")}`;
+
+/** The anchor of a table row: section 3's "Cash at home" is "section-3-cash-at-home". */
+export const rowAnchor = (section: string, firstCell: string) =>
+  `section-${section}-${slug(firstCell)}`;
+
+/** The words of some inline text, without bold or link marks. */
+export function plainText(inline: Inline[]): string {
+  return inline
+    .map((part) => (part.type === "bold" ? plainText(part.children) : part.text))
+    .join("");
+}
 
 const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/;
 
@@ -85,6 +102,8 @@ export function parseMarkdown(source: string): Block[] {
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   const blocks: Block[] = [];
   let i = 0;
+  // The number of the section being read, for the anchors of table rows.
+  let section: string | undefined;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -96,6 +115,7 @@ export function parseMarkdown(source: string): Block[] {
     const heading = /^(#{1,3}) (.+)$/.exec(line);
     if (heading) {
       const text = heading[2].trim();
+      if (heading[1].length === 2) section = /^(\d+)\./.exec(text)?.[1];
       blocks.push({ type: "heading", level: heading[1].length as 1 | 2 | 3, text, id: slug(text) });
       i++;
     } else if (line.startsWith("|")) {
@@ -103,10 +123,12 @@ export function parseMarkdown(source: string): Block[] {
       while (i < lines.length && lines[i].startsWith("|")) rows.push(lines[i++]);
       const body = rows.filter((row) => !/^\|[\s:|-]+\|?$/.test(row));
       const [header, ...rest] = body;
+      const parsed = rest.map((row) => cells(row).map(parseInline));
       blocks.push({
         type: "table",
         header: cells(header).map(parseInline),
-        rows: rest.map((row) => cells(row).map(parseInline)),
+        rows: parsed,
+        rowIds: parsed.map((row) => (section ? rowAnchor(section, plainText(row[0])) : undefined)),
       });
     } else if (/^> ?/.test(line)) {
       const quoted: string[] = [];

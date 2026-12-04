@@ -8,6 +8,7 @@ import {
   type Block,
   type Inline,
 } from "./rules-markdown";
+import { FocusTarget } from "./FocusTarget";
 import { REVIEW_NOTE } from "./review-note";
 import styles from "./rules.module.css";
 
@@ -73,7 +74,7 @@ function BlockView({ block, table }: { block: Block; table: number }) {
             </thead>
             <tbody>
               {block.rows.map((row, rowIndex) => (
-                <tr key={rowIndex}>
+                <tr key={rowIndex} id={block.rowIds[rowIndex]}>
                   {row.map((cell, index) => (
                     <td key={index}>
                       <Inlines inline={cell} />
@@ -110,6 +111,7 @@ export function RulesPage({ source, cz50 }: { source: string; cz50: string | nul
 
   return (
     <div className={styles.page} data-wide>
+      <FocusTarget />
       <p className={styles.status} role="note">
         {REVIEW_NOTE}
       </p>
