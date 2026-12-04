@@ -101,6 +101,7 @@ describe("not enough information", () => {
       kind: "not-enough",
       reason: "Add the 22K gold price on the Prices step.",
       skipped: 0,
+      missing: true,
     });
   });
 
@@ -108,6 +109,7 @@ describe("not enough information", () => {
     expect(liveEstimate(withPrices(exampleDraft(), { silver: "" }))).toMatchObject({
       kind: "not-enough",
       reason: LIVE_REASONS.silver,
+      missing: true,
     });
   });
 
@@ -123,7 +125,13 @@ describe("not enough information", () => {
 
   it("says so, and never says no zakat is due, when the year restarts", () => {
     const estimate = liveEstimate(exampleDraft({ wealthFellToZero: true }));
-    expect(estimate).toEqual({ kind: "not-enough", reason: LIVE_REASONS.restarted, skipped: 0 });
+    // Not something missing, so it is not shown as an error.
+    expect(estimate).toEqual({
+      kind: "not-enough",
+      reason: LIVE_REASONS.restarted,
+      skipped: 0,
+      missing: false,
+    });
   });
 
   it("says so, and never says no zakat is due, when the engine cannot decide", () => {
@@ -155,13 +163,14 @@ describe("not enough information", () => {
     const estimate = liveEstimate(draft);
     expect(estimate.kind).toBe("not-enough");
     expect(estimate.kind === "not-enough" && estimate.reason).toMatch(/Ask a scholar/);
+    expect(estimate.kind === "not-enough" && estimate.missing).toBe(false);
   });
 
   it("asks for the zakat date first", () => {
     const estimate = liveEstimate(
       exampleDraft({ zakatDate: { day: "", month: "", year: "", adjustment: 0 } }),
     );
-    expect(estimate).toMatchObject({ kind: "not-enough", reason: LIVE_REASONS.date });
+    expect(estimate).toMatchObject({ kind: "not-enough", reason: LIVE_REASONS.date, missing: true });
   });
 });
 

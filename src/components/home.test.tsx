@@ -212,7 +212,7 @@ describe("Home has no settings controls of its own", () => {
 describe("the storage message", () => {
   it("says nothing when saving works", () => {
     render(<StorageNotice />);
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.getByRole("alert").textContent).toBe("");
   });
 
   it("says when storage is full", () => {
@@ -221,7 +221,7 @@ describe("the storage message", () => {
     });
     render(<StorageNotice />);
     act(() => draftStore.update((draft) => ({ ...draft, cash: "1" })));
-    expect(screen.getByRole("status").textContent).toBe(STORAGE_MESSAGES.full);
+    expect(screen.getByRole("alert").textContent).toBe(STORAGE_MESSAGES.full);
   });
 
   it("explains unreadable data and deletes it only after confirming", () => {
@@ -234,6 +234,6 @@ describe("the storage message", () => {
     expect(window.localStorage.getItem(DATA_KEY)).toBe("broken");
     click("Delete it");
     expect(window.localStorage.getItem(DATA_KEY)).toBeNull();
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(screen.getByRole("alert").textContent).toBe("");
   });
 });

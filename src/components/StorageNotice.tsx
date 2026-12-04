@@ -6,6 +6,7 @@ import { appStorage, type StorageStatus } from "@/lib/storage/appStorage";
 import { useStorageStatus } from "@/lib/storage/useStorage";
 import { Button } from "./Button";
 import { ConfirmPanel } from "./ConfirmPanel";
+import { ErrorBox } from "./ErrorBox";
 import styles from "./form.module.css";
 
 const KEPT =
@@ -25,10 +26,10 @@ export function StorageNotice() {
   const blocked = status === "unreadable" || status === "other-version";
 
   return (
-    // The region is always there, so that a new message is announced.
-    <div role="status">
+    // The region is always there, so that a new message is announced at once.
+    <div role="alert">
       {status !== "ok" && (
-        <div className={`${styles.note} ${styles.stack} ${styles.notice}`}>
+        <ErrorBox className={styles.notice}>
           <p>{STORAGE_MESSAGES[status]}</p>
           {blocked &&
             (asking ? (
@@ -46,7 +47,7 @@ export function StorageNotice() {
                 Delete the unreadable data
               </Button>
             ))}
-        </div>
+        </ErrorBox>
       )}
     </div>
   );

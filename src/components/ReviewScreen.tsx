@@ -35,6 +35,7 @@ import { loanSubtraction } from "./CommitteeDebtSteps";
 import styles from "./form.module.css";
 import { priceRows, PriceTable } from "./PriceTable";
 import { PriceSources } from "./PriceSources";
+import { ErrorBox } from "./ErrorBox";
 import { ProblemList } from "./ProblemList";
 import { useCalendarSupported } from "./useCalendar";
 import { VisuallyHidden } from "./VisuallyHidden";
@@ -391,10 +392,11 @@ export function ReviewScreen() {
       </Section>
 
       {!result.ok && (
-        <div id="missing">
+        <ErrorBox id="missing" alert>
           <h2>Still needed before calculating</h2>
+          <p>Calculate works once these are done. Each line opens the form that fixes it.</p>
           <ProblemList problems={result.problems} />
-        </div>
+        </ErrorBox>
       )}
 
       <div className={styles.actions}>

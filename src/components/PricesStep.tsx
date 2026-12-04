@@ -38,6 +38,7 @@ import { localDate } from "@/lib/storage/result";
 import type { Karat } from "@/lib/zakat/types";
 import { Button } from "./Button";
 import type { StepProps } from "./AssetSteps";
+import { ErrorBox } from "./ErrorBox";
 import { ErrorText, SegmentedField, TextField } from "./Field";
 import { CALENDAR_MISSING } from "./flow-copy";
 import styles from "./form.module.css";
@@ -192,7 +193,9 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
         isToday &&
         !automaticShown &&
         (lookup.failed || lookup.outcome === "none-available") && (
-          <p className={styles.note}>{PRICES_UNAVAILABLE}</p>
+          <ErrorBox>
+            <p>{PRICES_UNAVAILABLE}</p>
+          </ErrorBox>
         )}
       {!lookup.loading && lookup.reminder && <p className={styles.muted}>{lookup.reminder}</p>}
       {warning && <p className={styles.note}>{warning}</p>}

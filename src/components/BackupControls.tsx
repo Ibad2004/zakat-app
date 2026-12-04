@@ -15,6 +15,7 @@ import type { AppData } from "@/lib/storage/schema";
 import { useAppData } from "@/lib/storage/useStorage";
 import { Button } from "./Button";
 import { ConfirmPanel } from "./ConfirmPanel";
+import { ErrorBox } from "./ErrorBox";
 import { SPEC_COPY } from "./flow-copy";
 import styles from "./form.module.css";
 
@@ -76,6 +77,27 @@ export function describeData({ draft, lastResult }: AppData): string[] {
   return lines;
 }
 
+/** What happened, read out when it changes. A failure is shown as an error. */
+type Outcome = { text: string; error: boolean; fix?: string };
+const NONE: Outcome = { text: "", error: false };
+
+function OutcomeMessage({ outcome }: { outcome: Outcome }) {
+  // Both regions are always there, so that a new message is announced.
+  return (
+    <>
+      <div role="status">{!outcome.error && outcome.text && <p>{outcome.text}</p>}</div>
+      <div role="alert">
+        {outcome.error && (
+          <ErrorBox>
+            <p>{outcome.text}</p>
+            {outcome.fix && <p>{outcome.fix}</p>}
+          </ErrorBox>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Description({ title, data }: { title: string; data: AppData }) {
   return (
     <div>
@@ -93,7 +115,7 @@ export function ImportBackup() {
   const data = useAppData();
   const input = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<Backup | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Outcome>(NONE);
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -101,10 +123,15 @@ export function ImportBackup() {
     event.target.value = "";
     if (!file) return;
     setChosen(null);
-    setMessage("");
+    setMessage(NONE);
     const result = await readBackupFile(file);
     if (result.ok) setChosen(result.backup);
-    else setMessage(result.message);
+    else
+      setMessage({
+        text: result.message,
+        error: true,
+        fix: "Choose a backup file that this app saved, with a name ending in .json.",
+      });
   }
 
   return (
@@ -119,10 +146,11 @@ export function ImportBackup() {
           className={styles.input}
           type="file"
           accept=".json,application/json"
+          aria-invalid={message.error ? true : undefined}
           onChange={choose}
         />
       </div>
-      <p role="status">{message}</p>
+      <OutcomeMessage outcome={message} />
       {chosen && (
         <ConfirmPanel
           question="Replace what is saved on this device with this backup?"
@@ -134,7 +162,7 @@ export function ImportBackup() {
           onConfirm={() => {
             appStorage.replace({ draft: chosen.draft, lastResult: chosen.lastResult });
             setChosen(null);
-            setMessage("The backup was imported.");
+            setMessage({ text: "The backup was imported.", error: false });
             input.current?.focus();
           }}
         >
@@ -152,7 +180,7 @@ export function ImportBackup() {
 /** The Settings screen (issue #20) will place this. */
 export function DeleteAllData() {
   const [asking, setAsking] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<Outcome>(NONE);
 
   return (
     <div className={styles.stack}>
@@ -164,8 +192,12 @@ export function DeleteAllData() {
           onConfirm={() => {
             setMessage(
               deleteAllData()
-                ? "All data on this device was deleted."
-                : "The data could not be deleted, because the browser is not letting the app change it.",
+                ? { text: "All data on this device was deleted.", error: false }
+                : {
+                    text: "The data could not be deleted, because the browser is not letting the app change it.",
+                    error: true,
+                    fix: "Allow this site to store data in the browser's settings, then try again.",
+                  },
             );
             setAsking(false);
           }}
@@ -179,14 +211,14 @@ export function DeleteAllData() {
         <Button
           variant="secondary"
           onClick={() => {
-            setMessage("");
+            setMessage(NONE);
             setAsking(true);
           }}
         >
           Delete all data on this device
         </Button>
       )}
-      <p role="status">{message}</p>
+      <OutcomeMessage outcome={message} />
     </div>
   );
 }

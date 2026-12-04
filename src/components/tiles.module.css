@@ -174,6 +174,11 @@
   font-size: var(--text-small);
 }
 
+/* A missing price or date: the error box sits inside the gold bar. */
+.barError {
+  margin-block: 4px;
+}
+
 .bar a {
   color: var(--on-bar);
 }

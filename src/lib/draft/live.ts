@@ -13,8 +13,12 @@ export type LiveEstimate =
   | { kind: "due"; paisas: number; exactPaisas: number; skipped: number }
   /** Not due on what has been entered, in the engine's own words. */
   | { kind: "below-nisab"; message: string; skipped: number }
-  /** No amount can be given yet, and why. */
-  | { kind: "not-enough"; reason: string; skipped: number };
+  /**
+   * No amount can be given yet, and why. `missing` is true when something the
+   * person must enter or correct is missing (a date, a price, a wrong entry),
+   * and false when the rules themselves leave the amount open.
+   */
+  | { kind: "not-enough"; reason: string; skipped: number; missing: boolean };
 
 export const LIVE_REASONS = {
   date: "Enter your zakat date first.",
@@ -24,10 +28,11 @@ export const LIVE_REASONS = {
     "Your zakat year restarts, so no amount is given for this year. Enter the new start date.",
 } as const;
 
-const notEnough = (reason: string, skipped = 0): LiveEstimate => ({
+const notEnough = (reason: string, skipped = 0, missing = true): LiveEstimate => ({
   kind: "not-enough",
   reason,
   skipped,
+  missing,
 });
 
 /** Says which price is missing, in plain words. */
@@ -62,8 +67,8 @@ export function liveEstimate(draft: Draft): LiveEstimate {
     case "not-due":
       return { kind: "below-nisab", message: report.explanation.message, skipped };
     case "undetermined":
-      return notEnough(report.explanation.message, skipped);
+      return notEnough(report.explanation.message, skipped, false);
     case "year-restarted":
-      return notEnough(LIVE_REASONS.restarted, skipped);
+      return notEnough(LIVE_REASONS.restarted, skipped, false);
   }
 }

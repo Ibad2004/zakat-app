@@ -6,6 +6,7 @@
 import { formatRupees } from "@/lib/draft/format";
 import { liveEstimate } from "@/lib/draft/live";
 import { useDraft } from "@/lib/draft/useDraft";
+import { ErrorBox } from "./ErrorBox";
 import tiles from "./tiles.module.css";
 
 export function ZakatSoFar() {
@@ -30,11 +31,17 @@ export function ZakatSoFar() {
             <small>{estimate.message}</small>
           </>
         )}
-        {estimate.kind === "not-enough" && (
+        {estimate.kind === "not-enough" && !estimate.missing && (
           <>
             <p className={tiles.barFigure}>Not enough information yet</p>
             <small>{estimate.reason}</small>
           </>
+        )}
+        {estimate.kind === "not-enough" && estimate.missing && (
+          <ErrorBox className={tiles.barError}>
+            <p className={tiles.barFigure}>Not enough information yet</p>
+            <p>{estimate.reason}</p>
+          </ErrorBox>
         )}
         {estimate.skipped > 0 && (
           <small>
