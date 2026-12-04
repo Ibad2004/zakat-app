@@ -103,6 +103,8 @@ runs the tests once. `npm run check` runs lint, the tests and the build, and mus
 
 On Windows PowerShell, use `npm.cmd` in place of `npm` if script execution is blocked.
 
+To check the source links in `docs/zakat-rules.md`, run `node scripts/check-links.mjs` (add `--json out.json` for the full results). It uses the network, asks one page a second as `zakat-app-link-check/1.0`, and reports each link's status, final address and page title. A site that answers 403 or 429 is listed for checking by hand, not as broken. It is not part of `npm test`, which never uses the network.
+
 ## Documentation
 
 - [Zakat rules and sources](docs/zakat-rules.md)
