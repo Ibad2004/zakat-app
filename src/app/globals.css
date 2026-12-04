@@ -32,6 +32,12 @@
   --on-bar: #1f2a44;
   --focus: #1f2a44;
 
+  /* Errors: red, used for nothing else. */
+  --error-text: #9b1c1c;
+  --error-bg: #fdecec;
+  --error-line: #c0392b;
+  --error-icon: #b42318;
+
   /* Section 2. Sizes are in rem so that text can be zoomed. */
   --font-latin: var(--font-plex), system-ui, sans-serif;
   --font-urdu: var(--font-nastaliq), serif;
@@ -90,6 +96,10 @@
   --bar: #e9b949;
   --on-bar: #1f2a44;
   --focus: #ede6d6;
+  --error-text: #ffb4ab;
+  --error-bg: #3a1618;
+  --error-line: #ff6b5e;
+  --error-icon: #ff6b5e;
 }
 
 /* Without JavaScript there is no data-theme, so the device setting applies.
@@ -124,6 +134,10 @@
     --bar: #e9b949;
     --on-bar: #1f2a44;
     --focus: #ede6d6;
+    --error-text: #ffb4ab;
+    --error-bg: #3a1618;
+    --error-line: #ff6b5e;
+    --error-icon: #ff6b5e;
   }
 }
 
@@ -230,6 +244,10 @@ button {
     --note-bg: #fffbf2;
     --note-line: #e9b949;
     --note-ink: #7a5a12;
+    --error-text: #9b1c1c;
+    --error-bg: #fdecec;
+    --error-line: #c0392b;
+    --error-icon: #b42318;
   }
 
   .no-print,

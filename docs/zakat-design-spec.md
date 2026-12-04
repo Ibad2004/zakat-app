@@ -30,7 +30,7 @@ The look is warm paper, navy ink and gold (version 2 of the palette, which repla
 | `--input-line` | `#8C8468` | Input and toggle borders |
 | `--selected-bg` | `#1F2A44` | Selected tile and selected option |
 | `--on-selected` | `#FFFFFF` | Text on a selected tile |
-| `--note-bg` | `#FFFBF2` | Notes and error messages |
+| `--note-bg` | `#FFFBF2` | Notes and scholar notes |
 | `--note-line` | `#E9B949` | Note border |
 | `--note-ink` | `#7A5A12` | Note text |
 | `--panel-bg` | `#1F2A44` | Result panel background |
@@ -40,10 +40,16 @@ The look is warm paper, navy ink and gold (version 2 of the palette, which repla
 | `--bar` | `#E9B949` | The Zakat so far bar |
 | `--on-bar` | `#1F2A44` | Text on the Zakat so far bar (navy) |
 | `--focus` | `#1F2A44` | Keyboard focus ring |
+| `--error-text` | `#9B1C1C` | Error text: what is wrong or missing |
+| `--error-bg` | `#FDECEC` | Error message background |
+| `--error-line` | `#C0392B` | Error message border, and the border of a field with a problem |
+| `--error-icon` | `#B42318` | The error icon |
+
+Errors are red and red is used for nothing else: a red border, a light red background, red text and an error icon, and the words always say what is wrong and how to fix it, so colour is never the only signal. Notes and scholar notes keep the note colours.
 
 Selected tile: navy (dark: `#24365C`) with a gold border and a gold tick. The "Zakat so far" bar is gold `#E9B949` with navy text. Hover, keyboard focus (a 2 px ring in `--focus`) and pressed states are shown on buttons, tiles, chips and inputs; transitions are short and are switched off under `prefers-reduced-motion`.
 
-All text pairs meet WCAG AA (4.5:1) and all borders and rings meet 3:1; the tests in `src/lib/theme/` check this for both themes.
+All text pairs meet WCAG AA (4.5:1) and all borders, rings and icons meet 3:1 (error text, border and icon are checked against the page, a card, an input and the error background); the tests in `src/lib/theme/` check this for both themes.
 
 ### Dark mode
 
@@ -67,7 +73,7 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 | `--input-line` | `#6F82A6` | Input and toggle borders |
 | `--selected-bg` | `#24365C` | Selected tile and selected option |
 | `--on-selected` | `#EDE6D6` | Text on a selected tile |
-| `--note-bg` | `#16233F` | Notes and error messages |
+| `--note-bg` | `#16233F` | Notes and scholar notes |
 | `--note-line` | `#E9B949` | Note border |
 | `--note-ink` | `#E9B949` | Note text |
 | `--panel-bg` | `#24365C` | Result panel background |
@@ -77,6 +83,10 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 | `--bar` | `#E9B949` | The Zakat so far bar |
 | `--on-bar` | `#1F2A44` | Text on the Zakat so far bar (navy) |
 | `--focus` | `#EDE6D6` | Keyboard focus ring |
+| `--error-text` | `#FFB4AB` | Error text: what is wrong or missing |
+| `--error-bg` | `#3A1618` | Error message background |
+| `--error-line` | `#FF6B5E` | Error message border, and the border of a field with a problem |
+| `--error-icon` | `#FF6B5E` | The error icon |
 
 
 ## 2. Typography

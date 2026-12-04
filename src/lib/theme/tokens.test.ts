@@ -49,7 +49,7 @@ const themes = { light: cssLight, dark: { ...cssLight, ...cssDarkChanges } };
 
 describe("tokens in globals.css", () => {
   it("has every light colour in the spec", () => {
-    expect(Object.keys(specLight()).length).toBe(26);
+    expect(Object.keys(specLight()).length).toBe(30);
     expect(cssLight).toMatchObject(specLight());
   });
 
@@ -117,6 +117,11 @@ const PAIRS = [
   ...on("--input-line", [...PAGE, ...FIELD], LARGE_OR_UI),
   // Card borders are decoration, but must still be seen.
   ...on("--line", ["--ground"], 1.2),
+  // Errors: the red text, border and icon, on the page, a card, an input and
+  // the error background itself.
+  ...on("--error-text", [...PAGE, ...FIELD, "--error-bg"], TEXT),
+  ...on("--error-line", [...PAGE, ...FIELD, "--error-bg"], LARGE_OR_UI),
+  ...on("--error-icon", [...PAGE, ...FIELD, "--error-bg"], LARGE_OR_UI),
 ];
 
 describe("contrast", () => {
@@ -173,6 +178,16 @@ describe("sizes and states", () => {
     expect(form).toMatch(/\.segment:active/);
     expect(tiles).toMatch(/\.tile:active/);
     expect(form).toMatch(/\.input:hover/);
+  });
+
+  it("uses the red error colours only for errors", () => {
+    for (const file of components().filter((name) => name.endsWith(".css"))) {
+      // Each rule: its selector, then its body.
+      for (const [, selector, body] of read(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (!body.includes("var(--error-")) continue;
+        expect(selector, `${file}: ${selector.trim()}`).toMatch(/error|invalid/i);
+      }
+    }
   });
 
   it("uses only variables that globals.css defines", () => {
