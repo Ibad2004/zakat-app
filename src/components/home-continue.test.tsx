@@ -166,7 +166,7 @@ describe("the lines on Home about what is saved", () => {
     // A draft saved by version 4 and upgraded has no time.
     window.localStorage.setItem(
       "zakat-app-data-v1",
-      JSON.stringify({ version: 5, draft: { ...started(), lastChanged: null }, lastResult: null }),
+      JSON.stringify({ version: 6, draft: { ...started(), lastChanged: null }, lastResult: null }),
     );
     appStorage.reload();
     render(<Home />);
@@ -187,7 +187,7 @@ describe("the lines on Home about what is saved", () => {
     window.localStorage.setItem(
       "zakat-app-data-v1",
       JSON.stringify({
-        version: 5,
+        version: 6,
         draft,
         lastResult: {
           calculatedOn: "2026-11-30",

@@ -179,6 +179,13 @@ export interface LaterAnswers {
 /** The calendar the zakat date is typed in. The zakat year is tracked in Hijri either way. */
 export type DateCalendar = "hijri" | "gregorian";
 
+/**
+ * How the person gave their zakat date: the date itself ("know"), or the day
+ * they first owned the nisab ("first-owned"), from which the zakat date is
+ * worked out (Rule 2.1).
+ */
+export type DateChoice = "know" | "first-owned";
+
 export interface Draft extends LaterAnswers {
   person: { forWhom: "me" | "family"; name: string };
   /**
@@ -214,6 +221,14 @@ export interface Draft extends LaterAnswers {
   lastStep: LastStep | null;
   /** When the entries were last changed, as an ISO time. Null for a draft saved before this was kept. */
   lastChanged: string | null;
+  /** How the zakat date was given. A draft saved before this was asked is "know". */
+  dateChoice: DateChoice;
+  /** The day the person first owned the nisab, in Hijri, when dateChoice is "first-owned". */
+  firstOwnedDate: HijriFields;
+  /** What was typed for that day, when dateCalendar is "gregorian". */
+  firstOwnedGregorian: HijriFields;
+  /** What was typed for the new start date, when dateCalendar is "gregorian". */
+  newStartGregorian: HijriFields;
 }
 
 const emptyDate = (): HijriFields => ({ day: "", month: "", year: "" });
@@ -267,5 +282,9 @@ export function emptyDraft(): Draft {
     owned: null,
     lastStep: null,
     lastChanged: null,
+    dateChoice: "know",
+    firstOwnedDate: emptyDate(),
+    firstOwnedGregorian: emptyDate(),
+    newStartGregorian: emptyDate(),
   };
 }

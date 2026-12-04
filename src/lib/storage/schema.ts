@@ -5,7 +5,7 @@ import type { AssetStepId, Draft } from "../draft/draft";
 import { hasEntries } from "../draft/items";
 import type { Status } from "../zakat/types";
 
-export const DATA_VERSION = 5;
+export const DATA_VERSION = 6;
 
 // Far above anything the screens can produce. Text inputs stop at 200.
 const text = () => z.string().max(1000);
@@ -182,7 +182,7 @@ const lastSteps = [
  * Version 5: where each price came from (its source, kind and fetch time), the
  * page the person was last on, and when the entries were last changed.
  */
-const draftShape = draftShapeV4.extend({
+const draftShapeV5 = draftShapeV4.extend({
   prices: draftShapeV1.shape.prices.extend({
     origins: z.strictObject({
       gold: z.strictObject({ 24: priceOrigin, 22: priceOrigin, 21: priceOrigin, 18: priceOrigin }),
@@ -191,6 +191,18 @@ const draftShape = draftShapeV4.extend({
   }),
   lastStep: z.enum(lastSteps).nullable(),
   lastChanged: z.iso.datetime({ offset: true }).nullable(),
+});
+
+/**
+ * Version 6: how the zakat date was given (the date itself, or the day the
+ * nisab was first owned), that day, and the Gregorian dates typed for it and
+ * for the new start date.
+ */
+const draftShape = draftShapeV5.extend({
+  dateChoice: z.enum(["know", "first-owned"]),
+  firstOwnedDate: z.strictObject(hijriFields),
+  firstOwnedGregorian: z.strictObject(hijriFields),
+  newStartGregorian: z.strictObject(hijriFields),
 });
 
 /** Two items with one id would be edited together. */
@@ -298,7 +310,8 @@ function withDraft(
 
 /**
  * Brings saved data or a backup from an older version to the current one. Every
- * answer is kept. From version 4 every saved price has source "user", and no last
+ * answer is kept. From version 5 the zakat date counts as given directly, with
+ * no first-owned day. From version 4 every saved price has source "user", and no last
  * page or last change time is known. From version 3 the tiles that already have
  * data are ticked. From version 1 the new steps are left unanswered. From version
  * 2 an instalment debt has no frequency yet, and the bank question is unanswered.
@@ -335,7 +348,7 @@ export function upgrade(value: unknown): unknown {
   if (versionOf(current) === 4) {
     // Every price already saved was typed by the person, so its source is "user".
     const typed = { source: "user", kind: "user", fetchedAt: null };
-    current = withDraft(current, DATA_VERSION, draftShapeV4, (draft) => ({
+    current = withDraft(current, 5, draftShapeV4, (draft) => ({
       ...draft,
       prices: {
         ...(draft.prices as Record<string, unknown>),
@@ -346,6 +359,17 @@ export function upgrade(value: unknown): unknown {
       },
       lastStep: null,
       lastChanged: null,
+    }));
+  }
+  if (versionOf(current) === 5) {
+    // A saved draft has its zakat date already, so it was given as the date itself.
+    const empty = () => ({ day: "", month: "", year: "" });
+    current = withDraft(current, DATA_VERSION, draftShapeV5, (draft) => ({
+      ...draft,
+      dateChoice: "know",
+      firstOwnedDate: empty(),
+      firstOwnedGregorian: empty(),
+      newStartGregorian: empty(),
     }));
   }
   return current;

@@ -24,9 +24,19 @@ const V4_FIELDS = ["dateCalendar", "gregorianDate", "owned"] as const;
 /** The fields that version 5 added, besides the origin of each price. */
 const V5_FIELDS = ["lastStep", "lastChanged"] as const;
 
+/** The fields that version 6 added: the date choice and the other dates. */
+const V6_FIELDS = ["dateChoice", "firstOwnedDate", "firstOwnedGregorian", "newStartGregorian"] as const;
+
+/** Takes a draft back to the shape before version 6. */
+function withoutV6(draft: object): Record<string, unknown> {
+  const old: Record<string, unknown> = { ...draft };
+  for (const key of V6_FIELDS) delete old[key];
+  return old;
+}
+
 /** Takes a draft back to the shape before version 5. */
 function withoutV5(draft: Record<string, unknown>): Record<string, unknown> {
-  const old = { ...draft };
+  const old = withoutV6(draft);
   for (const key of V5_FIELDS) delete old[key];
   const { origins: _origins, ...prices } = old.prices as Record<string, unknown>;
   void _origins;
@@ -65,7 +75,7 @@ describe("saved data from version 1", () => {
     expect(storage.get()).toEqual({ draft: upgraded(), lastResult });
   });
 
-  it("is not rewritten until something changes, and is then saved as version 5", () => {
+  it("is not rewritten until something changes, and is then saved as version 6", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -73,7 +83,7 @@ describe("saved data from version 1", () => {
     expect(saved()).toBe(before);
 
     storage.update({ draft: { ...storage.get().draft!, bankDeduction: "500" } });
-    expect(JSON.parse(saved())).toMatchObject({ version: 5, draft: { bankDeduction: "500" } });
+    expect(JSON.parse(saved())).toMatchObject({ version: 6, draft: { bankDeduction: "500" } });
     expect(createAppStorage().get().lastResult).toEqual(lastResult);
   });
 
@@ -118,7 +128,7 @@ describe("a backup file from version 1", () => {
 
   it("can still be imported", () => {
     const result = parseBackup(file(oldDraft()));
-    expect(result.ok && result.backup).toMatchObject({ version: 5, lastResult });
+    expect(result.ok && result.backup).toMatchObject({ version: 6, lastResult });
     expect(result.ok && result.backup.draft).toEqual(upgraded());
   });
 
@@ -208,7 +218,7 @@ describe("saved data from version 2", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(5);
+    expect(result.ok && result.backup.version).toBe(6);
     expect(result.ok && result.backup.draft?.loans[0].frequency).toBeNull();
   });
 });
@@ -280,7 +290,7 @@ describe("saved data from version 3", () => {
     expect(hasEnteredAnything(draft)).toBe(false);
   });
 
-  it("is not rewritten until something changes, and is then saved as version 5", () => {
+  it("is not rewritten until something changes, and is then saved as version 6", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -289,7 +299,7 @@ describe("saved data from version 3", () => {
 
     storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
     expect(JSON.parse(saved())).toMatchObject({
-      version: 5,
+      version: 6,
       draft: { cash: "70,000", dateCalendar: "hijri", owned: { cash: true } },
     });
   });
@@ -324,7 +334,7 @@ describe("saved data from version 3", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(5);
+    expect(result.ok && result.backup.version).toBe(6);
     expect(result.ok && result.backup.draft?.owned).toEqual({ cash: true, bank: true, gold: true });
   });
 });
@@ -368,7 +378,7 @@ describe("saved data from version 4", () => {
     expect(draft.lastChanged).toBeNull();
   });
 
-  it("is not rewritten until something changes, and is then saved as version 5", () => {
+  it("is not rewritten until something changes, and is then saved as version 6", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -377,7 +387,7 @@ describe("saved data from version 4", () => {
 
     storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
     const written = JSON.parse(saved());
-    expect(written.version).toBe(5);
+    expect(written.version).toBe(6);
     expect(written.draft.prices.origins.silver).toEqual({ source: "user", kind: "user", fetchedAt: null });
     expect(createAppStorage().get().draft?.cash).toBe("70,000");
   });
@@ -423,7 +433,7 @@ describe("saved data from version 4", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(5);
+    expect(result.ok && result.backup.version).toBe(6);
     expect(result.ok && result.backup.draft?.prices.gold[22]).toBe("4,00,000");
     expect(result.ok && result.backup.draft?.prices.origins.silver.source).toBe("user");
   });
@@ -439,7 +449,10 @@ describe("saved data from version 5", () => {
     };
     draft.lastStep = "gold";
     draft.lastChanged = "2026-11-30T09:05:00.000Z";
-    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 5, draft, lastResult }));
+    window.localStorage.setItem(
+      DATA_KEY,
+      JSON.stringify({ version: 5, draft: withoutV6(draft), lastResult }),
+    );
     const storage = createAppStorage();
     expect(storage.status()).toBe("ok");
     expect(storage.get().draft).toEqual(draft);
@@ -452,7 +465,83 @@ describe("saved data from version 5", () => {
   ])("refuses %s in a price origin", (_, origin) => {
     const draft = exampleDraft();
     (draft.prices.origins.gold as Record<number, unknown>)[22] = origin;
-    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 5, draft, lastResult: null }));
+    window.localStorage.setItem(
+      DATA_KEY,
+      JSON.stringify({ version: 5, draft: withoutV6(draft), lastResult: null }),
+    );
+    expect(createAppStorage().status()).toBe("unreadable");
+  });
+});
+
+describe("saved data from version 5, before the date choice", () => {
+  const raw = (draft: unknown = withoutV6(exampleDraft())) =>
+    JSON.stringify({ version: 5, draft, lastResult });
+
+  it("keeps every answer, and says the person knows their zakat date", () => {
+    window.localStorage.setItem(DATA_KEY, raw());
+    const storage = createAppStorage();
+    expect(storage.status()).toBe("ok");
+    const draft = storage.get().draft!;
+    expect(draft).toEqual(exampleDraft());
+    expect(draft.dateChoice).toBe("know");
+    expect(draft.zakatDate).toEqual({ day: "20", month: "6", year: "1448", adjustment: 0 });
+    expect(draft.firstOwnedDate).toEqual({ day: "", month: "", year: "" });
+  });
+
+  it("is not rewritten until something changes, and is then saved as version 6", () => {
+    const before = raw();
+    window.localStorage.setItem(DATA_KEY, before);
+    const storage = createAppStorage();
+    storage.get();
+    expect(saved()).toBe(before);
+
+    storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
+    expect(JSON.parse(saved())).toMatchObject({
+      version: 6,
+      draft: { cash: "70,000", dateChoice: "know" },
+    });
+  });
+
+  it("can still import a version 5 backup file", () => {
+    const file = JSON.stringify({
+      format: "zakat-backup",
+      version: 5,
+      appVersion: "0.1.0",
+      exportedAt: "2026-11-30T10:20:30.000Z",
+      draft: withoutV6(exampleDraft()),
+      lastResult,
+    });
+    const result = parseBackup(file);
+    expect(result.ok && result.backup.version).toBe(6);
+    expect(result.ok && result.backup.draft?.dateChoice).toBe("know");
+  });
+
+  it("leaves the new fields under the old version untouched", () => {
+    const bad = raw(exampleDraft());
+    window.localStorage.setItem(DATA_KEY, bad);
+    const storage = createAppStorage();
+    expect(storage.status()).toBe("unreadable");
+    storage.update({ draft: emptyDraft() });
+    expect(saved()).toBe(bad);
+  });
+});
+
+describe("saved data from version 6", () => {
+  it("keeps the first-owned choice and its date", () => {
+    const draft = exampleDraft({
+      dateChoice: "first-owned",
+      firstOwnedDate: { day: "10", month: "3", year: "1446" },
+      firstOwnedGregorian: { day: "13", month: "9", year: "2024" },
+    });
+    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 6, draft, lastResult }));
+    const storage = createAppStorage();
+    expect(storage.status()).toBe("ok");
+    expect(storage.get().draft).toEqual(draft);
+  });
+
+  it("refuses a choice it does not know", () => {
+    const draft = { ...exampleDraft(), dateChoice: "guess" };
+    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 6, draft, lastResult }));
     expect(createAppStorage().status()).toBe("unreadable");
   });
 });
