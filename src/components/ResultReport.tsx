@@ -21,7 +21,8 @@ import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
 import { ResultPanel } from "./ResultPanel";
 import { REVIEW_NOTE } from "./review-note";
-import { RuleLink } from "./RuleLink";
+import { PrintedSources, ReportRuleLink as RuleLink } from "./PrintLinks";
+import { rulesInReport } from "./rule-sources";
 import styles from "./result.module.css";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -412,6 +413,7 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
         <Notes report={report} />
         <Prices report={report} draft={draft} />
         <ZakatDate report={report} draft={draft} />
+        <PrintedSources rules={rulesInReport(report)} />
       </div>
     </div>
   );

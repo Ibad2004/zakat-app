@@ -3,7 +3,7 @@
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
 import type { BankDeductionResult, PaymentScenario } from "@/lib/zakat/types";
 import { SPEC_COPY } from "./flow-copy";
-import { RuleLink } from "./RuleLink";
+import { ReportRuleLink as RuleLink } from "./PrintLinks";
 import styles from "./result.module.css";
 
 const NO_AMOUNT = "No amount can be given";

@@ -9,7 +9,9 @@ import { localDate, rememberResult, summarise } from "@/lib/storage/result";
 import { useHydrated } from "@/lib/storage/useStorage";
 import form from "./form.module.css";
 import { ErrorBox } from "./ErrorBox";
+import { PrintLinksProvider } from "./PrintLinks";
 import { ProblemList } from "./ProblemList";
+import type { RuleSources } from "./rule-sources";
 import { ResultReport } from "./ResultReport";
 
 function calculate(converted: ReturnType<typeof toEngineInput>) {
@@ -24,7 +26,15 @@ function calculate(converted: ReturnType<typeof toEngineInput>) {
   return { ok: false as const, problems };
 }
 
-export function ResultScreen() {
+export function ResultScreen({
+  ruleSources = {},
+  siteAddress = "",
+}: {
+  /** Each rule's outside source links, from the rules document, for printing. */
+  ruleSources?: RuleSources;
+  /** The app's public address, for full addresses in a printed copy. */
+  siteAddress?: string;
+}) {
   const hydrated = useHydrated();
   const [draft] = useDraft();
   const outcome = hydrated ? calculate(toEngineInput(draft)) : null;
@@ -54,5 +64,9 @@ export function ResultScreen() {
     );
   }
 
-  return <ResultReport report={outcome.report} draft={draft} />;
+  return (
+    <PrintLinksProvider siteAddress={siteAddress} sources={ruleSources}>
+      <ResultReport report={outcome.report} draft={draft} />
+    </PrintLinksProvider>
+  );
 }

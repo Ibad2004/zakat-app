@@ -225,7 +225,16 @@ button {
 
 /* Printing uses the light colours whatever the screen theme is, and leaves out
    controls. */
+/* Shown only on paper, such as the full address after a link. */
+.print-only {
+  display: none;
+}
+
 @media print {
+  .print-only {
+    display: revert;
+  }
+
   :root,
   :root[data-theme="dark"],
   :root:not([data-theme]) {

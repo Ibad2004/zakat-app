@@ -8,7 +8,7 @@ import { formatHijri } from "@/lib/draft/hijri";
 import { parseHijriDate } from "@/lib/draft/validate";
 import type { ZakatReport } from "@/lib/zakat/types";
 import { SPEC_COPY } from "./flow-copy";
-import { RuleLink } from "./RuleLink";
+import { ReportRuleLink as RuleLink } from "./PrintLinks";
 import styles from "./result.module.css";
 
 /** The one undetermined case in the engine, as a question (see issue #18). */

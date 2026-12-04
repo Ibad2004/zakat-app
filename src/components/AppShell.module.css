@@ -96,8 +96,10 @@
     max-inline-size: none;
   }
 
+  /* Navigation means nothing on paper. */
   .skipLink,
-  .header {
+  .header,
+  .footerLinks {
     display: none;
   }
 }

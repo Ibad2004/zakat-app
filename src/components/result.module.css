@@ -181,6 +181,21 @@
   display: block;
 }
 
+/* A full address, printed after a link so it can be read on paper. */
+.address {
+  overflow-wrap: anywhere;
+  font-size: var(--text-small);
+}
+
+.sources ul {
+  margin-block: 0 12px;
+}
+
+.sources h3 {
+  margin-block: 12px 4px;
+  font-size: var(--text-body);
+}
+
 @media print {
   .report {
     display: block;
