@@ -88,7 +88,7 @@ Debts the person owes reduce their zakatable wealth, because a person is counted
 
 ## 6. Bank deduction on 1st Ramadan
 
-**The facts.** Under the Zakat and Ushr Ordinance 1980, banks deduct 2.5% on 1st Ramadan from savings and profit-and-loss sharing accounts whose balance is at or above a government nisab; current accounts are not deducted. The government figure for 2026 was Rs 503,529. People can stop the deduction by submitting the CZ-50 declaration before 1st Ramadan. Sources: [Allied Bank](https://www.abl.com/zakat-on-bank-deposits-pakistan/), [Daily Pakistan](https://en.dailypakistan.com.pk/?p=314751), [ARY News](https://arynews.tv/banks-deduct-zakat).
+**The facts.** Under the Zakat and Ushr Ordinance 1980, banks deduct 2.5% on 1st Ramadan from savings and profit-and-loss sharing accounts whose balance is at or above a government nisab; current accounts are not deducted. The government figure for 2026 was Rs 503,529. People can stop the deduction by submitting the CZ-50 declaration before 1st Ramadan. Sources: [Allied Bank](https://www.abl.com/zakat-on-bank-deposits-pakistan/), [Daily Pakistan](https://en.dailypakistan.com.pk/17-Feb-2026/nisab-for-zakat-deduction-from-bank-accounts-announced-for-ramadan-2026), [ARY News](https://arynews.tv/banks-deduct-zakat).
 
 **The government figure is not the Shariah nisab.** It only decides whether the bank deducts. Whether a person owes zakat is decided by Rule 1.1; the app never uses the government figure for that.
 
