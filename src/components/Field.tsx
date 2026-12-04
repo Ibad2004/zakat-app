@@ -49,7 +49,8 @@ export function TextField({
   value: string;
   onChange: (value: string) => void;
   inputMode?: "decimal" | "numeric";
-  type?: "text" | "date";
+  /** Dates use DateField: there is no browser date picker in the app. */
+  type?: "text";
   /** For a field that appears because the person asked for it, such as after pressing an edit button. */
   focusOnShow?: boolean;
 }) {
@@ -125,11 +126,14 @@ export function SegmentedField<Value extends string | number>({
   value,
   onChange,
   options,
+  large = false,
   ...described
 }: Described & {
   value: Value | null;
   onChange: (value: Value) => void;
   options: { value: Value; label: string }[];
+  /** Big options, one under another, for a question that matters more. */
+  large?: boolean;
 }) {
   const { id, label, hint, error } = described;
   return (
@@ -141,7 +145,7 @@ export function SegmentedField<Value extends string | number>({
       <div
         id={id}
         role="group"
-        className={styles.segments}
+        className={large ? `${styles.segments} ${styles.large}` : styles.segments}
         aria-labelledby={`${id}-label`}
         aria-describedby={describedBy(described)}
         // A group cannot carry aria-invalid; the error is in its description.

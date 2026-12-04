@@ -158,6 +158,46 @@
   font-weight: var(--weight-strong);
 }
 
+/* A date: Day, Month and Year side by side, wrapping on a narrow screen. */
+.dateParts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.datePart {
+  flex: 0 0 6rem;
+}
+
+.dateMonth {
+  flex: 1 1 10rem;
+}
+
+/* What the app understood about a date. */
+.summary {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.summary h2 {
+  margin: 0;
+}
+
+/* The large choices, such as how the zakat date is given. */
+.segments.large {
+  flex-direction: column;
+}
+
+.segments.large .segment {
+  flex: none;
+  min-block-size: 64px;
+  padding: 16px;
+  text-align: start;
+  font-size: var(--text-body);
+}
+
 .weights {
   display: flex;
   flex-wrap: wrap;

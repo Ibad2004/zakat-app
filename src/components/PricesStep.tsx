@@ -42,6 +42,7 @@ import { ErrorBox } from "./ErrorBox";
 import { ErrorText, SegmentedField, TextField } from "./Field";
 import { CALENDAR_MISSING } from "./flow-copy";
 import styles from "./form.module.css";
+import { PriceDateField } from "./PriceDateField";
 import { priceRows, PriceTable } from "./PriceTable";
 import { useCalendarSupported } from "./useCalendar";
 import { usePriceLookup } from "./usePriceLookup";
@@ -285,16 +286,13 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
           { value: "buy-back", label: "Buy-back" },
         ]}
       />
-      <TextField
-        id="price-date"
-        label="Date of these prices"
+      <PriceDateField
         hint={
           zakatDate
             ? `Your zakat date is ${formatGregorian(zakatDate)}`
             : "The day you looked up the prices"
         }
-        type="date"
-        value={prices.date}
+        date={prices.date}
         onChange={(date) => set({ date })}
         error={errorFor("price-date")}
       />
