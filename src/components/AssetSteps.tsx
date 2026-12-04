@@ -188,7 +188,11 @@ function WeightInputs({
   ] as const;
 
   return (
-    <fieldset id={`${prefix}-weight`} className={`${styles.fieldset} ${styles.stack}`}>
+    <fieldset
+      id={`${prefix}-weight`}
+      className={`${styles.fieldset} ${styles.stack}`}
+      aria-describedby={errorFor(`${prefix}-weight`) ? `${prefix}-weight-error` : undefined}
+    >
       <legend>Weight</legend>
       <p className={styles.muted}>
         Fill in one or more. They are added together. 1 tola = 12 masha = 11.664 g.

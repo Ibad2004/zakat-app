@@ -28,16 +28,59 @@
   font-size: var(--text-small);
 }
 
-.error {
+/* Errors: red border, light red background, red text and an icon. Red is
+   used for nothing else (a test checks). */
+.error,
+.errorBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
-  color: var(--note-ink);
-  background: var(--note-bg);
-  border: 1px solid var(--note-line);
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-line);
+  border-inline-start-width: 4px;
   border-radius: var(--radius-input);
+}
+
+.error {
   padding-block: 6px;
   padding-inline: 10px;
   font-size: var(--text-small);
   font-weight: var(--weight-strong);
+}
+
+.errorBox {
+  padding: 12px;
+}
+
+.errorIcon {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--error-icon);
+}
+
+.error .errorIcon {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 3px;
+}
+
+.errorBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.errorBody > * {
+  margin: 0;
+}
+
+.errorBody h2,
+.errorBody a,
+.errorBody a:hover {
+  color: var(--error-text);
 }
 
 .input {
@@ -65,7 +108,13 @@
 
 .input[aria-invalid="true"] {
   border-width: 2px;
-  border-color: var(--note-ink);
+  border-color: var(--error-line);
+}
+
+.segments[data-invalid="true"] .segment,
+.check input[aria-invalid="true"] {
+  outline: 2px solid var(--error-line);
+  outline-offset: 1px;
 }
 
 .segments {
@@ -330,6 +379,11 @@
   margin: 0;
   margin-inline-start: auto;
   text-align: end;
+}
+
+.problems {
+  margin: 0;
+  padding-inline-start: 20px;
 }
 
 .problems a {

@@ -277,7 +277,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
       />
 
       <div className={styles.actions}>
-        {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
+        {errorCount > 0 && <ErrorText id="form" alert error="Check the fields marked above" />}
         <Button type="submit">
           {fromReview ? "Back to review" : "Next: what you own"}
         </Button>

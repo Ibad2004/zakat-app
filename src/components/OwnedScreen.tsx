@@ -128,6 +128,8 @@ export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
                   type="button"
                   className={tiles.tile}
                   aria-pressed={selected(tile.id)}
+                  // The message under the tiles, when nothing is ticked.
+                  aria-describedby={errorFor("tiles") ? "tiles-error" : undefined}
                   onClick={() => toggle(tile.id)}
                 >
                   <span className={tiles.icon}>
@@ -156,7 +158,7 @@ export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
       </div>
 
       <div className={styles.actions}>
-        {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
+        {errorCount > 0 && <ErrorText id="form" alert error="Check the fields marked above" />}
         <Button type="submit">
           {fromReview ? "Back to review" : `Next: ${inSentence(first.topic)}`}
         </Button>

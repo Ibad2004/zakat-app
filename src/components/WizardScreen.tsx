@@ -112,7 +112,7 @@ export function WizardScreen({ stepId, fromReview }: { stepId: StepId; fromRevie
       <WhyDisclosure why={why} />
 
       <div className={styles.actions}>
-        {errorCount > 0 && <ErrorText id="form" error="Check the fields marked above" />}
+        {errorCount > 0 && <ErrorText id="form" alert error="Check the fields marked above" />}
         {asset !== null && saidNone(draft, asset) && (
           <p className={styles.muted}>You skipped this form.</p>
         )}

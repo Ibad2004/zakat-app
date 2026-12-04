@@ -1,6 +1,7 @@
 // Inputs with a visible label, and a hint and error tied to them.
 import type { ReactNode } from "react";
 import { toLatinDigits } from "@/lib/draft/parse";
+import { ErrorIcon } from "./ErrorBox";
 import styles from "./form.module.css";
 
 interface Described {
@@ -22,12 +23,17 @@ function Hint({ id, hint }: { id: string; hint?: ReactNode }) {
   );
 }
 
-export function ErrorText({ id, error }: { id: string; error?: string }) {
+/**
+ * A field's error, in red with an icon, tied to the field by aria-describedby.
+ * `alert` is for a message about the whole form, which screen readers read out
+ * as soon as it appears.
+ */
+export function ErrorText({ id, error, alert = false }: { id: string; error?: string; alert?: boolean }) {
   if (!error) return null;
   return (
-    <p id={`${id}-error`} className={styles.error}>
-      <span aria-hidden="true">! </span>
-      {error}
+    <p id={`${id}-error`} className={styles.error} role={alert ? "alert" : undefined}>
+      <ErrorIcon />
+      <span>{error}</span>
     </p>
   );
 }
@@ -138,6 +144,8 @@ export function SegmentedField<Value extends string | number>({
         className={styles.segments}
         aria-labelledby={`${id}-label`}
         aria-describedby={describedBy(described)}
+        // A group cannot carry aria-invalid; the error is in its description.
+        data-invalid={error ? true : undefined}
       >
         {options.map((option) => (
           <button
