@@ -134,7 +134,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
     why: {
       rule: "2.3",
       quotes: [RULE_QUOTES.bank, RULE_QUOTES.received],
-      sources: [{ name: "Deoband, fatwa 1367/271=TL/1429", url: "https://islamqa.org/?p=24910" }],
+      sources: [{ name: "Deoband, fatwa 1367/271=TL/1429", url: "https://islamqa.org/hanafi/darulifta-deoband/24910/calculate-zakaat-on-day-of-calculation-or-min-balance-in-lunar-year/" }],
     },
   },
   gold: {
@@ -176,7 +176,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
       rule: "3",
       quotes: [RULE_QUOTES.lentExpected, RULE_QUOTES.lentPaying, RULE_QUOTES.lentNotExpected],
       sources: [
-        source("Deoband, fatwa 1087/1066/N=11/1438", "https://islamqa.org/?p=137076"),
+        source("Deoband, fatwa 1087/1066/N=11/1438", "https://islamqa.org/hanafi/darulifta-deoband/137076/how-should-zakah-be-applied-to-loans-given-to-friends-and-family-without-fixed-repayment-dates/"),
         source(
           "Shaykh Faraz Khan, citing al-Bahr al-Ra'iq",
           "https://seekersguidance.org/answers/hanafi-fiqh/how-do-i-pay-zakat-on-money-i-lent-out/",
@@ -191,7 +191,7 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
       rule: "3",
       quotes: [RULE_QUOTES.sharesTrade, RULE_QUOTES.sharesLongTerm, RULE_QUOTES.bonds],
       sources: [
-        source("Darul Iftaa", "https://islamqa.org/?p=8498"),
+        source("Darul Iftaa", "https://islamqa.org/hanafi/daruliftaa/8498/zakat-on-shares/"),
         source(
           "Mathabah",
           "https://islamqa.org/hanafi/mathabah/133868/zakah-for-stocks-shares-rrsps-and-resps/",
@@ -217,8 +217,8 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
       ],
       sources: [
         PLOT_BINORIA,
-        source("Darul Ifta Birmingham, citing Ahsan al-Fatawa 4:299", "https://islamqa.org/?p=87014"),
-        source("Deoband, fatwa 1246/1070/D=10/1439", "https://islamqa.org/?p=138132"),
+        source("Darul Ifta Birmingham, citing Ahsan al-Fatawa 4:299", "https://islamqa.org/hanafi/daruliftaa-birmingham/87014/zakat-on-a-plot-of-land/"),
+        source("Deoband, fatwa 1246/1070/D=10/1439", "https://islamqa.org/hanafi/darulifta-deoband/138132/is-zakah-applicable-on-plots-purchased-with-different-intentions-sold-after-a-few-years/"),
       ],
     },
   },
@@ -238,8 +238,8 @@ export const STEP_COPY: Record<StepId, { title: string; skip?: string; why: Why 
       rule: "4",
       quotes: [RULE_QUOTES.fund, RULE_QUOTES.fundRule],
       sources: [
-        source("Deoband, fatwa 1740/D=247K=1430", "https://islamqa.org/?p=26346"),
-        source("Deoband, fatwa 1721/263=TB/1429", "https://islamqa.org/?p=27626"),
+        source("Deoband, fatwa 1740/D=247K=1430", "https://islamqa.org/hanafi/darulifta-deoband/26346/do-i-need-to-pay-zakat-on-provident-fund-pf-even-if-i-don-t-have-the-amount-yet/"),
+        source("Deoband, fatwa 1721/263=TB/1429", "https://islamqa.org/hanafi/darulifta-deoband/27626/what-s-epf-calculated-at-jakat-compulsory-deduction-more-details-on-jakat/"),
       ],
     },
   },
