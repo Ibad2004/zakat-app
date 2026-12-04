@@ -37,6 +37,7 @@ import { priceRows, PriceTable } from "./PriceTable";
 import { PriceSources } from "./PriceSources";
 import { ErrorBox } from "./ErrorBox";
 import { ProblemList } from "./ProblemList";
+import { DATE_CHOICES } from "./SetupScreen";
 import { useCalendarSupported } from "./useCalendar";
 import { VisuallyHidden } from "./VisuallyHidden";
 
@@ -260,18 +261,21 @@ function setupRows(draft: Draft, gregorian: string | null): Row[] {
   return [
     { label: "For", value: draft.person.forWhom === "me" ? "Me" : "A family member" },
     ...(draft.person.name.trim() ? [{ label: "Name", value: draft.person.name.trim() }] : []),
+    {
+      label: "Date given",
+      value: draft.dateChoice === "know" ? DATE_CHOICES.know : DATE_CHOICES["first-owned"],
+    },
+    ...(draft.dateChoice === "first-owned"
+      ? [{ label: "First owned the nisab (Hijri)", value: hijri(draft.firstOwnedDate) }]
+      : []),
     { label: "Zakat date (Hijri)", value: hijri(draft.zakatDate) },
     { label: "Gregorian date", value: gregorian ? formatGregorian(gregorian) : "Not available" },
     { label: "Date typed in", value: draft.dateCalendar === "hijri" ? "Hijri" : "Gregorian" },
     { label: "Local date adjustment", value: correction[draft.zakatDate.adjustment] },
     {
       label: "Wealth fell to zero this zakat year",
-      value:
-        draft.wealthFellToZero === null
-          ? "Not answered"
-          : draft.wealthFellToZero
-            ? "Yes"
-            : "No",
+      // A link on the date step: not choosing it means no.
+      value: draft.wealthFellToZero ? "Yes" : "No",
     },
     ...(draft.wealthFellToZero
       ? [{ label: "New start date (Hijri)", value: hijri(draft.newStartDate) }]

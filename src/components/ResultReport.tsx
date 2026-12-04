@@ -8,7 +8,9 @@ import type { ReactNode } from "react";
 import { KARATS } from "@/lib/rates/schema";
 import type { Draft } from "@/lib/draft/draft";
 import { formatGrams, formatRupees, roundUpToRupee } from "@/lib/draft/format";
+import { dateSummary } from "@/lib/draft/dateSummary";
 import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
+import { todayLocal } from "@/lib/draft/zakatYear";
 import { parseRupees } from "@/lib/draft/parse";
 import { silverPriceNeeded } from "@/lib/draft/partial";
 import { priceDateWarning, zakatGregorianDate } from "@/lib/draft/validate";
@@ -19,6 +21,7 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
+import { DateNotices } from "./DateSummaryView";
 import { ResultPanel } from "./ResultPanel";
 import { REVIEW_NOTE } from "./review-note";
 import { PrintedSources, ReportRuleLink as RuleLink } from "./PrintLinks";
@@ -364,8 +367,10 @@ function Prices({ report, draft }: { report: ZakatReport; draft: Draft }) {
 function ZakatDate({ report, draft }: { report: ZakatReport; draft: Draft }) {
   const gregorian = zakatGregorianDate(draft);
   const { adjustment } = draft.zakatDate;
+  const summary = dateSummary(draft, todayLocal());
   return (
     <Section title="Zakat date">
+      {summary && <DateNotices summary={summary} />}
       <p>Hijri: {formatHijri(report.zakatDate)}</p>
       <p>
         Gregorian:{" "}

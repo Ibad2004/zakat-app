@@ -71,6 +71,13 @@ export const RULE_QUOTES = {
     "Under the Zakat and Ushr Ordinance 1980, banks deduct 2.5% on 1st Ramadan from savings and profit-and-loss sharing accounts whose balance is at or above a government nisab; current accounts are not deducted.",
   bankDiffer:
     "Does the bank's deduction count as zakat paid? The scholars differ, so the app does not decide.",
+  // Section 1, and Rules 2.1 and 2.7, for the summary of the zakat date.
+  fullYear:
+    "Zakat is due only if a person owns at least the nisab, beyond their debts and basic needs, for one full Islamic (Hijri) year.",
+  sameDate: "zakat falls due on the same Hijri date each year",
+  missedYears:
+    "For past unpaid years, each year is valued at that year's due-date price, and each year's zakat is subtracted from the wealth before calculating the next year.",
+  currentYearOnly: "The first app release covers the current year only.",
 } as const;
 
 export interface Source {

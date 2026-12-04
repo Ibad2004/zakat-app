@@ -82,6 +82,14 @@ const back = () => fireEvent.click(screen.getByRole("link", { name: "Back" }));
 const group = (name: string) => screen.getByRole("group", { name });
 const choose = (groupName: string, option: string) =>
   fireEvent.click(within(group(groupName)).getByRole("button", { name: option }));
+/** Types a Gregorian YYYY-MM-DD date into the Day, Month and Year of a date group. */
+const typeDate = (groupName: string, iso: string) => {
+  const [year, month, day] = iso.split("-");
+  const parts = within(group(groupName));
+  fireEvent.change(parts.getByLabelText("Day"), { target: { value: String(Number(day)) } });
+  fireEvent.change(parts.getByLabelText("Month"), { target: { value: String(Number(month)) } });
+  fireEvent.change(parts.getByLabelText("Year"), { target: { value: year } });
+};
 
 const ALL_TILES = [
   "Cash in hand",
@@ -102,7 +110,6 @@ function fillSetup() {
   type("Day", "20");
   type("Month", "6");
   type("Year (AH)", "1448");
-  choose("Since this zakat year started, did your net wealth ever fall to zero?", "No");
 }
 
 describe("the whole flow", () => {
@@ -179,7 +186,7 @@ describe("the whole flow", () => {
 
     expect(title()).toBe("Gold and silver prices");
     choose("How are your prices quoted?", "Per tola");
-    type("Date of these prices", "2026-11-30");
+    typeDate("Date of these prices", "2026-11-30");
     expect(screen.queryByLabelText(/24K gold price/)).toBeNull();
     type("22K gold price per tola (Rs)", "4,00,000");
     type("Silver price per tola (Rs)", "4,500");
@@ -263,10 +270,14 @@ describe("wizard checks", () => {
     open("/setup");
     fillSetup();
     expect(screen.queryByRole("group", { name: "New start date (Hijri)" })).toBeNull();
-    choose("Since this zakat year started, did your net wealth ever fall to zero?", "Yes");
+    click("My wealth fell to zero this year");
+    expect(group("New start date (Hijri)")).toBeDefined();
     click("Next: what you own");
     expect(router.path).toBe("/setup");
-    expect(group("New start date (Hijri)")).toBeDefined();
+    click("My wealth did not fall to zero this year");
+    expect(screen.queryByRole("group", { name: "New start date (Hijri)" })).toBeNull();
+    click("Next: what you own");
+    expect(router.path).toBe("/owned");
   });
 
   it("says Price needed for 22K when it is missing", () => {
@@ -296,7 +307,7 @@ describe("wizard checks", () => {
     draftStore.update(() => exampleDraft());
     open("/wizard/prices");
     expect(screen.queryByText(/before your zakat date/)).toBeNull();
-    type("Date of these prices", "2026-11-27");
+    typeDate("Date of these prices", "2026-11-27");
     const warning = screen.getByText(/3 days before your zakat date/);
     expect(warning.textContent).toContain("never an average");
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);

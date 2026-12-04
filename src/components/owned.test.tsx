@@ -478,16 +478,6 @@ describe("the silver price", () => {
 });
 
 describe("the date step", () => {
-  const fillCommon = () => {
-    fireEvent.click(
-      within(
-        screen.getByRole("group", {
-          name: "Since this zakat year started, did your net wealth ever fall to zero?",
-        }),
-      ).getByRole("button", { name: "No" }),
-    );
-  };
-
   it("shows both dates for a Hijri date", () => {
     open("/setup");
     type("Day", "20");
@@ -508,7 +498,6 @@ describe("the date step", () => {
     expect(screen.getByText("Hijri date: 20 Jumada II 1448 AH")).toBeDefined();
     expect(screen.getByText(/Gregorian date: 30 November 2026/)).toBeDefined();
     expect(draftStore.get().zakatDate).toEqual({ day: "20", month: "6", year: "1448", adjustment: 0 });
-    fillCommon();
     click("Next: what you own");
     expect(router.path).toBe("/owned");
   });
@@ -536,7 +525,6 @@ describe("the date step", () => {
     type("Day", "31");
     type("Month", "6");
     type("Year", "2026");
-    fillCommon();
     click("Next: what you own");
     expect(router.path).toBe("/setup");
     expect(page()).toContain("This month does not have that day");
@@ -588,13 +576,11 @@ describe("the date step", () => {
     expect(button("One day later").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("still asks whether wealth fell to zero this year", () => {
+  it("still asks whether wealth fell to zero this year, as a small link", () => {
     open("/setup");
-    expect(
-      screen.getByRole("group", {
-        name: "Since this zakat year started, did your net wealth ever fall to zero?",
-      }),
-    ).toBeDefined();
+    const link = button("My wealth fell to zero this year");
+    expect(link.getAttribute("aria-expanded")).toBe("false");
+    expect(link.getAttribute("aria-controls")).toBe("new-start");
   });
 });
 
