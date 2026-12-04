@@ -22,7 +22,8 @@ import {
 } from "./hijri";
 import { parseRupees, toLatinDigits } from "./parse";
 import type { StepId } from "./steps";
-import { parseGregorianDate } from "./calendar";
+import { parseGregorianDate, readHijriFields } from "./calendar";
+import { compareHijri, hijriOn, todayLocal } from "./zakatYear";
 import { saidNone } from "./flow";
 import { silverPriceNeeded } from "./partial";
 import { parseWeight } from "./weight";
@@ -77,6 +78,8 @@ export const DRAFT_MESSAGES = {
   received: "Choose yes or no",
   unanswered: "This step has not been answered",
   outOfRange: "This date is outside the years the app can use",
+  afterToday: "This day is after today. Enter a day that has already come",
+  priceDate: "Enter the date you looked up the prices",
   chooseOne: "Choose at least one",
 } as const;
 
@@ -132,27 +135,66 @@ export function priceDateWarning(draft: Draft): string | null {
   }
 }
 
-/** The zakat date as typed, in whichever calendar the person chose. */
-function validateZakatDate(draft: Draft): FieldError[] {
+/**
+ * A date of the setup screen, as typed in the person's chosen calendar. The
+ * Hijri fields have ids with the prefix; the Gregorian ones add "g-".
+ */
+function validateDate(
+  draft: Draft,
+  hijri: HijriFields,
+  gregorian: HijriFields,
+  prefix: string,
+): FieldError[] {
   if (draft.dateCalendar === "hijri") {
-    const zakatDate = parseHijriDate(draft.zakatDate);
-    return zakatDate.ok ? [] : zakatDate.errors;
+    const parsed = parseHijriDate(hijri, prefix);
+    return parsed.ok ? [] : parsed.errors;
   }
-  const typed = parseGregorianDate(draft.gregorianDate);
+  const typed = parseGregorianDate(gregorian, `${prefix}g-`);
   if (!typed.ok) return typed.errors;
   // The Hijri date it falls on must be one the app can use.
-  const hijri = parseHijriDate(draft.zakatDate);
-  return hijri.ok ? [] : [{ field: "g-year", message: DRAFT_MESSAGES.outOfRange }];
+  const parsed = parseHijriDate(hijri);
+  return parsed.ok ? [] : [{ field: `${prefix}g-year`, message: DRAFT_MESSAGES.outOfRange }];
 }
 
-export function validateSetup(draft: Draft): FieldError[] {
-  const errors = validateZakatDate(draft);
+/** A day that must already have come, such as the day the nisab was first owned. */
+function validatePastDate(
+  draft: Draft,
+  hijri: HijriFields,
+  gregorian: HijriFields,
+  prefix: string,
+  today: string,
+): FieldError[] {
+  const errors = validateDate(draft, hijri, gregorian, prefix);
+  if (errors.length > 0 || !calendarSupported()) return errors;
+  const date = readHijriFields(hijri);
+  if (date && compareHijri(date, hijriOn(today, draft.zakatDate.adjustment)) > 0) {
+    const field = draft.dateCalendar === "hijri" ? `${prefix}day` : `${prefix}g-day`;
+    return [{ field, message: DRAFT_MESSAGES.afterToday }];
+  }
+  return [];
+}
 
-  if (draft.wealthFellToZero === null) {
-    errors.push({ field: "fell", message: DRAFT_MESSAGES.fell });
-  } else if (draft.wealthFellToZero) {
-    const newStart = parseHijriDate(draft.newStartDate, "new-");
-    if (!newStart.ok) errors.push(...newStart.errors);
+/**
+ * The zakat date, given directly or worked out from the day the nisab was
+ * first owned, and the new start date when wealth fell to zero (Rule 2.2).
+ * Whether wealth fell to zero is a link on the screen: not choosing it means no.
+ */
+export function validateSetup(draft: Draft, today = todayLocal()): FieldError[] {
+  const errors =
+    draft.dateChoice === "know"
+      ? validateDate(draft, draft.zakatDate, draft.gregorianDate, "")
+      : validatePastDate(draft, draft.firstOwnedDate, draft.firstOwnedGregorian, "first-", today);
+
+  // The zakat date worked out must be one the app can use.
+  if (errors.length === 0 && draft.dateChoice === "first-owned" && !parseHijriDate(draft.zakatDate).ok) {
+    const field = draft.dateCalendar === "hijri" ? "first-year" : "first-g-year";
+    errors.push({ field, message: DRAFT_MESSAGES.outOfRange });
+  }
+
+  if (draft.wealthFellToZero) {
+    errors.push(
+      ...validatePastDate(draft, draft.newStartDate, draft.newStartGregorian, "new-", today),
+    );
   }
   return errors;
 }
@@ -295,7 +337,7 @@ export function readPrices(draft: Draft): PricesResult {
   const errors: FieldError[] = [];
 
   if (prices.unit === null) errors.push({ field: "unit", message: RATE_MESSAGES.unit });
-  if (prices.date === "") errors.push({ field: "price-date", message: RATE_MESSAGES.date });
+  if (prices.date === "") errors.push({ field: "price-date", message: DRAFT_MESSAGES.priceDate });
 
   // Only the karats held are used. A price is never worked out from another.
   const goldPaisas: Partial<Record<Karat, number>> = {};

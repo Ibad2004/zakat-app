@@ -123,9 +123,9 @@ describe("checking the setup screen in Gregorian", () => {
     expect(validateSetup(last)).toEqual([]);
   });
 
-  it("still asks the other question the same way", () => {
+  it("does not require an answer about wealth falling to zero: no answer means it did not", () => {
     const draft = inGregorian({ wealthFellToZero: null });
-    expect(validateSetup(draft).map((error) => error.field)).toEqual(["fell"]);
+    expect(validateSetup(draft)).toEqual([]);
   });
 });
 

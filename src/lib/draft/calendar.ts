@@ -8,8 +8,10 @@ import {
   calendarSupported,
   gregorianToHijri,
   hijriToGregorian,
+  type HijriDay,
 } from "./hijri";
 import { toLatinDigits } from "./parse";
+import { hijriOn, yearFromFirstOwned } from "./zakatYear";
 
 export const GREGORIAN_YEARS = { min: 1980, max: 2076 } as const;
 
@@ -26,8 +28,8 @@ export type GregorianResult =
 
 const two = (value: number) => String(value).padStart(2, "0");
 
-/** Reads typed Gregorian fields, as a YYYY-MM-DD date. The field ids start with "g-". */
-export function parseGregorianDate(fields: HijriFields): GregorianResult {
+/** Reads typed Gregorian fields, as a YYYY-MM-DD date. The field ids start with the prefix, "g-" by default. */
+export function parseGregorianDate(fields: HijriFields, prefix = "g-"): GregorianResult {
   const whole = (text: string, min: number, max: number) => {
     const clean = toLatinDigits(text).trim();
     const value = /^\d+$/.test(clean) ? Number(clean) : NaN;
@@ -38,16 +40,16 @@ export function parseGregorianDate(fields: HijriFields): GregorianResult {
   const year = whole(fields.year, GREGORIAN_YEARS.min, GREGORIAN_YEARS.max);
 
   const errors = [];
-  if (day === null) errors.push({ field: "g-day", message: GREGORIAN_MESSAGES.dayRange });
-  if (month === null) errors.push({ field: "g-month", message: GREGORIAN_MESSAGES.month });
-  if (year === null) errors.push({ field: "g-year", message: GREGORIAN_MESSAGES.yearRange });
+  if (day === null) errors.push({ field: `${prefix}day`, message: GREGORIAN_MESSAGES.dayRange });
+  if (month === null) errors.push({ field: `${prefix}month`, message: GREGORIAN_MESSAGES.month });
+  if (year === null) errors.push({ field: `${prefix}year`, message: GREGORIAN_MESSAGES.yearRange });
   if (day === null || month === null || year === null) return { ok: false, errors };
 
   const time = Date.UTC(year, month - 1, day);
   const real = new Date(time);
   // A day that does not exist, such as 31 June, rolls over into the next month.
   if (real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day) {
-    return { ok: false, errors: [{ field: "g-day", message: GREGORIAN_MESSAGES.noSuchDay }] };
+    return { ok: false, errors: [{ field: `${prefix}day`, message: GREGORIAN_MESSAGES.noSuchDay }] };
   }
   return { ok: true, date: `${year}-${two(month)}-${two(day)}` };
 }
@@ -58,47 +60,110 @@ export function gregorianFields(date: string): HijriFields {
   return { day: String(day), month: String(month), year: String(year) };
 }
 
+/** The dates of the setup screen that can be typed in either calendar: the Hijri fields and the Gregorian ones. */
+const DATE_PAIRS = [
+  { hijri: "zakatDate", gregorian: "gregorianDate" },
+  { hijri: "firstOwnedDate", gregorian: "firstOwnedGregorian" },
+  { hijri: "newStartDate", gregorian: "newStartGregorian" },
+] as const;
+
+const blank = (): HijriFields => ({ day: "", month: "", year: "" });
+
+const asFields = ({ day, month, year }: HijriDay): HijriFields => ({
+  day: String(day),
+  month: String(month),
+  year: String(year),
+});
+
+/** The Hijri day of a typed Gregorian date. The typed date is local, so the adjustment is taken off. */
+function hijriOfTyped(typed: HijriFields, adjustment: number): HijriFields {
+  const parsed = parseGregorianDate(typed);
+  if (!parsed.ok || !calendarSupported()) return blank();
+  const calendarDate = addDays(parsed.date, -adjustment);
+  return asFields(gregorianToHijri(Date.parse(`${calendarDate}T00:00:00Z`)));
+}
+
 /**
- * Keeps the Hijri fields in step with the typed Gregorian date. The typed date is
- * the person's own (local) date, so it is moved back by the adjustment first: the
- * calendar's date plus the adjustment is what the person sees.
+ * Keeps the Hijri fields in step with the typed Gregorian dates. A typed date is
+ * the person's own (local) date, so it is moved back by the adjustment first:
+ * the calendar's date plus the adjustment is what the person sees. The zakat
+ * date is typed only when the person gave it directly.
  */
 export function syncHijri(draft: Draft): Draft {
   if (draft.dateCalendar !== "gregorian") return draft;
-  const typed = parseGregorianDate(draft.gregorianDate);
-  const blank = { day: "", month: "", year: "" };
-  if (!typed.ok || !calendarSupported()) {
-    return { ...draft, zakatDate: { ...draft.zakatDate, ...blank } };
+  const { adjustment } = draft.zakatDate;
+  const next = { ...draft };
+  for (const pair of DATE_PAIRS) {
+    if (pair.hijri === "zakatDate" && draft.dateChoice !== "know") continue;
+    const hijri = hijriOfTyped(draft[pair.gregorian], adjustment);
+    if (pair.hijri === "zakatDate") next.zakatDate = { ...draft.zakatDate, ...hijri };
+    else next[pair.hijri] = hijri;
   }
-  const calendarDate = addDays(typed.date, -draft.zakatDate.adjustment);
-  const { day, month, year } = gregorianToHijri(Date.parse(`${calendarDate}T00:00:00Z`));
-  return {
-    ...draft,
-    zakatDate: { ...draft.zakatDate, day: String(day), month: String(month), year: String(year) },
-  };
+  return next;
+}
+
+/** Reads Hijri fields that the screens have filled in, without messages. */
+export function readHijriFields(fields: HijriFields): HijriDay | null {
+  const read = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : NaN);
+  const date = { day: read(fields.day), month: read(fields.month), year: read(fields.year) };
+  if (Object.values(date).some(Number.isNaN)) return null;
+  if (date.day < 1 || date.day > 30 || date.month < 1 || date.month > 12) return null;
+  return calendarSupported() && hijriToGregorian(date) === null ? null : date;
+}
+
+/**
+ * When the person gave the day they first owned the nisab, the zakat date is
+ * worked out from it and today (see zakatYear.ts). Otherwise nothing changes.
+ */
+export function deriveZakatDate(draft: Draft, today: string): Draft {
+  if (draft.dateChoice !== "first-owned") return draft;
+  const first = readHijriFields(draft.firstOwnedDate);
+  // Until a first-owned day can be read, the zakat date stays as it was, so a
+  // date typed under the other choice is not lost. The step cannot be left,
+  // and no summary is shown, until the first-owned day is complete.
+  if (first === null || !calendarSupported()) return draft;
+  const fields = asFields(yearFromFirstOwned(first, hijriOn(today, draft.zakatDate.adjustment)).zakatDate);
+  return { ...draft, zakatDate: { ...draft.zakatDate, ...fields } };
+}
+
+/** Everything the setup screen keeps in step, after any change. */
+export const syncDates = (draft: Draft, today: string): Draft =>
+  deriveZakatDate(syncHijri(draft), today);
+
+/** The local Gregorian date for some Hijri fields, with the adjustment. Null when they are not a date. */
+function gregorianOfFields(fields: HijriFields, adjustment: number): string | null {
+  const date = readHijriFields(fields);
+  if (date === null) return null;
+  const found = hijriToGregorian(date);
+  return found === null ? null : addDays(found, adjustment);
 }
 
 /** The Gregorian date for the Hijri fields, with the adjustment. Null when they are not a date. */
-export function gregorianFromHijriFields(draft: Draft): string | null {
-  const read = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : NaN);
-  const day = read(draft.zakatDate.day);
-  const month = read(draft.zakatDate.month);
-  const year = read(draft.zakatDate.year);
-  if ([day, month, year].some(Number.isNaN)) return null;
-  const date = hijriToGregorian({ year, month, day });
-  return date === null ? null : addDays(date, draft.zakatDate.adjustment);
-}
+export const gregorianFromHijriFields = (draft: Draft): string | null =>
+  gregorianOfFields(draft.zakatDate, draft.zakatDate.adjustment);
 
-/** Changes the calendar the date is typed in. What is known carries over. */
+/** Changes the calendar the dates are typed in. What is known carries over. */
 export function switchCalendar(draft: Draft, to: Draft["dateCalendar"]): Draft {
   if (draft.dateCalendar === to) return draft;
   if (to === "hijri") return { ...draft, dateCalendar: to };
+  const next = { ...draft, dateCalendar: to };
+  for (const pair of DATE_PAIRS) {
+    const known = gregorianOfFields(draft[pair.hijri], draft.zakatDate.adjustment);
+    if (known) next[pair.gregorian] = gregorianFields(known);
+  }
+  return next;
+}
+
+/**
+ * Changes how the zakat date is given. Going back to giving it directly keeps
+ * the zakat date worked out so far, also in the Gregorian fields.
+ */
+export function switchDateChoice(draft: Draft, to: Draft["dateChoice"]): Draft {
+  if (draft.dateChoice === to) return draft;
+  const next = { ...draft, dateChoice: to };
   const known = gregorianFromHijriFields(draft);
-  return {
-    ...draft,
-    dateCalendar: to,
-    gregorianDate: known ? gregorianFields(known) : draft.gregorianDate,
-  };
+  if (to === "know" && known) next.gregorianDate = gregorianFields(known);
+  return next;
 }
 
 /** The twelve Gregorian month names, for the month list. */
