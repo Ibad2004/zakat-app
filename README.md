@@ -66,7 +66,9 @@ The sitemap and robots file use `SITE_URL` if it is set, and otherwise Vercel's 
 `GET /api/prices` tries three sources in order and returns, for 24K, 22K, 21K, 18K and silver, the price per tola in paisas (as strings), the source name, its kind (`pakistan-market` or `international-estimate`) and the time it was fetched.
 
 1. **Pakistani market rate.** Read on the server from hamariweb.com, which publishes the Sarafa Association daily rate. The reader fetches `robots.txt` first and does not read a page it disallows. It identifies itself as `zakat-app`, caches for 15 minutes, and if the site refuses a request (403 or 429) it leaves the site alone for six hours and does not try to get around the refusal. Switch it off with `PK_RATE_SOURCES=none`.
-2. **International estimate.** goldpricez.com, used only when `GOLD_API_PROVIDER=goldpricez` and `GOLD_API_KEY` are set. Dollars per ounce × dollar-to-rupee rate ÷ 31.1035 × 11.664 × purity. It is always labelled an international estimate. The provider allows an answer to be reused for 60 seconds at most, so nothing from it is kept longer, and its name is shown wherever its prices appear.
+2. **International estimate.** One provider, chosen with `GOLD_API_PROVIDER`. Without a choice, MetalCharts is used if `METALCHARTS_API_KEY` is set, otherwise goldpricez if `GOLD_API_KEY` is set, otherwise none. It is always labelled "International estimate from <provider>, <time>. Usually lower than the local rate. Confirm with your jeweller."
+   - **MetalCharts** (metalcharts.org). The key is sent as `Authorization: Bearer` from the server only. MetalCharts does not give prices in Pakistani rupees: PKR is not among the 32 currencies its documents list (checked 5 Dec 2026). The app does not guess or hard-code an exchange rate, so this provider answers "not available" without calling the service, and the person types the prices. If MetalCharts adds PKR, add it to `METALCHARTS_CURRENCIES` in `src/lib/rates/auto/metalcharts.ts`. The app then asks for rupees per gram and works out the tola as rupees per gram × 11.664 × purity. A good answer is reused for 4 hours, the service is never called twice within a minute, and after a 429 the app waits as long as `Retry-After` (or `retryAt`) says, never retrying in a loop. Its free plan needs a visible "Metal prices by MetalCharts" link to metalcharts.org wherever its prices appear. The app shows it under the prices on the Prices step, the Review screen and the result.
+   - **goldpricez** (goldpricez.com). Dollars per ounce × dollar-to-rupee rate ÷ 31.1035 × 11.664 × purity. The provider allows an answer to be reused for 60 seconds at most, so nothing from it is kept longer, and its name is shown wherever its prices appear.
 3. **Typed by you.**
 
 Checks before a price is shown: a sane range (one named constant in `src/lib/rates/auto/validate.ts`), two Pakistani sources must agree within 2 percent, and the tola to 10 gram ratio must be 1.1664 where both are published. If every source fails, the app says the prices are unavailable and asks you to type them. The last good Pakistani reading is kept on the server and on the device with its date, and is offered only as an earlier price, never as today's.
@@ -75,12 +77,13 @@ Automatic prices count only when the zakat date is today. Every filled price can
 
 Environment variables (names only, set them in `.env.local` or in the host's settings; never commit values):
 
-- `GOLD_API_KEY`: key for the international price service. Optional; used only together with `GOLD_API_PROVIDER`.
-- `GOLD_API_PROVIDER`: which provider to use. Optional; `goldpricez` is the only one built.
+- `METALCHARTS_API_KEY`: key for MetalCharts. Optional.
+- `GOLD_API_KEY`: key for goldpricez. Optional.
+- `GOLD_API_PROVIDER`: `metalcharts` or `goldpricez`. Optional; see above for the default.
 - `PK_RATE_SOURCES`: set to `none` to turn off the Pakistani reader. Optional.
 - `SITE_URL`: used by the sitemap and robots file. Optional.
 
-The key is read in one file on the server (`src/lib/rates/auto/env.ts`) and is never sent to the browser or written to a log. Without any variable the app still runs: it uses the Pakistani reader, and then typed prices.
+The keys are read in one file on the server (`src/lib/rates/auto/env.ts`) and are never sent to the browser or written to a log. Without any variable the app still runs: it uses the Pakistani reader, and then typed prices.
 
 The open points about these prices (m, n, o) are in [docs/issue-18-open-points.md](docs/issue-18-open-points.md).
 
