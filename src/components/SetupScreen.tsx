@@ -152,7 +152,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
           id="first-owned"
           prefix={prefix("first-")}
           legend={`The day you first owned the nisab (${inCalendar})`}
-          hint={`The day your wealth first reached the nisab. A rough date is enough. ${yearHint}`}
+          hint={`The day your wealth first reached the nisab. ${yearHint}`}
           {...typed("firstOwnedDate")}
         />
       )}
@@ -221,7 +221,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
             id="new-start"
             prefix={prefix("new-")}
             legend={`New start date (${inCalendar})`}
-            hint="The day your wealth again reached the nisab. A rough date is enough."
+            hint="The day your wealth again reached the nisab."
             {...typed("newStartDate")}
           />
         </div>

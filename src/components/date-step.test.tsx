@@ -187,6 +187,17 @@ describe("the two choices on the date step", () => {
   });
 });
 
+describe("the date hints", () => {
+  it("no longer say that a rough date is enough, on the first-owned day or the new start", () => {
+    open("/setup");
+    click(DATE_CHOICES["first-owned"]);
+    click("My wealth fell to zero this year");
+    expect(page()).toContain("The day your wealth first reached the nisab.");
+    expect(page()).toContain("The day your wealth again reached the nisab.");
+    expect(page()).not.toMatch(/rough date/i);
+  });
+});
+
 describe("when a full Hijri year has not passed", () => {
   it("says zakat is not due yet, gives the first due date, and never says no zakat is due", () => {
     open("/setup");
