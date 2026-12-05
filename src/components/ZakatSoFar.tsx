@@ -2,22 +2,45 @@
 
 // The "Zakat so far" bar at the bottom of the forms and the prices step. It uses
 // the real engine on what has been entered. Information only: the answer is on
-// the result screen.
+// the result screen. Before a full Hijri year has passed (section 1, Rule 2.1)
+// it says zakat is not due yet, and the amount is only what it would be today.
+import { dateSummary } from "@/lib/draft/dateSummary";
 import { formatRupees } from "@/lib/draft/format";
 import { liveEstimate } from "@/lib/draft/live";
 import { useDraft } from "@/lib/draft/useDraft";
+import { todayLocal } from "@/lib/draft/zakatYear";
+import { NOT_YET_DUE, withoutNoZakatDue } from "./DateSummaryView";
 import { ErrorBox } from "./ErrorBox";
 import tiles from "./tiles.module.css";
 
 export function ZakatSoFar() {
   const [draft] = useDraft();
   const estimate = liveEstimate(draft);
+  // Worked out from the dates as the date step does: the engine has no "not yet due".
+  const notYetDue = dateSummary(draft, todayLocal())?.notYetDue === true;
 
   return (
     <section className={tiles.bar} aria-label="Zakat so far">
       <div aria-live="polite" aria-atomic="true">
         <p className={tiles.barLabel}>Zakat so far</p>
-        {estimate.kind === "due" && (
+        {notYetDue && (estimate.kind === "due" || estimate.kind === "below-nisab") && (
+          <>
+            <p className={tiles.barFigure}>{NOT_YET_DUE.barTitle}</p>
+            <p className="tabular-nums">
+              {NOT_YET_DUE.barIfToday}:{" "}
+              {formatRupees(estimate.kind === "due" ? estimate.paisas : 0)}
+            </p>
+            {estimate.kind === "due" ? (
+              <small className="tabular-nums">
+                Rounded up to the next whole rupee. Exact amount:{" "}
+                {formatRupees(estimate.exactPaisas)}
+              </small>
+            ) : (
+              <small>{withoutNoZakatDue(estimate.message)}</small>
+            )}
+          </>
+        )}
+        {!notYetDue && estimate.kind === "due" && (
           <>
             <p className={`${tiles.barFigure} tabular-nums`}>{formatRupees(estimate.paisas)}</p>
             <small className="tabular-nums">
@@ -25,7 +48,7 @@ export function ZakatSoFar() {
             </small>
           </>
         )}
-        {estimate.kind === "below-nisab" && (
+        {!notYetDue && estimate.kind === "below-nisab" && (
           <>
             <p className={`${tiles.barFigure} tabular-nums`}>{formatRupees(0)}</p>
             <small>{estimate.message}</small>

@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { syncDates } from "@/lib/draft/calendar";
 import type { Draft } from "@/lib/draft/draft";
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
+import { liveEstimate } from "@/lib/draft/live";
+import { draftStore } from "@/lib/draft/store";
 import { confirmPrices, exampleDraft } from "@/lib/draft/test-helpers";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { appStorage } from "@/lib/storage/appStorage";
@@ -18,6 +20,7 @@ import { mockSystemTheme } from "@/lib/theme/test-helpers";
 import { RULE_QUOTES } from "./flow-copy";
 import { PrintLinksProvider } from "./PrintLinks";
 import { ResultReport } from "./ResultReport";
+import { ZakatSoFar } from "./ZakatSoFar";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -30,6 +33,7 @@ beforeEach(() => {
   mockSystemTheme(false);
   window.localStorage.clear();
   appStorage.reload();
+  draftStore.reset();
 });
 afterEach(() => {
   cleanup();
@@ -217,5 +221,58 @@ describe("undecided results before a full year has passed", () => {
     expect(panelHeading()).toBe("Your zakat year restarts");
     expect(panel().textContent).not.toContain("Rs ");
     expect(page()).not.toMatch(NO_ZAKAT_DUE);
+  });
+});
+
+describe("the Zakat so far bar", () => {
+  const bar = () => screen.getByRole("region", { name: "Zakat so far" }).textContent!;
+  const showBar = (draft: Draft) => {
+    draftStore.update(() => draft);
+    return render(<ZakatSoFar />);
+  };
+  const dueEstimate = (draft: Draft) => {
+    const estimate = liveEstimate(draft);
+    if (estimate.kind !== "due") throw new Error(`Expected due, got ${estimate.kind}`);
+    return estimate;
+  };
+
+  it("says not due yet, and gives the amount only as the amount if calculated today", () => {
+    const estimate = dueEstimate(notYet());
+    showBar(notYet());
+    expect(bar()).toContain("Not due yet");
+    expect(bar()).toContain(`Amount if calculated today: ${formatRupees(estimate.paisas)}`);
+    expect(bar()).toContain(`Exact amount: ${formatRupees(estimate.exactPaisas)}`);
+    const figure = screen.getByText("Not due yet");
+    expect(figure.className).toMatch(/barFigure/);
+    expect(screen.queryByText(formatRupees(estimate.paisas))).toBeNull();
+  });
+
+  it("never says no zakat is due below the nisab before the year completes", () => {
+    const draft = notYet({ cash: "100", bankAccounts: [], goldItems: [] });
+    expect(liveEstimate(draft).kind).toBe("below-nisab");
+    showBar(draft);
+    expect(bar()).toContain("Not due yet");
+    expect(bar()).toContain("Amount if calculated today: Rs 0");
+    expect(bar()).not.toMatch(NO_ZAKAT_DUE);
+  });
+
+  it("counts the first anniversary as due and the day before as not due yet", () => {
+    const estimate = dueEstimate(completesToday());
+    showBar(completesToday());
+    expect(bar()).not.toContain("Not due yet");
+    expect(screen.getByText(formatRupees(estimate.paisas)).className).toMatch(/barFigure/);
+    cleanup();
+
+    showBar(completesTomorrow());
+    expect(bar()).toContain("Not due yet");
+    expect(bar()).toContain("Amount if calculated today:");
+  });
+
+  it("is unchanged when zakat is due", () => {
+    const estimate = dueEstimate(knownDate());
+    showBar(knownDate());
+    expect(screen.getByText(formatRupees(estimate.paisas)).className).toMatch(/barFigure/);
+    expect(bar()).not.toContain("Not due yet");
+    expect(bar()).not.toContain("Amount if");
   });
 });
