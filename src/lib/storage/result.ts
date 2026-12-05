@@ -18,7 +18,18 @@ export function inputFingerprint(input: ZakatInput): string {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
-export function summarise(input: ZakatInput, report: ZakatReport, today: string): ResultSummary {
+/**
+ * `notYetDue` is given when a full Hijri year has not passed since the nisab
+ * was first owned, with the first zakat date. It is kept only for a result with
+ * an amount (due or below the nisab), as the others never give one.
+ */
+export function summarise(
+  input: ZakatInput,
+  report: ZakatReport,
+  today: string,
+  notYetDue?: { firstDue: string | null },
+): ResultSummary {
+  const withAmount = report.status === "due" || report.status === "not-due";
   return {
     calculatedOn: today,
     status: report.status,
@@ -26,6 +37,7 @@ export function summarise(input: ZakatInput, report: ZakatReport, today: string)
     priceDate: report.ratesUsed.date,
     zakatDate: report.zakatDate,
     inputFingerprint: inputFingerprint(input),
+    ...(notYetDue && withAmount ? { notYetDue } : {}),
   };
 }
 
@@ -35,7 +47,9 @@ export function rememberResult(summary: ResultSummary): void {
   if (
     previous?.inputFingerprint === summary.inputFingerprint &&
     previous.status === summary.status &&
-    previous.zakatPaisas === summary.zakatPaisas
+    previous.zakatPaisas === summary.zakatPaisas &&
+    previous.notYetDue?.firstDue === summary.notYetDue?.firstDue &&
+    Boolean(previous.notYetDue) === Boolean(summary.notYetDue)
   ) {
     return;
   }

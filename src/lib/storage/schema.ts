@@ -234,6 +234,13 @@ export interface ResultSummary {
   zakatDate: { year: number; month: number; day: number };
   /** Tells whether the entries are still the ones that were calculated. */
   inputFingerprint: string;
+  /**
+   * Given only when it was calculated before a full Hijri year had passed since
+   * the nisab was first owned (section 1, Rule 2.1), with the first zakat date
+   * as YYYY-MM-DD (null without the calendar). The zakat date is then that date
+   * in Hijri. Older saved results do not have it.
+   */
+  notYetDue?: { firstDue: string | null };
 }
 
 export const resultSchema: z.ZodType<ResultSummary> = z
@@ -248,6 +255,7 @@ export const resultSchema: z.ZodType<ResultSummary> = z
       day: z.number().int().min(1).max(30),
     }),
     inputFingerprint: z.string().max(100),
+    notYetDue: z.strictObject({ firstDue: z.iso.date().nullable() }).optional(),
   })
   // An amount that does not fit the status is not believed.
   .refine((result) => {

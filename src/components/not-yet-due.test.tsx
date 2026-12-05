@@ -5,6 +5,7 @@
 // the Umm al-Qura calendar.
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import Home from "@/app/page";
 import { syncDates } from "@/lib/draft/calendar";
 import type { Draft } from "@/lib/draft/draft";
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
@@ -20,6 +21,7 @@ import { mockSystemTheme } from "@/lib/theme/test-helpers";
 import { RULE_QUOTES } from "./flow-copy";
 import { PrintLinksProvider } from "./PrintLinks";
 import { ResultReport } from "./ResultReport";
+import { ResultScreen } from "./ResultScreen";
 import { ZakatSoFar } from "./ZakatSoFar";
 
 vi.mock("next/navigation", () => ({
@@ -274,5 +276,95 @@ describe("the Zakat so far bar", () => {
     expect(screen.getByText(formatRupees(estimate.paisas)).className).toMatch(/barFigure/);
     expect(bar()).not.toContain("Not due yet");
     expect(bar()).not.toContain("Amount if");
+  });
+});
+
+describe("Home's last result", () => {
+  const lastResultCard = () =>
+    screen.getByRole("heading", { name: "Last result" }).parentElement!.textContent!;
+  /** Opens the result for this draft, which saves it, then Home. */
+  const calculateThenHome = (draft: Draft) => {
+    draftStore.update(() => draft);
+    render(<ResultScreen />);
+    cleanup();
+    render(<Home />);
+    return lastResultCard();
+  };
+
+  it("says not due yet with the first zakat date, never the amount alone", () => {
+    const report = reportFor(notYet());
+    const card = calculateThenHome(notYet());
+    expect(appStorage.get().lastResult?.notYetDue).toEqual({ firstDue: "2027-05-07" });
+    expect(card).toContain("Zakat is not due yet.");
+    expect(card).toMatch(FIRST_DUE);
+    expect(card).toContain(
+      `Amount if your zakat date had been 4 December 2026: ${formatRupees(roundUpToRupee(report.zakatPaisas!))}`,
+    );
+    expect(card).not.toContain("Zakat due:");
+    expect(card).not.toMatch(NO_ZAKAT_DUE);
+  });
+
+  it("never says no zakat is due for a result below the nisab before the year completes", () => {
+    appStorage.update({
+      draft: null,
+      lastResult: {
+        calculatedOn: "2026-12-04",
+        status: "not-due",
+        zakatPaisas: 0,
+        priceDate: "2026-12-04",
+        zakatDate: { year: 1448, month: 12, day: 1 },
+        inputFingerprint: "00000000",
+        notYetDue: { firstDue: "2027-05-07" },
+      },
+    });
+    render(<Home />);
+    // Home's general explanation of the rules is not about this result.
+    const card = lastResultCard();
+    expect(card).toContain("Zakat is not due yet.");
+    expect(card).toContain("Amount if your zakat date had been 4 December 2026: Rs 0");
+    expect(card).not.toMatch(NO_ZAKAT_DUE);
+  });
+
+  it("no longer says not due yet once the first zakat date has come, and asks to calculate again", () => {
+    appStorage.update({
+      draft: null,
+      lastResult: {
+        calculatedOn: "2026-11-01",
+        status: "due",
+        zakatPaisas: 10_000,
+        priceDate: "2026-11-01",
+        zakatDate: { year: 1448, month: 6, day: 24 },
+        inputFingerprint: "00000000",
+        notYetDue: { firstDue: "2026-12-04" },
+      },
+    });
+    render(<Home />);
+    const card = lastResultCard();
+    expect(card).not.toContain("not due yet");
+    expect(card).toContain("This result was calculated before your first zakat date.");
+    expect(card).toContain("Calculate on your zakat date and pay soon after.");
+    expect(card).toContain("Amount if your zakat date had been 1 November 2026: Rs 100");
+    expect(card).not.toContain("Zakat due:");
+  });
+
+  it("counts the first anniversary as due and the day before as not due yet", () => {
+    expect(calculateThenHome(completesToday())).toContain("Zakat due: Rs");
+    expect(appStorage.get().lastResult?.notYetDue).toBeUndefined();
+    cleanup();
+    expect(calculateThenHome(completesTomorrow())).toContain("Zakat is not due yet.");
+  });
+
+  it("is unchanged when zakat is due", () => {
+    const report = reportFor(knownDate());
+    const card = calculateThenHome(knownDate());
+    expect(card).toContain(`Zakat due: ${formatRupees(roundUpToRupee(report.zakatPaisas!))}`);
+    expect(card).not.toContain("Amount if");
+    expect(card).not.toContain("not due yet");
+  });
+
+  it("keeps the saved not-yet-due result after the app is opened again", () => {
+    calculateThenHome(notYet());
+    appStorage.reload();
+    expect(appStorage.get().lastResult?.notYetDue).toEqual({ firstDue: "2027-05-07" });
   });
 });

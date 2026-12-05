@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { calculateZakat } from "@/lib/zakat/calculate";
+import { dateSummary } from "@/lib/draft/dateSummary";
+import { todayLocal } from "@/lib/draft/zakatYear";
 import { stepForPath, toEngineInput, type Problem } from "@/lib/draft/toEngineInput";
 import { useDraft } from "@/lib/draft/useDraft";
 import { localDate, rememberResult, summarise } from "@/lib/storage/result";
@@ -40,11 +42,18 @@ export function ResultScreen({
   const outcome = hydrated ? calculate(toEngineInput(draft)) : null;
   const input = outcome?.ok ? outcome.input : null;
   const report = outcome?.ok ? outcome.report : null;
+  // Worked out from the dates as the date step does: the engine has no "not yet due".
+  const summary = hydrated ? dateSummary(draft, todayLocal()) : null;
+  const notYetDue = summary?.notYetDue === true;
+  const firstDue = summary?.notYetDue ? summary.zakatDate.gregorian : null;
 
   // Kept for the Home screen. Saving the same result again changes nothing.
   useEffect(() => {
-    if (input && report) rememberResult(summarise(input, report, localDate(new Date())));
-  }, [input, report]);
+    if (input && report) {
+      const today = localDate(new Date());
+      rememberResult(summarise(input, report, today, notYetDue ? { firstDue } : undefined));
+    }
+  }, [input, report, notYetDue, firstDue]);
 
   // Nothing is said about the entries before they have been read.
   if (outcome === null) return <h1 className={form.title}>Zakat result</h1>;

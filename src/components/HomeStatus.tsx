@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
+import { todayLocal } from "@/lib/draft/zakatYear";
 import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
 import {
   continueHref,
@@ -24,8 +25,50 @@ import { useAppData, useHydrated } from "@/lib/storage/useStorage";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { ConfirmPanel } from "./ConfirmPanel";
+import { bothCalendars, NOT_YET_DUE, notYetDueReason } from "./DateSummaryView";
 import { SPEC_COPY } from "./flow-copy";
 import styles from "./form.module.css";
+
+/**
+ * A result calculated before a full Hijri year had passed (section 1, Rule
+ * 2.1). Its amount is only what zakat would have been on the day it was
+ * calculated, so it is never shown alone as if it were due.
+ */
+function NotYetDueResult({ result }: { result: ResultSummary }) {
+  const firstDue = { hijri: result.zakatDate, gregorian: result.notYetDue!.firstDue };
+  // On the first zakat date itself zakat is due, so the result is then out of date.
+  const stillNotDue = firstDue.gregorian === null || todayLocal() < firstDue.gregorian;
+  const exact = result.zakatPaisas ?? 0;
+  return (
+    <>
+      {stillNotDue ? (
+        <>
+          <p>
+            <strong>{NOT_YET_DUE.headline}.</strong>
+          </p>
+          <p>{notYetDueReason(firstDue)}</p>
+        </>
+      ) : (
+        <>
+          <p>
+            <strong>This result was calculated before your first zakat date.</strong>
+          </p>
+          <p>
+            Your first zakat date: {bothCalendars(firstDue)}. Calculate on your zakat date and pay
+            soon after.
+          </p>
+        </>
+      )}
+      <p className="tabular-nums">
+        Amount if your zakat date had been {formatGregorian(result.calculatedOn)}:{" "}
+        {formatRupees(roundUpToRupee(exact))}
+      </p>
+      {exact > 0 && (
+        <p className={`${styles.muted} tabular-nums`}>Exact amount: {formatRupees(exact)}</p>
+      )}
+    </>
+  );
+}
 
 export function resultLine(result: ResultSummary): string {
   switch (result.status) {
@@ -101,13 +144,19 @@ export function HomeStatus() {
           <section className={styles.stack}>
             <h2>Last result</h2>
             <p>Calculated on {formatGregorian(lastResult.calculatedOn)}</p>
-            <p className="tabular-nums">
-              <strong>{resultLine(lastResult)}</strong>
-            </p>
-            {lastResult.status === "due" && (
-              <p className={`${styles.muted} tabular-nums`}>
-                Exact amount: {formatRupees(lastResult.zakatPaisas!)}
-              </p>
+            {lastResult.notYetDue ? (
+              <NotYetDueResult result={lastResult} />
+            ) : (
+              <>
+                <p className="tabular-nums">
+                  <strong>{resultLine(lastResult)}</strong>
+                </p>
+                {lastResult.status === "due" && (
+                  <p className={`${styles.muted} tabular-nums`}>
+                    Exact amount: {formatRupees(lastResult.zakatPaisas!)}
+                  </p>
+                )}
+              </>
             )}
             {unchanged ? (
               <Link href="/result" className={styles.editLink}>
