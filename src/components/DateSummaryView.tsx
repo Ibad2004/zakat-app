@@ -14,19 +14,48 @@ export const bothCalendars = ({ hijri, gregorian }: DatedDay) =>
 const away = (days: number | null) =>
   days === null ? "" : days === 0 ? ", today" : days === 1 ? ", in 1 day" : `, in ${days} days`;
 
+/**
+ * Words for a year that has not completed (section 1 and Rule 2.1). The amount
+ * is then only what zakat would be if the zakat date were today, never an
+ * amount due, and never "no zakat due".
+ */
+export const NOT_YET_DUE = {
+  headline: "Zakat is not due yet",
+  /** On the result and in its "How it adds up" steps. */
+  ifToday: "Amount if your zakat date were today",
+  /** On the "Zakat so far" bar. */
+  barTitle: "Not due yet",
+  barIfToday: "Amount if calculated today",
+} as const;
+
+/** The date step's explanation, with the first zakat date in both calendars. */
+export const notYetDueReason = (firstDue: DatedDay) =>
+  `A full Hijri year has not passed since you first owned the nisab. Your first zakat falls due on ${bothCalendars(firstDue)}.`;
+
+/**
+ * The engine says "No zakat due." when net wealth is below the nisab. Before a
+ * full Hijri year has passed that would be wrong, so only the reason is kept.
+ */
+export const withoutNoZakatDue = (message: string) => message.replace(/^No zakat due\.\s*/, "");
+
+/** The note that zakat is not due yet, as on the date step. Also on Review and the result. */
+export function NotYetDueNotice({ summary }: { summary: DateSummary }) {
+  if (!summary.notYetDue) return null;
+  return (
+    <div className={styles.note}>
+      <p>
+        <strong>{NOT_YET_DUE.headline}.</strong> {notYetDueReason(summary.zakatDate)}
+      </p>
+      <p>Section 1: &ldquo;{RULE_QUOTES.fullYear}&rdquo;</p>
+    </div>
+  );
+}
+
 /** The lines about a first zakat date still to come, or about past years. Also used on the result. */
 export function DateNotices({ summary }: { summary: DateSummary }) {
   return (
     <>
-      {summary.notYetDue && (
-        <div className={styles.note}>
-          <p>
-            <strong>Zakat is not due yet.</strong> A full Hijri year has not passed since you
-            first owned the nisab. Your first zakat falls due on {bothCalendars(summary.zakatDate)}.
-          </p>
-          <p>Section 1: &ldquo;{RULE_QUOTES.fullYear}&rdquo;</p>
-        </div>
-      )}
+      <NotYetDueNotice summary={summary} />
       {summary.pastYears && (
         <div className={styles.note}>
           <p>

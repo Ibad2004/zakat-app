@@ -81,6 +81,18 @@
   font-size: var(--text-small);
 }
 
+/* Before a full Hijri year has passed: the amount if the zakat date were today,
+   in body size below the explanation, never as the large figure. */
+.ifToday {
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--on-panel-muted);
+}
+
+.ifToday p {
+  margin-block: 0 4px;
+}
+
 .panel a,
 .panel a:hover {
   color: var(--on-panel);

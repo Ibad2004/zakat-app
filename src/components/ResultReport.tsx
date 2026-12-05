@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { KARATS } from "@/lib/rates/schema";
 import type { Draft } from "@/lib/draft/draft";
 import { formatGrams, formatRupees, roundUpToRupee } from "@/lib/draft/format";
-import { dateSummary } from "@/lib/draft/dateSummary";
+import { dateSummary, type DateSummary } from "@/lib/draft/dateSummary";
 import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
 import { todayLocal } from "@/lib/draft/zakatYear";
 import { parseRupees } from "@/lib/draft/parse";
@@ -21,7 +21,7 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
-import { DateNotices } from "./DateSummaryView";
+import { DateNotices, NOT_YET_DUE } from "./DateSummaryView";
 import { ResultPanel } from "./ResultPanel";
 import { REVIEW_NOTE } from "./review-note";
 import { PrintedSources, ReportRuleLink as RuleLink } from "./PrintLinks";
@@ -185,8 +185,12 @@ function goldMilligrams(report: ZakatReport): number {
   );
 }
 
-/** The last part of the calculation, in words, for each status. */
-export function calculationSteps(report: ZakatReport): string[] {
+/**
+ * The last part of the calculation, in words, for each status. Before a full
+ * Hijri year has passed the amount is only what it would be if the zakat date
+ * were today, so it is never called an amount to pay.
+ */
+export function calculationSteps(report: ZakatReport, notYetDue = false): string[] {
   const net = formatRupees(report.netWealthPaisas);
   if (report.status === "undetermined") {
     return ["No amount is calculated, because the rules do not say whether the nisab is reached."];
@@ -215,12 +219,14 @@ export function calculationSteps(report: ZakatReport): string[] {
         ? "It is at or above the nisab at every price of the karats you hold."
         : `It is at or above the nisab of ${formatRupees(report.nisab.valuePaisas)}.`,
     `2.5% is one fortieth: ${net} ÷ 40.`,
-    `Zakat: ${formatRupees(exact)}${report.netWealthPaisas % 40 === 0 ? "" : ", rounded up to the next paisa"}.`,
-    `To pay, rounded up to the next whole rupee: ${formatRupees(roundUpToRupee(exact))}.`,
+    `${notYetDue ? NOT_YET_DUE.ifToday : "Zakat"}: ${formatRupees(exact)}${report.netWealthPaisas % 40 === 0 ? "" : ", rounded up to the next paisa"}.`,
+    notYetDue
+      ? `Rounded up to the next whole rupee: ${formatRupees(roundUpToRupee(exact))}.`
+      : `To pay, rounded up to the next whole rupee: ${formatRupees(roundUpToRupee(exact))}.`,
   ];
 }
 
-function AddsUp({ report }: { report: ZakatReport }) {
+function AddsUp({ report, notYetDue }: { report: ZakatReport; notYetDue: boolean }) {
   const { nisab } = report;
   return (
     <Section title="How it adds up">
@@ -252,7 +258,7 @@ function AddsUp({ report }: { report: ZakatReport }) {
 
       <h3>The 2.5% calculation</h3>
       <ol className="tabular-nums">
-        {calculationSteps(report).map((step) => (
+        {calculationSteps(report, notYetDue).map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
@@ -364,10 +370,17 @@ function Prices({ report, draft }: { report: ZakatReport; draft: Draft }) {
   );
 }
 
-function ZakatDate({ report, draft }: { report: ZakatReport; draft: Draft }) {
+function ZakatDate({
+  report,
+  draft,
+  summary,
+}: {
+  report: ZakatReport;
+  draft: Draft;
+  summary: DateSummary | null;
+}) {
   const gregorian = zakatGregorianDate(draft);
   const { adjustment } = draft.zakatDate;
-  const summary = dateSummary(draft, todayLocal());
   return (
     <Section title="Zakat date">
       {summary && <DateNotices summary={summary} />}
@@ -385,12 +398,17 @@ function ZakatDate({ report, draft }: { report: ZakatReport; draft: Draft }) {
 
 export function ResultReport({ report, draft }: { report: ZakatReport; draft: Draft }) {
   const name = draft.person.name.trim();
+  // Worked out from the dates as the date step does: the engine has no "not yet due".
+  const summary = dateSummary(draft, todayLocal());
+  const firstDue = summary?.notYetDue ? summary.zakatDate : null;
+  // A restarted year never gives an amount, and keeps its own wording.
+  const notYetDue = firstDue !== null && report.status !== "year-restarted";
   return (
     // Lets the page frame widen for two columns on large screens.
     <div className={styles.report} data-wide>
       <div className={styles.summary}>
         <h1 className={form.title}>{name ? `Zakat result for ${name}` : "Zakat result"}</h1>
-        <ResultPanel report={report} draft={draft} />
+        <ResultPanel report={report} draft={draft} firstDue={firstDue} />
         <p>
           <strong>{SPEC_COPY["result.disclaimer"]}</strong>
         </p>
@@ -410,14 +428,14 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
         <Owned report={report} />
         <NotCountedLines report={report} />
         <DebtLines report={report} />
-        <AddsUp report={report} />
+        <AddsUp report={report} notYetDue={notYetDue} />
         <BankDeductionBlock
           result={report.bankDeduction}
           balancesBefore={draft.balancesBeforeDeduction}
         />
         <Notes report={report} />
         <Prices report={report} draft={draft} />
-        <ZakatDate report={report} draft={draft} />
+        <ZakatDate report={report} draft={draft} summary={summary} />
         <PrintedSources rules={rulesInReport(report)} />
       </div>
     </div>
