@@ -49,6 +49,20 @@ export function parseDecimal(value: unknown): Decimal | null {
 const ten = (power: number) => BigInt(10) ** BigInt(power);
 
 /**
+ * The price of one tola in whole paisas from a price of one gram in rupees, or null
+ * when it is not a positive number. Purity as above, so 22K is 22/24 of the 24K price.
+ * Rounded to the nearest paisa, with half a paisa rounded up.
+ */
+export function perGramToPerTolaPaisas(gramPriceRupees: unknown, key: PriceKey): bigint | null {
+  const gram = parseDecimal(gramPriceRupees);
+  if (gram === null) return null;
+  const [top, bottom] = PURITY[key];
+  const numerator = gram.units * BigInt(100) * TOLA_UNITS * BigInt(top);
+  const denominator = ten(gram.places + TOLA_PLACES) * BigInt(bottom);
+  return (numerator * BigInt(2) + denominator) / (denominator * BigInt(2));
+}
+
+/**
  * The price of one tola in whole paisas, or null when an input is not a positive
  * number. `ouncePrice` is dollars per troy ounce of the metal, `dollarInRupees`
  * is rupees for one dollar.

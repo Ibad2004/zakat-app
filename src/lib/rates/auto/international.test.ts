@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { internationalPerTolaPaisas, parseDecimal } from "./international";
+import { internationalPerTolaPaisas, parseDecimal, perGramToPerTolaPaisas } from "./international";
 
 // Worked example. Gold is 2,000 dollars an ounce and a dollar is 280 rupees.
 //   2,000 x 280 = Rs 560,000 an ounce
@@ -55,5 +55,27 @@ describe("reading a decimal", () => {
   it("keeps every digit", () => {
     expect(parseDecimal("276.30")).toEqual({ units: BigInt(27630), places: 2 });
     expect(parseDecimal(3664.95)).toEqual({ units: BigInt(366495), places: 2 });
+  });
+});
+
+describe("a price per gram in rupees", () => {
+  it("becomes a price per tola of 11.664 grams, scaled by karat, in whole paisas", () => {
+    // 36,000 a gram x 11.664 = 4,19,904 a tola.
+    expect(perGramToPerTolaPaisas("36000", "24")).toBe(BigInt(41990400));
+    expect(perGramToPerTolaPaisas("36000", "22")).toBe(BigInt(38491200));
+    expect(perGramToPerTolaPaisas("36000", "21")).toBe(BigInt(36741600));
+    expect(perGramToPerTolaPaisas("36000", "18")).toBe(BigInt(31492800));
+    expect(perGramToPerTolaPaisas(450, "silver")).toBe(BigInt(524880));
+  });
+
+  it("rounds half a paisa up", () => {
+    // 0.0125 x 11.664 x 100 = 14.58 paisas, so 15.
+    expect(perGramToPerTolaPaisas("0.0125", "24")).toBe(BigInt(15));
+  });
+
+  it("refuses what is not a positive number", () => {
+    for (const value of ["", "abc", "-1", "0", null, Number.NaN]) {
+      expect(perGramToPerTolaPaisas(value, "24")).toBeNull();
+    }
   });
 });
