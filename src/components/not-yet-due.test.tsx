@@ -22,6 +22,7 @@ import { RULE_QUOTES } from "./flow-copy";
 import { PrintLinksProvider } from "./PrintLinks";
 import { ResultReport } from "./ResultReport";
 import { ResultScreen } from "./ResultScreen";
+import { ReviewScreen } from "./ReviewScreen";
 import { ZakatSoFar } from "./ZakatSoFar";
 
 vi.mock("next/navigation", () => ({
@@ -366,5 +367,32 @@ describe("Home's last result", () => {
     calculateThenHome(notYet());
     appStorage.reload();
     expect(appStorage.get().lastResult?.notYetDue).toEqual({ firstDue: "2027-05-07" });
+  });
+});
+
+describe("the Review screen", () => {
+  const showReview = (draft: Draft) => {
+    draftStore.update(() => draft);
+    render(<ReviewScreen />);
+    return screen.getByRole("heading", { name: "Zakat date" }).closest("section")!.textContent!;
+  };
+
+  it("says zakat is not due yet in the zakat date section, as the date step does", () => {
+    const text = showReview(notYet());
+    expect(text).toContain("Zakat is not due yet.");
+    expect(text).toMatch(FIRST_DUE);
+    expect(text).toContain(`Section 1: “${RULE_QUOTES.fullYear}”`);
+    expect(page()).not.toMatch(NO_ZAKAT_DUE);
+    expect(page()).not.toContain("Zakat due");
+  });
+
+  it("counts the first anniversary as due and the day before as not due yet", () => {
+    expect(showReview(completesToday())).not.toContain("not due yet");
+    cleanup();
+    expect(showReview(completesTomorrow())).toContain("Zakat is not due yet.");
+  });
+
+  it("is unchanged when the zakat date is given", () => {
+    expect(showReview(knownDate())).not.toContain("not due yet");
   });
 });

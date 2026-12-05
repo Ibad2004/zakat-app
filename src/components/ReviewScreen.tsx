@@ -13,6 +13,7 @@ import {
 } from "@/lib/draft/draft";
 import { formatGrams, formatRupees } from "@/lib/draft/format";
 import { formatGregorian, hijriMonthNames } from "@/lib/draft/hijri";
+import { dateSummary } from "@/lib/draft/dateSummary";
 import { parseRupees } from "@/lib/draft/parse";
 import { isOwned, TILES } from "@/lib/draft/flow";
 import { inSentence, stepHref, STEPS } from "@/lib/draft/steps";
@@ -27,8 +28,10 @@ import {
   zakatGregorianDate,
 } from "@/lib/draft/validate";
 import { parseWeight } from "@/lib/draft/weight";
+import { todayLocal } from "@/lib/draft/zakatYear";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import { NotYetDueNotice } from "./DateSummaryView";
 import { CALENDAR_MISSING, STEP_COPY } from "./flow-copy";
 import { PLOT_INTENTIONS } from "./InvestmentSteps";
 import { loanSubtraction } from "./CommitteeDebtSteps";
@@ -332,6 +335,8 @@ export function ReviewScreen() {
   const warning = priceDateWarning(draft);
   const rows = priceRows(draft);
   const { prices } = draft;
+  // Worked out from the dates as the date step does (section 1, Rule 2.1).
+  const summary = dateSummary(draft, todayLocal());
 
   return (
     <div className={styles.stack}>
@@ -340,6 +345,7 @@ export function ReviewScreen() {
       <Section title="Zakat date" editHref="/setup?from=review">
         <Rows rows={setupRows(draft, zakatGregorianDate(draft))} />
         {!supported && <p className={styles.note}>{CALENDAR_MISSING}</p>}
+        {summary && <NotYetDueNotice summary={summary} />}
       </Section>
 
       {draft.owned !== null && (
