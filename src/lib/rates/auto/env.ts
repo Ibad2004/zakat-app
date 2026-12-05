@@ -1,8 +1,9 @@
 // Builds the price service from the environment. This file is for the server only:
-// it is the one place that reads GOLD_API_KEY. The key is never logged, returned
-// or sent to the browser.
+// it is the one place that reads GOLD_API_KEY and METALCHARTS_API_KEY. The keys are
+// never logged, returned or sent to the browser.
 import { goldpricezAdapter } from "./goldpricez";
 import { hamariwebAdapter } from "./hamariweb";
+import { metalchartsAdapter } from "./metalcharts";
 import { createPriceService, type PriceService } from "./service";
 import type { PriceAdapter } from "./types";
 
@@ -30,10 +31,16 @@ export function adaptersFromEnvironment(env: Environment): {
   const adapters = names.flatMap((name) => (PAKISTANI[name] ? [PAKISTANI[name]()] : []));
 
   const notes: string[] = [];
-  const provider = (env.GOLD_API_PROVIDER ?? "").trim().toLowerCase();
-  const key = (env.GOLD_API_KEY ?? "").trim();
-  if (provider === "goldpricez" && key !== "") {
-    adapters.push(goldpricezAdapter(key));
+  const goldpricezKey = (env.GOLD_API_KEY ?? "").trim();
+  const metalchartsKey = (env.METALCHARTS_API_KEY ?? "").trim();
+  // Without a choice: MetalCharts if its key is set, otherwise goldpricez if its key is set.
+  const chosen = (env.GOLD_API_PROVIDER ?? "").trim().toLowerCase();
+  const provider =
+    chosen !== "" ? chosen : metalchartsKey !== "" ? "metalcharts" : goldpricezKey !== "" ? "goldpricez" : "";
+  if (provider === "metalcharts" && metalchartsKey !== "") {
+    adapters.push(metalchartsAdapter(metalchartsKey));
+  } else if (provider === "goldpricez" && goldpricezKey !== "") {
+    adapters.push(goldpricezAdapter(goldpricezKey));
   } else {
     notes.push(NOT_SET_UP);
   }
