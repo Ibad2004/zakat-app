@@ -10,7 +10,7 @@ import {
   fetchPrices,
   neededKeys,
 } from "./client";
-import { formatDateTime, kindName, sourceLabel } from "./labels";
+import { formatDateTime, kindName, sourceLabel, sourceLines } from "./labels";
 import type { PriceEntry } from "./types";
 
 const TODAY = "2026-11-30";
@@ -239,6 +239,22 @@ describe("the labels", () => {
       "International estimate from GoldPriceZ.com, 30 Nov 2026, 2:05 pm. Usually lower than the local rate. Confirm with your jeweller.",
     );
     expect(sourceLabel(estimate, "Asia/Karachi")).not.toMatch(/^Market rate/);
+  });
+
+  it("write a MetalCharts estimate the same way, with its credit link, once for each source and time", () => {
+    const metalcharts = { ...estimate, source: "MetalCharts" };
+    const lines = sourceLines([metalcharts, metalcharts, market, userOrigin()], "Asia/Karachi");
+    expect(lines).toEqual([
+      {
+        text: "International estimate from MetalCharts, 30 Nov 2026, 2:05 pm. Usually lower than the local rate. Confirm with your jeweller.",
+        attribution: { text: "Metal prices by MetalCharts", href: "https://metalcharts.org" },
+      },
+      {
+        text: "Market rate from hamariweb.com (Sarafa Association rate), 30 Nov 2026, 2:05 pm. Confirm with your jeweller.",
+        attribution: null,
+      },
+    ]);
+    expect(sourceLines([estimate])[0].attribution).toBeNull();
   });
 
   it("have no line for a price the person typed", () => {

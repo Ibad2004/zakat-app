@@ -141,6 +141,32 @@ describe("automatic prices on the Prices step", () => {
     expect(draftStore.get().prices.kind).toBe("market");
   });
 
+  it("shows MetalCharts prices with its label and the visible credit link its free plan asks for", async () => {
+    serverGives(
+      answer({
+        "22": entry(300_000, "international-estimate", "MetalCharts"),
+        silver: entry(3_900, "international-estimate", "MetalCharts"),
+      }),
+    );
+    prepare(noPrices());
+    open();
+    await settle();
+    expect(page()).toMatch(
+      /International estimate from MetalCharts, 30 Nov 2026, \d{1,2}:\d{2} (am|pm)\. Usually lower than the local rate\. Confirm with your jeweller\./,
+    );
+    const links = screen.getAllByRole("link", { name: "Metal prices by MetalCharts" });
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute("href")).toBe("https://metalcharts.org");
+  });
+
+  it("shows no MetalCharts link with prices from another source", async () => {
+    serverGives(answer({ "22": entry(300_000, "international-estimate", "GoldPriceZ.com"), silver: entry(3_900) }));
+    prepare(noPrices());
+    open();
+    await settle();
+    expect(screen.queryByRole("link", { name: "Metal prices by MetalCharts" })).toBeNull();
+  });
+
   it("labels each price with its own source when they differ", async () => {
     serverGives(
       answer({ "22": entry(356_425), silver: entry(3_900, "international-estimate", "GoldPriceZ.com") }),

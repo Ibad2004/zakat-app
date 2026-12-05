@@ -1,6 +1,7 @@
 // The words shown with automatic prices. The two labels are exactly as the task
 // gave them. Nothing here is a zakat rule.
 import type { PriceOrigin } from "../../draft/draft";
+import { attributionFor, type Attribution } from "./attribution";
 
 /** For example "30 Nov 2026, 2:05 pm", in the device's time zone unless one is given. */
 export function formatDateTime(iso: string, timeZone?: string): string {
@@ -24,6 +25,23 @@ export function sourceLabel(origin: PriceOrigin, timeZone?: string): string | nu
   return origin.kind === "pakistan-market"
     ? `Market rate from ${origin.source}, ${time}. Confirm with your jeweller.`
     : `International estimate from ${origin.source}, ${time}. Usually lower than the local rate. Confirm with your jeweller.`;
+}
+
+export interface SourceLine {
+  text: string;
+  /** The credit link the source asks for, shown with the line. */
+  attribution: Attribution | null;
+}
+
+/** One line for each source and time among these prices, in order, each once. */
+export function sourceLines(origins: readonly PriceOrigin[], timeZone?: string): SourceLine[] {
+  const lines = new Map<string, SourceLine>();
+  for (const origin of origins) {
+    const text = sourceLabel(origin, timeZone);
+    if (text === null || lines.has(text)) continue;
+    lines.set(text, { text, attribution: attributionFor(origin.source) });
+  }
+  return [...lines.values()];
 }
 
 /** A short name for the kind of a price, for a row. */

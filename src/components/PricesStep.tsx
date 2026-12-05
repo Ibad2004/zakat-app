@@ -17,7 +17,7 @@ import {
   LOOKING_UP,
   notTodayMessage,
   PRICES_UNAVAILABLE,
-  sourceLabel,
+  sourceLines,
   TYPED_BUY_BACK,
   TYPED_DIFFERENT_DAY,
 } from "@/lib/rates/auto/labels";
@@ -44,6 +44,7 @@ import { CALENDAR_MISSING } from "./flow-copy";
 import styles from "./form.module.css";
 import { PriceDateField } from "./PriceDateField";
 import { priceRows, PriceTable } from "./PriceTable";
+import { SourceLines } from "./SourceLines";
 import { useCalendarSupported } from "./useCalendar";
 import { usePriceLookup } from "./usePriceLookup";
 
@@ -111,14 +112,7 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
   const fieldKeys = needed.filter(
     (key) => editing.includes(key) || !inTable.has(key) || textOf(prices, key).trim() === "",
   );
-  const labels = [
-    ...new Set(
-      rows.flatMap((row) => {
-        const text = sourceLabel(rowOrigin(prices, row.key));
-        return text === null ? [] : [text];
-      }),
-    ),
-  ];
+  const lines = sourceLines(rows.map((row) => rowOrigin(prices, row.key)));
 
   const priceField = (key: PriceKey, focusOnShow = false) => {
     const karat = key === "silver" ? null : (Number(key) as Karat);
@@ -225,14 +219,7 @@ export function PricesStep({ draft, errorFor: errorAfterNext }: StepProps) {
             </button>
           )}
         />
-        {labels.map((text) => (
-          <p
-            key={text}
-            className={text.startsWith("International") ? styles.note : styles.muted}
-          >
-            {text}
-          </p>
-        ))}
+        <SourceLines lines={lines} />
         {fieldKeys.map((key) => priceField(key, editing.includes(key)))}
         <div className={styles.actions}>
           <Button variant="secondary" onClick={lookup.refresh} disabled={lookup.loading || !isToday}>
