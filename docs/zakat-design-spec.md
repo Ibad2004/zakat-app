@@ -4,85 +4,95 @@ App name: **Zakat** (زکوٰۃ)
 Subtitle: **Calculate your zakat, the right way** / **اپنی زکوٰۃ درست حساب کریں**
 Play Store listing title: **Zakat – Calculator for Pakistan**
 
-The look is warm paper, navy ink and gold. It should feel calm, exact and trustworthy, like a careful family hisaab.
+The look is emerald green and gold, with a dark version. It should feel calm, exact and trustworthy, like a careful family hisaab.
 
 Mockups: the "Zakat — app design" canvas (Home EN, Home UR, Wizard gold step, Result report).
 
 ## 1. Colour tokens
 
-The look is warm paper, navy ink and gold (version 2 of the palette, which replaces the blue and turquoise one). Every colour is a CSS variable. Colour is never the only signal: every value also has a label.
+The look is emerald and gold (version 3 of the palette, which replaces the navy and paper one). Every colour is a CSS variable, and no component writes a colour of its own. There is no blue anywhere. Colour is never the only signal: every value also has a label.
 
 | Token | Hex | Use |
 |---|---|---|
-| `--ground` | `#F6EFE2` | Page background |
-| `--surface` | `#FFFBF2` | Cards and tiles |
-| `--line` | `#D9CCB0` | Card borders |
-| `--line-soft` | `#D9CCB0` | Row dividers |
-| `--ink` | `#1F2A44` | Main text |
-| `--muted` | `#575F73` | Secondary text |
-| `--accent` | `#1F2A44` | Headings and links |
-| `--accent-hover` | `#7A5A12` | Link hover |
-| `--gold` | `#E9B949` | Gold: the Zakat so far bar, the tick and the border of a selected tile. Never text on the light page |
+| `--ground` | `#F4F8F5` | Page background |
+| `--surface` | `#FFFFFF` | Cards, tiles and the top bar |
+| `--line` | `#D3DED8` | Card borders |
+| `--line-soft` | `#D3DED8` | Row dividers |
+| `--ink` | `#12261F` | Main text |
+| `--muted` | `#4B5E56` | Secondary text |
+| `--accent` | `#0B6B57` | Headings and links |
+| `--accent-hover` | `#0B3D33` | Link hover |
+| `--gold` | `#E3B23C` | Gold: the thin line under the top bar, bars and stars. Never text on the light page |
 | `--gold-text` | `#7A5A12` | Gold used as text on the light page |
-| `--button` | `#1F2A44` | Primary buttons and progress |
+| `--button` | `#0B6B57` | Primary buttons |
 | `--on-button` | `#FFFFFF` | Text on a primary button |
+| `--cta` | `#E3B23C` | The gold Start and Calculate buttons |
+| `--on-cta` | `#0B3D33` | Text on a gold button |
 | `--input-bg` | `#FFFFFF` | Input background |
-| `--input-line` | `#8C8468` | Input and toggle borders |
-| `--selected-bg` | `#1F2A44` | Selected tile and selected option |
-| `--on-selected` | `#FFFFFF` | Text on a selected tile |
-| `--note-bg` | `#FFFBF2` | Notes and scholar notes |
-| `--note-line` | `#E9B949` | Note border |
-| `--note-ink` | `#7A5A12` | Note text |
-| `--panel-bg` | `#1F2A44` | Result panel background |
-| `--on-panel` | `#FFFFFF` | Text on the result panel |
-| `--on-panel-muted` | `#F6EFE2` | Secondary text on the result panel |
-| `--tile` | `#E9B949` | The tile band on the result panel (decoration only) |
-| `--bar` | `#E9B949` | The Zakat so far bar |
-| `--on-bar` | `#1F2A44` | Text on the Zakat so far bar (navy) |
-| `--focus` | `#1F2A44` | Keyboard focus ring |
+| `--input-line` | `#6E827A` | Input, toggle and outlined button borders |
+| `--selected-bg` | `#EAF5F1` | Selected tile and selected option |
+| `--on-selected` | `#12261F` | Text on a selected tile |
+| `--selected-line` | `#0B6B57` | The border and tick of a selected tile, and an open section |
+| `--note-bg` | `#FFFFFF` | Notes and scholar notes |
+| `--note-line` | `#E3B23C` | Note border |
+| `--note-ink` | `#12261F` | Note text |
+| `--deep` | `#0B3D33` | Deep green: the Home hero and the page header bands |
+| `--panel-bg` | `#0B3D33` | The live panel and the result card |
+| `--on-panel` | `#FFFFFF` | Text on deep green |
+| `--on-panel-muted` | `#D3DED8` | Secondary text on deep green |
+| `--tile` | `#E3B23C` | The star pattern on deep green (decoration only) |
+| `--bar` | `#E3B23C` | Bars: the first colour |
+| `--on-bar` | `#0B3D33` | Text on a gold bar |
+| `--bar-third` | `#7BCFB3` | Bars: the third colour |
+| `--focus` | `#0B6B57` | Keyboard focus ring |
 | `--error-text` | `#9B1C1C` | Error text: what is wrong or missing |
 | `--error-bg` | `#FDECEC` | Error message background |
 | `--error-line` | `#C0392B` | Error message border, and the border of a field with a problem |
 | `--error-icon` | `#B42318` | The error icon |
 
-Errors are red and red is used for nothing else: a red border, a light red background, red text and an error icon, and the words always say what is wrong and how to fix it, so colour is never the only signal. Notes and scholar notes keep the note colours.
+Errors are red and red is used for nothing else: a red border, a light red background, red text and an error icon, and the words always say what is wrong and how to fix it, so colour is never the only signal.
 
-Selected tile: navy (dark: `#24365C`) with a gold border and a gold tick. The "Zakat so far" bar is gold `#E9B949` with navy text. Hover, keyboard focus (a 2 px ring in `--focus`) and pressed states are shown on buttons, tiles, chips and inputs; transitions are short and are switched off under `prefers-reduced-motion`.
+Selected tile: a light green background (`#EAF5F1`) with a green border and tick. Hover, keyboard focus (a 2 px ring in `--focus`) and pressed states are shown on buttons, tiles, section headers and inputs; transitions are 200 ms or less and are switched off under `prefers-reduced-motion`. On deep green the focus ring is gold.
 
 All text pairs meet WCAG AA (4.5:1) and all borders, rings and icons meet 3:1 (error text, border and icon are checked against the page, a card, an input and the error background); the tests in `src/lib/theme/` check this for both themes.
 
 ### Dark mode
 
-The app follows the phone's setting (`prefers-color-scheme`), and Settings offers **System / Light / Dark** (saved on the device). Dark mode only swaps the values:
+The app follows the device setting (`prefers-color-scheme`), and Settings offers **Automatic / Light / Dark** (saved on the device). Dark mode only swaps the values. Buttons are gold with dark text, and links are `#5FD3AE`:
 
 | Token | Hex | Use |
 |---|---|---|
-| `--ground` | `#0F1A30` | Page background |
-| `--surface` | `#16233F` | Cards and tiles |
-| `--line` | `#2F4268` | Card borders |
-| `--line-soft` | `#2F4268` | Row dividers |
-| `--ink` | `#EDE6D6` | Main text |
-| `--muted` | `#AEB8CC` | Secondary text |
-| `--accent` | `#EDE6D6` | Headings and links |
-| `--accent-hover` | `#E9B949` | Link hover |
-| `--gold` | `#E9B949` | Gold |
-| `--gold-text` | `#E9B949` | Gold used as text |
-| `--button` | `#EDE6D6` | Primary buttons and progress |
-| `--on-button` | `#0F1A30` | Text on a primary button |
-| `--input-bg` | `#0F1A30` | Input background |
-| `--input-line` | `#6F82A6` | Input and toggle borders |
-| `--selected-bg` | `#24365C` | Selected tile and selected option |
-| `--on-selected` | `#EDE6D6` | Text on a selected tile |
-| `--note-bg` | `#16233F` | Notes and scholar notes |
-| `--note-line` | `#E9B949` | Note border |
-| `--note-ink` | `#E9B949` | Note text |
-| `--panel-bg` | `#24365C` | Result panel background |
-| `--on-panel` | `#EDE6D6` | Text on the result panel |
-| `--on-panel-muted` | `#AEB8CC` | Secondary text on the result panel |
-| `--tile` | `#E9B949` | The tile band on the result panel (decoration only) |
-| `--bar` | `#E9B949` | The Zakat so far bar |
-| `--on-bar` | `#1F2A44` | Text on the Zakat so far bar (navy) |
-| `--focus` | `#EDE6D6` | Keyboard focus ring |
+| `--ground` | `#0A1512` | Page background |
+| `--surface` | `#12211C` | Cards, tiles and the top bar |
+| `--line` | `#24403A` | Card borders |
+| `--line-soft` | `#24403A` | Row dividers |
+| `--ink` | `#E9F2EE` | Main text |
+| `--muted` | `#9DB5AB` | Secondary text |
+| `--accent` | `#5FD3AE` | Headings and links |
+| `--accent-hover` | `#E3B23C` | Link hover |
+| `--gold` | `#E3B23C` | Gold |
+| `--gold-text` | `#E3B23C` | Gold used as text |
+| `--button` | `#E3B23C` | Primary buttons: gold with dark text |
+| `--on-button` | `#0A1512` | Text on a primary button |
+| `--cta` | `#E3B23C` | The gold Start and Calculate buttons |
+| `--on-cta` | `#0B3D33` | Text on a gold button |
+| `--input-bg` | `#0A1512` | Input background |
+| `--input-line` | `#6E827A` | Input, toggle and outlined button borders |
+| `--selected-bg` | `#24403A` | Selected tile and selected option |
+| `--on-selected` | `#E9F2EE` | Text on a selected tile |
+| `--selected-line` | `#5FD3AE` | The border and tick of a selected tile, and an open section |
+| `--note-bg` | `#12211C` | Notes and scholar notes |
+| `--note-line` | `#E3B23C` | Note border |
+| `--note-ink` | `#E9F2EE` | Note text |
+| `--deep` | `#0B3D33` | Deep green: the Home hero and the page header bands |
+| `--panel-bg` | `#0B3D33` | The live panel and the result card |
+| `--on-panel` | `#E9F2EE` | Text on deep green |
+| `--on-panel-muted` | `#9DB5AB` | Secondary text on deep green |
+| `--tile` | `#E3B23C` | The star pattern on deep green (decoration only) |
+| `--bar` | `#E3B23C` | Bars: the first colour |
+| `--on-bar` | `#0B3D33` | Text on a gold bar |
+| `--bar-third` | `#7BCFB3` | Bars: the third colour |
+| `--focus` | `#5FD3AE` | Keyboard focus ring |
 | `--error-text` | `#FFB4AB` | Error text: what is wrong or missing |
 | `--error-bg` | `#3A1618` | Error message background |
 | `--error-line` | `#FF6B5E` | Error message border, and the border of a field with a problem |

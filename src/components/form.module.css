@@ -149,10 +149,10 @@
   transform: scale(0.98);
 }
 
-/* Selected: navy (dark: the selected tile colour) with a gold border. */
+/* Selected: light green with a green border. */
 .segment[aria-pressed="true"] {
-  border-color: var(--gold);
-  box-shadow: inset 0 0 0 1px var(--gold);
+  border-color: var(--selected-line);
+  box-shadow: inset 0 0 0 1px var(--selected-line);
   background: var(--selected-bg);
   color: var(--on-selected);
   font-weight: var(--weight-strong);

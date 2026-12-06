@@ -56,7 +56,7 @@ describe("the settings page", () => {
   it("switches the theme and keeps the choice", () => {
     render(<SettingsScreen />);
     const group = screen.getByRole("group", { name: "Theme" });
-    expect(within(group).getByRole("button", { name: "System" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(group).getByRole("button", { name: "Automatic" }).getAttribute("aria-pressed")).toBe("true");
 
     click("Dark");
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");

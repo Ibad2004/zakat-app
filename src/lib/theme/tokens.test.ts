@@ -49,7 +49,7 @@ const themes = { light: cssLight, dark: { ...cssLight, ...cssDarkChanges } };
 
 describe("tokens in globals.css", () => {
   it("has every light colour in the spec", () => {
-    expect(Object.keys(specLight()).length).toBe(30);
+    expect(Object.keys(specLight()).length).toBe(35);
     expect(cssLight).toMatchObject(specLight());
   });
 
@@ -99,17 +99,24 @@ const PAIRS = [
   // Gold used as text.
   ...on("--gold-text", [...PAGE, "--note-bg"], TEXT),
   ...on("--note-ink", ["--note-bg"], TEXT),
-  // The selected tile, option and chip: the text, and the gold tick and border.
+  // The selected tile, option and chip: the text, and the green tick and border.
   ...on("--on-selected", ["--selected-bg"], TEXT),
-  ...on("--gold", ["--selected-bg"], LARGE_OR_UI),
+  ...on("--selected-line", ["--selected-bg", ...PAGE], LARGE_OR_UI),
   // The result panel.
   ...on("--on-panel", ["--panel-bg"], TEXT),
   ...on("--on-panel-muted", ["--panel-bg"], TEXT),
   ...on("--tile", ["--panel-bg"], LARGE_OR_UI),
+  ...on("--bar-third", ["--panel-bg"], LARGE_OR_UI),
+  // Deep green bands: the Home hero and the page headers.
+  ...on("--on-panel", ["--deep"], TEXT),
+  ...on("--on-panel-muted", ["--deep"], TEXT),
+  ...on("--gold", ["--deep"], LARGE_OR_UI),
+  // The gold Start and Calculate buttons: the text, and the button on the page and on deep green.
+  ...on("--on-cta", ["--cta"], TEXT),
   // Buttons: the text, and the button against the page.
   ...on("--on-button", ["--button"], TEXT),
   ...on("--button", PAGE, LARGE_OR_UI),
-  // The Zakat so far bar: navy text on gold.
+  // Text on a gold bar.
   ...on("--on-bar", ["--bar"], TEXT),
   // The keyboard focus ring, on the page and on a card.
   ...on("--focus", PAGE, LARGE_OR_UI),

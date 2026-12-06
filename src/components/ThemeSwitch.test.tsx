@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { blockStorage, mockSystemTheme } from "@/lib/theme/test-helpers";
 import { THEME_STORAGE_KEY } from "@/lib/theme/theme";
+import { themeScript } from "@/lib/theme/theme-script";
 import { setThemeChoice } from "@/lib/theme/theme-store";
 import { ThemeSwitch } from "./ThemeSwitch";
 
@@ -30,7 +31,7 @@ describe("ThemeSwitch", () => {
     render(<ThemeSwitch />);
     const buttons = within(screen.getByRole("group", { name: "Theme" })).getAllByRole("button");
 
-    expect(buttons.map((b) => b.textContent)).toEqual(["System", "Light", "Dark"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["Automatic", "Light", "Dark"]);
     for (const item of buttons) {
       expect(item.tagName).toBe("BUTTON");
       expect(item.getAttribute("type")).toBe("button");
@@ -40,15 +41,15 @@ describe("ThemeSwitch", () => {
     }
   });
 
-  it("starts on System", () => {
+  it("starts on Automatic", () => {
     render(<ThemeSwitch />);
-    expect(pressed()).toEqual(["System"]);
+    expect(pressed()).toEqual(["Automatic"]);
   });
 
   it.each([
     ["Light", "light", "light"],
     ["Dark", "dark", "dark"],
-    ["System", "system", "dark"],
+    ["Automatic", "system", "dark"],
   ])("choosing %s saves %s and shows the %s theme", (name, saved, shown) => {
     render(<ThemeSwitch />);
     fireEvent.click(button(name));
@@ -74,5 +75,20 @@ describe("ThemeSwitch", () => {
 
     expect(theme()).toBe("light");
     expect(pressed()).toEqual(["Light"]);
+  });
+
+  it("keeps the choice after the page is loaded again", () => {
+    render(<ThemeSwitch />);
+    fireEvent.click(button("Dark"));
+    cleanup();
+
+    // A fresh page: no theme yet, the device asks for light, and the script in <head> runs.
+    document.documentElement.removeAttribute("data-theme");
+    mockSystemTheme(false);
+    new Function(themeScript)();
+    expect(theme()).toBe("dark");
+
+    render(<ThemeSwitch />);
+    expect(pressed()).toEqual(["Dark"]);
   });
 });

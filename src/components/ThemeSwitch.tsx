@@ -7,7 +7,7 @@ import { getThemeChoice, setThemeChoice, subscribeToThemeChoice } from "@/lib/th
 import styles from "./ThemeSwitch.module.css";
 
 const LABELS: Record<ThemeChoice, string> = {
-  system: "System",
+  system: "Automatic",
   light: "Light",
   dark: "Dark",
 };
