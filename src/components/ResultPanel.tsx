@@ -8,6 +8,7 @@ import type { DatedDay } from "@/lib/draft/dateSummary";
 import type { Draft } from "@/lib/draft/draft";
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
 import { formatHijri } from "@/lib/draft/hijri";
+import { sectionHref } from "@/lib/draft/steps";
 import { parseHijriDate } from "@/lib/draft/validate";
 import type { ZakatReport } from "@/lib/zakat/types";
 import { NOT_YET_DUE, notYetDueReason, withoutNoZakatDue } from "./DateSummaryView";
@@ -105,7 +106,7 @@ function Headline({ report, draft }: { report: ZakatReport; draft: Draft }) {
               : "Enter the new start date."}
           </p>
           <p>
-            <Link href="/setup?from=review" className={styles.panelLink}>
+            <Link href={sectionHref("setup")} className={styles.panelLink}>
               {newStart.ok ? "Change the new start date" : "Enter the new start date"}
             </Link>
           </p>

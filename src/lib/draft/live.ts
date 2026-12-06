@@ -3,6 +3,7 @@
 // when the engine has not decided (undetermined) or the year restarts. It is
 // information only: the answer is on the result screen.
 import { calculateZakat } from "../zakat/calculate";
+import type { NotCountedLine } from "../zakat/types";
 import type { Draft } from "./draft";
 import { roundUpToRupee } from "./format";
 import { partialInput } from "./partial";
@@ -23,7 +24,7 @@ export type LiveEstimate =
 export const LIVE_REASONS = {
   date: "Enter your zakat date first.",
   silver:
-    "Add the silver price on the Prices step. Your wealth is more than gold alone, so the silver nisab is used.",
+    "Add the silver price under Gold and silver prices. Your wealth is more than gold alone, so the silver nisab is used.",
   restarted:
     "Your zakat year restarts, so no amount is given for this year. Enter the new start date.",
 } as const;
@@ -40,7 +41,7 @@ function priceReason(errors: { field: string; message: string }[]): string {
   const [first] = errors;
   if (first.field === "price-silver") return LIVE_REASONS.silver;
   const karat = /^price-(\d+)$/.exec(first.field)?.[1];
-  if (karat) return `Add the ${karat}K gold price on the Prices step.`;
+  if (karat) return `Add the ${karat}K gold price under Gold and silver prices.`;
   return `The prices are not complete yet. ${first.message}.`;
 }
 
@@ -71,4 +72,16 @@ export function liveEstimate(draft: Draft): LiveEstimate {
     case "year-restarted":
       return notEnough(LIVE_REASONS.restarted, skipped, false);
   }
+}
+
+/**
+ * What the engine leaves out of what has been entered so far, in its own words.
+ * Null until the date and the prices allow the engine to run.
+ */
+export function liveNotCounted(draft: Draft): NotCountedLine[] | null {
+  const date = parseHijriDate(draft.zakatDate);
+  const prices = readPrices(draft);
+  if (!date.ok || !prices.ok) return null;
+  const result = calculateZakat(partialInput(draft, date.date, prices.rates).input);
+  return result.ok ? result.report.notCounted : null;
 }

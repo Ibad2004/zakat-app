@@ -1,6 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+// The zakat date part of the Calculate page: who it is for, the two ways to give
+// the date, the date fields, what the app understood, the one-day adjustment and
+// whether wealth fell to zero.
 import { useEffect, useState } from "react";
 import {
   deriveZakatDate,
@@ -13,15 +15,14 @@ import { dateSummary } from "@/lib/draft/dateSummary";
 import type { Draft } from "@/lib/draft/draft";
 import { formatGregorian, formatHijri, HIJRI_YEARS } from "@/lib/draft/hijri";
 import { draftStore } from "@/lib/draft/store";
-import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
-import { parseHijriDate, validateSetup, zakatGregorianDate } from "@/lib/draft/validate";
+import { useDraft } from "@/lib/draft/useDraft";
+import { parseHijriDate, zakatGregorianDate } from "@/lib/draft/validate";
 import { todayLocal } from "@/lib/draft/zakatYear";
-import { Button } from "./Button";
 import { DateField } from "./DateField";
 import { DateSummaryView } from "./DateSummaryView";
-import { ErrorText, SegmentedField, TextField } from "./Field";
+import { SegmentedField, TextField } from "./Field";
 import { CALENDAR_MISSING, RULE_QUOTES, SETUP_WHY } from "./flow-copy";
-import { BackLink, useStepForm, WhyDisclosure } from "./flow-parts";
+import { WhyDisclosure } from "./flow-parts";
 import styles from "./form.module.css";
 import { useCalendarSupported } from "./useCalendar";
 
@@ -31,16 +32,13 @@ export const DATE_CHOICES = {
   "first-owned": "I don't. I will tell you when I first owned the nisab.",
 } as const;
 
-export function SetupScreen({ fromReview }: { fromReview: boolean }) {
+export function DateSection({ errorFor }: { errorFor: (field: string) => string | undefined }) {
   const [draft, update] = useDraft();
-  useRecordVisit("setup");
-  const router = useRouter();
   const supported = useCalendarSupported();
   const today = todayLocal();
   const gregorian = zakatGregorianDate(draft);
   const hijri = parseHijriDate(draft.zakatDate);
   const summary = dateSummary(draft, today);
-  const next = fromReview ? "/review" : "/owned";
   const calendar = draft.dateCalendar;
   const knows = draft.dateChoice === "know";
   const yearHint =
@@ -60,10 +58,6 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
     }
   }, []);
 
-  const { errorFor, errorCount, submit } = useStepForm(
-    () => validateSetup(draftStore.get(), todayLocal()),
-    () => router.push(next),
-  );
   // The Hijri fields follow a date typed in Gregorian, and a first-owned day
   // gives the zakat date (see calendar.ts).
   const change = (changes: Partial<Draft>) =>
@@ -86,12 +80,7 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
   const inCalendar = calendar === "hijri" ? "Hijri" : "Gregorian";
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
-      <div className={styles.wizardTop}>
-        {/* The date is the first step, so there is nothing before it. */}
-        {fromReview && <BackLink href="/review" />}
-      </div>
-      <h1 className={styles.title}>Your zakat date</h1>
+    <>
       <p>
         This app follows Hanafi rules only. Each person&rsquo;s zakat is calculated on its own.
       </p>
@@ -230,13 +219,6 @@ export function SetupScreen({ fromReview }: { fromReview: boolean }) {
       <div role="status">{summary && <DateSummaryView summary={summary} />}</div>
 
       <WhyDisclosure why={SETUP_WHY} />
-
-      <div className={styles.actions}>
-        {errorCount > 0 && <ErrorText id="form" alert error="Check the fields marked above" />}
-        <Button type="submit">
-          {fromReview ? "Back to review" : "Next: what you own"}
-        </Button>
-      </div>
-    </form>
+    </>
   );
 }

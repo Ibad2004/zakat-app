@@ -1,4 +1,4 @@
-/* Setup, wizard and review screens. Tokens only. */
+/* The Calculate page and the other screens' forms. Tokens only. */
 
 .title {
   font-size: var(--text-title-step);
@@ -181,7 +181,7 @@
   background: var(--surface);
 }
 
-.summary h2 {
+.summary h3 {
   margin: 0;
 }
 
@@ -221,12 +221,6 @@
   font-weight: var(--weight-strong);
 }
 
-.wizardHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-block-end: 16px;
-}
 
 .wizardTop {
   display: flex;
@@ -272,22 +266,8 @@
   transform: scaleX(-1);
 }
 
-.progress {
-  display: flex;
-  gap: 4px;
-}
 
-.progress span {
-  flex: 1;
-  block-size: 6px;
-  border: 1px solid var(--button);
-  transition: background-color 120ms ease;
-  border-radius: var(--radius-pill);
-}
 
-.progress span[data-done="true"] {
-  background: var(--button);
-}
 
 .why {
   border: 1px solid var(--line);
@@ -537,4 +517,52 @@
 
 .iconButton:active {
   transform: translateY(1px);
+}
+
+/* "Your details" on the Calculate page: small group headings, and a thin line
+   between one form and the next. */
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formGroup + .formGroup {
+  margin-block-start: 8px;
+}
+
+.groupTitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.formPart {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--line-soft);
+  scroll-margin-block: 16px;
+}
+
+.partHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.partHead h4 {
+  margin: 0;
+}
+
+.skipped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.skipped p {
+  margin: 0;
 }

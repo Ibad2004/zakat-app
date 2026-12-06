@@ -1,36 +1,10 @@
 "use client";
 
-// Pieces shared by the setup and wizard screens.
+// Pieces shared by the parts of the Calculate page.
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { flushSync } from "react-dom";
-import type { FieldError } from "@/lib/draft/validate";
-import { focusField } from "./Field";
 import type { Why } from "./flow-copy";
 import { refHref, RuleRefLink } from "./RuleLink";
 import styles from "./form.module.css";
-
-/**
- * Errors appear after the first try to continue, then update as the person
- * types. A failed try moves focus to the first field with an error.
- */
-export function useStepForm(validate: () => FieldError[], proceed: () => void) {
-  const [attempted, setAttempted] = useState(false);
-  const errors = attempted ? validate() : [];
-
-  return {
-    errorFor: (field: string) => errors.find((error) => error.field === field)?.message,
-    errorCount: errors.length,
-    submit(event: FormEvent) {
-      event.preventDefault();
-      const found = validate();
-      if (found.length === 0) return proceed();
-      // Render the messages first, so they are read when focus arrives.
-      flushSync(() => setAttempted(true));
-      focusField(found[0].field);
-    },
-  };
-}
 
 export function BackLink({ href }: { href: string }) {
   return (
@@ -40,34 +14,6 @@ export function BackLink({ href }: { href: string }) {
       </svg>
       <span>Back</span>
     </Link>
-  );
-}
-
-export function WizardHeader({
-  back,
-  number,
-  count,
-  topic,
-}: {
-  back: string;
-  /** Null for a screen after the numbered steps. */
-  number: number | null;
-  count: number;
-  topic: string;
-}) {
-  return (
-    <div className={styles.wizardHeader}>
-      <div className={styles.wizardTop}>
-        <BackLink href={back} />
-        <p>{number === null ? topic : `Step ${number} of ${count}: ${topic}`}</p>
-      </div>
-      {/* The text above says the same, so the bar is decorative. */}
-      <div className={styles.progress} aria-hidden="true">
-        {Array.from({ length: count }, (_, i) => (
-          <span key={i} data-done={number === null || i < number} />
-        ))}
-      </div>
-    </div>
   );
 }
 

@@ -77,7 +77,7 @@ export function MoneyOwedStep({ draft, errorFor }: StepProps) {
 export function SharesStep({ draft, errorFor }: StepProps) {
   return (
     <div className={styles.stack}>
-      <h2>Shares</h2>
+      <h5>Shares</h5>
       <ItemList
         draft={draft}
         step="shares"
@@ -135,7 +135,7 @@ export function SharesStep({ draft, errorFor }: StepProps) {
       </ItemList>
       <ScholarNote id="long-term-shares" />
 
-      <h2>Prize bonds</h2>
+      <h5>Prize bonds</h5>
       <ItemList
         draft={draft}
         step="shares"

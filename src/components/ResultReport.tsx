@@ -416,8 +416,8 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
         <div className={`${form.actions} no-print`}>
           <Button onClick={() => window.print()}>Print / Save as PDF</Button>
           <BackupButton />
-          <Link href="/review" className={form.editLink}>
-            Back to review
+          <Link href="/calculate" className={form.editLink}>
+            Change my answers
           </Link>
           <Link href="/" className={form.editLink}>
             Home

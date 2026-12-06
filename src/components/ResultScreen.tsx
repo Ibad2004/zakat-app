@@ -66,8 +66,8 @@ export function ResultScreen({
           <p>The result cannot be calculated yet. These need attention:</p>
           <ProblemList problems={outcome.problems} />
         </ErrorBox>
-        <Link href="/review" className={form.editLink}>
-          Back to review
+        <Link href="/calculate" className={form.editLink}>
+          Back to Calculate
         </Link>
       </div>
     );

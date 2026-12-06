@@ -171,10 +171,23 @@ export function SegmentedField<Value extends string | number>({
 }
 
 /** Moves focus to a control, or to the first button inside a group. */
-export function focusField(id: string): void {
+export function focusField(id: string, options?: FocusOptions): void {
   const element = document.getElementById(id);
   const target = element?.matches("input, select, button")
     ? element
-    : element?.querySelector<HTMLElement>("input, select, button");
-  target?.focus();
+    : (element?.querySelector<HTMLElement>("input, select, button") ?? element);
+  target?.focus(options);
+}
+
+/**
+ * Scrolls a control into view, smoothly unless the person asked for less motion,
+ * and moves focus to it. For a problem further up or down a long page.
+ */
+export function goToField(id: string): void {
+  const element = document.getElementById(id);
+  if (!element) return;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  // jsdom has no scrollIntoView.
+  element.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "center" });
+  focusField(id, { preventScroll: true });
 }

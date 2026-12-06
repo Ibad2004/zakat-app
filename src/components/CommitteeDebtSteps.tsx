@@ -190,7 +190,7 @@ export function DebtsStep({ draft, errorFor }: StepProps) {
 
   return (
     <div className={styles.stack}>
-      <h2>Debts due now</h2>
+      <h5>Debts due now</h5>
       <p className={styles.muted}>
         Unpaid bills, borrowed money that is due, overdue rent or fees. They are subtracted in
         full. Do not enter a committee here, and do not enter unpaid zakat from past years: this
@@ -227,7 +227,7 @@ export function DebtsStep({ draft, errorFor }: StepProps) {
         )}
       </ItemList>
 
-      <h2>Debts paid in instalments</h2>
+      <h5>Debts paid in instalments</h5>
       <p className={styles.muted}>
         A house loan, car financing or similar. Only the instalments due in the coming Islamic
         year are subtracted, and never more than you still owe.
@@ -314,7 +314,7 @@ export function DebtsStep({ draft, errorFor }: StepProps) {
       </ItemList>
       <ScholarNote id="long-term-debts" />
 
-      <h2>Deferred mahr</h2>
+      <h5>Deferred mahr</h5>
       <TextField
         id="mahr"
         label="Deferred mahr you owe (Rs, optional)"

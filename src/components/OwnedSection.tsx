@@ -1,12 +1,11 @@
 "use client";
 
-// "What do you own?": tiles in groups. The forms that follow are the ticked ones.
-import { useRouter } from "next/navigation";
+// "What do you own?" on the Calculate page: tiles in groups. The forms under
+// "Your details" are the ticked ones.
 import { useState } from "react";
 import type { AssetStepId } from "@/lib/draft/draft";
 import {
   clearStepData,
-  flowSteps,
   ownedCount,
   setTile,
   TILE_GROUPS,
@@ -14,14 +13,10 @@ import {
   TILES,
   ticksWithEntries,
 } from "@/lib/draft/flow";
-import { inSentence, stepHref } from "@/lib/draft/steps";
-import { draftStore } from "@/lib/draft/store";
-import { useDraft, useRecordVisit } from "@/lib/draft/useDraft";
-import { DRAFT_MESSAGES } from "@/lib/draft/validate";
-import { Button } from "./Button";
+import { inSentence } from "@/lib/draft/steps";
+import { useDraft } from "@/lib/draft/useDraft";
 import { ConfirmPanel } from "./ConfirmPanel";
 import { ErrorText } from "./Field";
-import { BackLink, useStepForm } from "./flow-parts";
 import styles from "./form.module.css";
 import { RuleLink } from "./RuleLink";
 import { TickIcon, TileIcon } from "./TileIcon";
@@ -29,24 +24,12 @@ import tiles from "./tiles.module.css";
 
 type Pending = { kind: "tile"; step: AssetStepId } | { kind: "all"; steps: AssetStepId[] };
 
-export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
+export function OwnedSection({ errorFor }: { errorFor: (field: string) => string | undefined }) {
   const [draft, update] = useDraft();
-  useRecordVisit("owned");
-  const router = useRouter();
   const [pending, setPending] = useState<Pending | null>(null);
 
   const selected = (step: AssetStepId) => draft.owned?.[step] === true;
   const count = ownedCount(draft);
-  const first = flowSteps(draft)[0];
-  const next = fromReview ? "/review" : stepHref(first.id);
-
-  const { errorFor, errorCount, submit } = useStepForm(
-    () =>
-      ownedCount(draftStore.get()) > 0
-        ? []
-        : [{ field: "tiles", message: DRAFT_MESSAGES.chooseOne }],
-    () => router.push(next),
-  );
 
   const toggle = (step: AssetStepId) => {
     if (!selected(step)) return update((old) => setTile(old, step, true));
@@ -78,11 +61,7 @@ export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
     steps.map((step) => inSentence(tileLabel(step))).join(", ");
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
-      <div className={styles.wizardTop}>
-        <BackLink href={fromReview ? "/review" : "/setup"} />
-      </div>
-      <h1 className={styles.title}>What do you own?</h1>
+    <>
       <p className={styles.muted}>
         Tick everything that applies. You will only be asked about what you tick.
       </p>
@@ -148,7 +127,7 @@ export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
       <ErrorText id="tiles" error={errorFor("tiles")} />
 
       <div className={tiles.info}>
-        <h2>Things you use yourself</h2>
+        <h3>Things you use yourself</h3>
         <p>
           Things you use yourself, such as your house, car, clothes and phone, are not counted.
         </p>
@@ -156,13 +135,6 @@ export function OwnedScreen({ fromReview }: { fromReview: boolean }) {
           See <RuleLink id="4" /> of the rules.
         </p>
       </div>
-
-      <div className={styles.actions}>
-        {errorCount > 0 && <ErrorText id="form" alert error="Check the fields marked above" />}
-        <Button type="submit">
-          {fromReview ? "Back to review" : `Next: ${inSentence(first.topic)}`}
-        </Button>
-      </div>
-    </form>
+    </>
   );
 }

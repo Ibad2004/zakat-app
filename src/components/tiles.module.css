@@ -26,6 +26,13 @@
   gap: 8px;
 }
 
+/* Wider screens fit more tiles to a row. */
+@media screen and (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
 .tile {
   position: relative;
   display: flex;
@@ -101,7 +108,7 @@
   color: var(--ink);
 }
 
-.info h2 {
+.info h3 {
   margin: 0;
 }
 

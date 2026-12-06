@@ -75,7 +75,7 @@ export function DateNotices({ summary }: { summary: DateSummary }) {
 export function DateSummaryView({ summary }: { summary: DateSummary }) {
   return (
     <section className={`${styles.summary} ${styles.stack}`} aria-labelledby="date-summary">
-      <h2 id="date-summary">What the app understood</h2>
+      <h3 id="date-summary">What the app understood</h3>
       <dl className={styles.rows}>
         {summary.firstOwned && (
           <div className={styles.row}>

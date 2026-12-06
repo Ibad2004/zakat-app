@@ -1,16 +1,13 @@
-// What is missing or wrong, each with a link to the screen that fixes it.
+// What is missing or wrong, each with a link to the part of the Calculate page
+// that fixes it.
 import Link from "next/link";
-import { findStep, stepHref } from "@/lib/draft/steps";
+import { sectionHref, sectionTopic } from "@/lib/draft/steps";
 import type { Problem } from "@/lib/draft/toEngineInput";
 import styles from "./form.module.css";
 
-function text(problem: Problem): string {
-  const topic = problem.step === "setup" ? "Zakat date" : findStep(problem.step)!.topic;
-  return `${topic}: ${problem.message}`;
-}
+const text = (problem: Problem) => `${sectionTopic(problem.step)}: ${problem.message}`;
 
-const href = (problem: Problem) =>
-  problem.step === "setup" ? "/setup?from=review" : stepHref(problem.step, true);
+const href = (problem: Problem) => sectionHref(problem.step);
 
 export function ProblemList({ problems }: { problems: Problem[] }) {
   // One line for each different thing.

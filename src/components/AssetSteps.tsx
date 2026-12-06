@@ -1,6 +1,7 @@
 "use client";
 
 // The first five steps, and the pieces every step shares.
+import { createContext, useContext } from "react";
 import { flushSync } from "react-dom";
 import { KARATS } from "@/lib/rates/schema";
 import { metalValuePaisas, sumPaisas } from "@/lib/zakat/money";
@@ -56,22 +57,32 @@ export function addItem(step: AssetStepId, changes: (id: number) => Partial<Draf
   focusField(focus.replace("#", String(id)));
 }
 
+/**
+ * The id of a form's first add button, which is where an empty form points. The
+ * Calculate page shows many forms at once, so each gives its own.
+ */
+export const AddIdContext = createContext("add");
+
+export const useAddId = () => useContext(AddIdContext);
+
 export function RemoveButton({
   what,
-  focus = "add",
+  focus,
   onRemove,
 }: {
   what: string;
-  /** Where focus goes afterwards. */
+  /** Where focus goes afterwards. The form's add button when not given. */
   focus?: string;
   onRemove: () => void;
 }) {
+  const addId = useAddId();
+  const target = focus ?? addId;
   return (
     <Button
       variant="secondary"
       onClick={() => {
         flushSync(onRemove);
-        focusField(focus);
+        focusField(target);
       }}
     >
       Remove <VisuallyHidden>{what}</VisuallyHidden>
@@ -79,9 +90,9 @@ export function RemoveButton({
   );
 }
 
-/** A step's first add button is "add", which is where an empty step points. */
+/** A step's first add button has the form's add id (see AddIdContext), which is where an empty step points. */
 export function AddButton({
-  id = "add",
+  id: given,
   label,
   error,
   onAdd,
@@ -91,6 +102,8 @@ export function AddButton({
   error?: string;
   onAdd: () => void;
 }) {
+  const addId = useAddId();
+  const id = given ?? addId;
   return (
     <>
       <Button

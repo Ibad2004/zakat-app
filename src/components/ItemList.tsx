@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { AssetStepId, Draft } from "@/lib/draft/draft";
 import { draftStore } from "@/lib/draft/store";
-import { AddButton, addItem, change, RemoveButton } from "./AssetSteps";
+import { AddButton, addItem, change, RemoveButton, useAddId } from "./AssetSteps";
 import { Card } from "./Card";
 import styles from "./form.module.css";
 
@@ -24,7 +24,7 @@ export function ItemList<Key extends ListKey>({
   blank,
   title,
   addLabel,
-  addId = "add",
+  addId: givenAddId,
   idPrefix,
   addError,
   total,
@@ -49,6 +49,9 @@ export function ItemList<Key extends ListKey>({
     set: (changes: Partial<Draft[Key][number]>) => void,
   ) => ReactNode;
 }) {
+  // The form's own add id, unless this is a second list on the form.
+  const formAddId = useAddId();
+  const addId = givenAddId ?? formAddId;
   const items: Draft[Key][number][] = draft[list];
   const save = (next: Draft[Key][number][]) =>
     change(step, { [list]: next } as Partial<Draft>);

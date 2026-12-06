@@ -68,7 +68,7 @@ export const DRAFT_MESSAGES = {
     "This month has no day 30 in the Umm al-Qura calendar. Choose day 29, then correct the date by one day if needed",
   fell: "Choose yes or no",
   karat: "Choose the karat",
-  addOne: "Add at least one, or go back to the empty list and choose that you have none",
+  addOne: "Add at least one, or press Skip if you have none",
   confirm: "Check both prices, then confirm them",
   frequency: "Choose how often the instalments are paid",
   expectation: "Choose strong or doubtful",

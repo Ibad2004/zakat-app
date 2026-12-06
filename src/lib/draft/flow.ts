@@ -1,5 +1,7 @@
 // What was ticked on "What do you own?", and so which forms the person sees.
-// Until the person has chosen (owned is null) every form is shown.
+// Until the person has chosen (owned is null) every form counts as asked, so
+// nothing can be calculated yet; the Calculate page shows no form and asks for
+// a tick.
 import type { AssetStepId, Draft } from "./draft";
 import { emptyWeight } from "./draft";
 import { hasEntries } from "./items";
@@ -57,6 +59,35 @@ export const TILE_GROUPS: readonly TileGroup[] = [
 ];
 
 export const TILES: readonly Tile[] = TILE_GROUPS.flatMap((group) => group.tiles);
+
+export interface FormGroup {
+  title: string;
+  /** The forms of the group, in the order of STEPS. */
+  steps: AssetStepId[];
+}
+
+/**
+ * The groups of forms under "Your details" on the Calculate page. Each holds the
+ * forms of one or two tile groups, so a form sits under the same heading as its
+ * tile. Within a group the forms keep the order of STEPS.
+ */
+export const FORM_GROUPS: readonly FormGroup[] = [
+  { title: "Money", tileGroups: ["money"] },
+  { title: "Investments and business", tileGroups: ["investments"] },
+  { title: "Owed and owing", tileGroups: ["owed-to-you", "what-you-owe"] },
+].map(({ title, tileGroups }) => {
+  const inGroup = new Set(
+    TILE_GROUPS.filter((group) => tileGroups.includes(group.id)).flatMap((group) =>
+      group.tiles.map((tile) => tile.id),
+    ),
+  );
+  return {
+    title,
+    steps: STEPS.map((step) => step.id).filter((id): id is AssetStepId =>
+      inGroup.has(id as AssetStepId),
+    ),
+  };
+});
 
 export const tileLabel = (id: AssetStepId) => TILES.find((tile) => tile.id === id)!.label;
 
