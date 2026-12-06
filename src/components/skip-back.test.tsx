@@ -199,7 +199,7 @@ describe("Back", () => {
     type("Tola", "3");
     act(() => router.back());
     expect(router.path).toBe("/");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Zakat");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Work out your zakat. See the rule behind every number.");
     act(() => router.push("/calculate"));
     expect((screen.getByLabelText("Cash at home (Rs)") as HTMLInputElement).value).toBe("12,345");
     expect((screen.getByLabelText("Tola") as HTMLInputElement).value).toBe("3");

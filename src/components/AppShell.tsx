@@ -1,12 +1,14 @@
-// The frame around every page: skip link, header, main and footer. The header
-// runs the full width: the name on one side, Rules & Sources and Settings on
-// the other.
+// The frame around every page: skip link, top bar, main and footer. The top bar
+// runs the full width: the mark and the name on one side, and two outlined
+// buttons, Rules and sources and Settings, on the other.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Language } from "@/app/language";
 import styles from "./AppShell.module.css";
 import { BrandMark } from "./BrandMark";
+import { BookIcon, GearIcon } from "./Icons";
 import { REVIEW_NOTE } from "./review-note";
+import { SavedNote } from "./SavedNote";
 
 const MAIN_ID = "main";
 
@@ -33,10 +35,20 @@ export function AppShell({ language, children }: { language: Language; children:
               </span>
             )}
           </div>
-          <nav aria-label="Site" className={styles.links}>
-            <Link href="/rules">Rules &amp; Sources</Link>
-            <Link href="/settings">Settings</Link>
-          </nav>
+          <div className={styles.end}>
+            <SavedNote />
+            <nav aria-label="Site" className={styles.links}>
+              {/* On a narrow screen only the icon shows; the name is still read out. */}
+              <Link href="/rules" className={styles.iconLink}>
+                <BookIcon />
+                <span className={styles.linkText}>Rules and sources</span>
+              </Link>
+              <Link href="/settings" className={styles.iconLink}>
+                <GearIcon />
+                <span className={styles.linkText}>Settings</span>
+              </Link>
+            </nav>
+          </div>
         </div>
       </header>
       {/* tabIndex lets the skip link move focus here. */}

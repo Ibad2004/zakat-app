@@ -81,7 +81,7 @@ describe("Continue on Home", () => {
     fireEvent.click(screen.getByRole("link", { name: "Continue" }));
     act(() => router.back());
     expect(router.path).toBe("/");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Zakat");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Work out your zakat. See the rule behind every number.");
   });
 });
 
@@ -165,8 +165,9 @@ describe("the page width", () => {
     const shell = css("src/components/AppShell.module.css");
     expect(shell).toContain("margin-inline: auto");
     expect(shell).toContain("var(--page-max)");
-    // A page that is not wide keeps the reading column.
-    expect(shell).toMatch(/:not\(\[data-wide\]\)[^{]*\{[^}]*var\(--column-width\)/);
+    // A page that is not wide keeps the reading column; data-wide and data-full widen it.
+    expect(shell).toMatch(/\.main > \*\s*\{[^}]*var\(--column-width\)/);
+    expect(shell).toMatch(/\.main > \[data-wide\]\s*\{[^}]*var\(--page-max\)/);
   });
 
   it("marks the Calculate page as wide", () => {

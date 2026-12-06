@@ -6,13 +6,13 @@ import type { Why } from "./flow-copy";
 import { refHref, RuleRefLink } from "./RuleLink";
 import styles from "./form.module.css";
 
-export function BackLink({ href }: { href: string }) {
+export function BackLink({ href, label = "Back" }: { href: string; label?: string }) {
   return (
     <Link href={href} className={styles.back}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
         <path d="M12 4 6 10l6 6" stroke="currentColor" strokeWidth="2" />
       </svg>
-      <span>Back</span>
+      <span>{label}</span>
     </Link>
   );
 }

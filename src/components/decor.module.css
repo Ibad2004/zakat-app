@@ -1,0 +1,60 @@
+/* The star pattern and the skyline. Tokens only. */
+.stars {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.field {
+  position: absolute;
+  inset-block-start: -56px;
+  inset-inline-start: -56px;
+  inline-size: calc(100% + 112px);
+  block-size: calc(100% + 112px);
+}
+
+.patternStar {
+  fill: var(--tile);
+  opacity: 0.14;
+}
+
+.twinkles {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.twinkle {
+  fill: var(--gold);
+  opacity: 0.5;
+}
+
+.skyline {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  inline-size: 100%;
+  block-size: 64px;
+  fill: var(--ground);
+  pointer-events: none;
+}
+
+@media screen and (min-width: 960px) {
+  .skyline {
+    block-size: 96px;
+  }
+}
+
+@media print {
+  .stars,
+  .skyline {
+    display: none;
+  }
+}
+
+/* Home only: the pattern drifts slowly (see the motion rules below). */
+.moving .field {
+  will-change: transform;
+}

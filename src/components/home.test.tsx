@@ -44,31 +44,57 @@ const click = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const page = () => document.body.textContent!;
 /** Home's one main action, whichever it is. */
 const mainActions = () =>
-  ["Calculate my zakat", "Continue"].filter((name) => link(name) !== null);
+  ["Start", "Continue"].filter((name) => link(name) !== null);
 
 describe("Home with nothing saved", () => {
-  it("shows the spec's copy and one way to start", () => {
+  it("shows the hero copy, the three points and one way to start", () => {
     render(<Home />);
     expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual([
-      "Zakat",
+      "Work out your zakat. See the rule behind every number.",
     ]);
     for (const text of [
-      "Calculate your zakat, the right way",
-      "No signup. Your data stays on this phone.",
+      "Hanafi rules for Pakistan. Gold and silver prices fill in for you, and what you type stays on this device.",
+      "Every rule links to its source",
+      "No sign-up, no account",
+      "Your zakat date and reminders in one place",
       "How zakat is calculated",
-      "Follows the Hanafi fiqh. Every rule shows its source.",
+      "The rules in this app are being reviewed by a scholar. Until then, check anything unusual with one.",
     ]) {
       expect(screen.getByText(text)).toBeDefined();
     }
-    expect(mainActions()).toEqual(["Calculate my zakat"]);
-    expect(link("Calculate my zakat")?.getAttribute("href")).toBe("/calculate");
+    expect(mainActions()).toEqual(["Start"]);
+    expect(link("Start")?.getAttribute("href")).toBe("/calculate");
+    expect(link("Read the rules")?.getAttribute("href")).toBe("/rules");
+    expect(page()).not.toContain("Welcome back");
+  });
+
+  it("explains how it works in three numbered cards", () => {
+    render(<Home />);
+    const how = screen.getByRole("heading", { name: "How it works" }).parentElement!;
+    expect(within(how).getAllByRole("listitem").slice(0, 3).map((item) => item.textContent)).toEqual([
+      "1Enter your date",
+      "2Tick what you own",
+      "3Read your result",
+    ]);
+  });
+
+  it("shows a fixed example marked as sample figures, never the person's own entries", () => {
+    draftStore.update(() => ({ ...exampleDraft(), cash: "99" }));
+    render(<Home />);
+    const card = screen.getByRole("figure", { name: "An example with sample figures" });
+    expect(card.textContent).toContain("Sample figures");
+    expect(card.textContent).toContain("Rs 1,27,232");
+    expect(card.textContent).toContain("CashRs 20,00,000");
+    expect(card.textContent).toContain("Gold 10 tolaRs 42,89,250");
+    expect(card.textContent).toContain("Debtsminus Rs 12,00,000");
+    expect(card.textContent).not.toContain("99");
   });
 
   it("shows no price date, result or zakat date", () => {
     render(<Home />);
     expect(page()).not.toContain("Prices saved for");
     expect(page()).not.toContain("Last result");
-    expect(page()).not.toContain("Your zakat date");
+    expect(page()).not.toContain("Your zakat date:");
     expect(link("Update prices")).toBeNull();
   });
 
@@ -79,9 +105,10 @@ describe("Home with nothing saved", () => {
 });
 
 describe("Home with a draft", () => {
-  it("offers Continue, to the first part of the Calculate page that needs something", () => {
+  it("welcomes the person back and offers Continue, to the first part of the Calculate page that needs something", () => {
     draftStore.update(() => ({ ...emptyDraft(), cash: "5" }));
     render(<Home />);
+    expect(page()).toContain("Welcome back");
     expect(mainActions()).toEqual(["Continue"]);
     expect(link("Continue")?.getAttribute("href")).toBe("/calculate#your-zakat-date");
     expect(screen.getByRole("button", { name: "Start again" })).toBeDefined();
@@ -111,7 +138,7 @@ describe("Home with a draft", () => {
 
     expect(draftStore.get()).toMatchObject({ cash: "", bankAccounts: [], goldItems: [] });
     expect(draftStore.get().prices).toEqual({ ...exampleDraft().prices, confirmed: null });
-    expect(mainActions()).toEqual(["Calculate my zakat"]);
+    expect(mainActions()).toEqual(["Start"]);
     expect(page()).toContain("Prices saved for 30 November 2026");
   });
 
@@ -182,19 +209,18 @@ describe("Home with a last result", () => {
     render(<Home />);
     expect(page()).toContain("Zakat due: Rs 1,05,001");
     expect(page()).toContain("Your zakat date: 20 Jumada II 1448 AH");
-    expect(mainActions()).toEqual(["Calculate my zakat"]);
+    expect(mainActions()).toEqual(["Start"]);
   });
 });
 
 describe("Home has no settings controls of its own", () => {
   it("links to the settings and the rules, and holds no backup, import, delete or theme controls", () => {
     render(<Home />);
-    expect(link("Settings")?.getAttribute("href")).toBe("/settings");
-    expect(link("Rules & Sources")?.getAttribute("href")).toBe("/rules");
+    expect(link("Read the rules")?.getAttribute("href")).toBe("/rules");
     for (const name of [
       "Save a backup file",
       "Delete all data on this device",
-      "System",
+      "Automatic",
       "Light",
       "Dark",
     ]) {

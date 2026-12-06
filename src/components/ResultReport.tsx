@@ -19,6 +19,7 @@ import { BackupButton } from "./BackupControls";
 import { BankDeductionBlock } from "./BankDeductionBlock";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import { BackLink } from "./flow-parts";
 import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
 import { DateNotices, NOT_YET_DUE } from "./DateSummaryView";
@@ -407,6 +408,9 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
     // Lets the page frame widen for two columns on large screens.
     <div className={styles.report} data-wide>
       <div className={styles.summary}>
+        <div className="no-print">
+          <BackLink href="/calculate" label="Back to my answers" />
+        </div>
         <h1 className={form.title}>{name ? `Zakat result for ${name}` : "Zakat result"}</h1>
         <ResultPanel report={report} draft={draft} firstDue={firstDue} />
         <p>

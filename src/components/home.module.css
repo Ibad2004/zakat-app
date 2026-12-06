@@ -1,34 +1,305 @@
-/* Home. Tokens only. One column on narrow screens; from 960 px the introduction
-   on the left and what is saved, with the main action, on the right. */
+/* Home. Tokens only. A deep green hero from edge to edge, then how it works and
+   what is saved. One column on narrow screens; from 960 px the introduction on
+   the left and the example card on the right. */
 .home {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding-block: 40px 88px;
+  background: var(--deep);
+  color: var(--on-panel);
+  /* On deep green the focus ring and the links are gold. */
+  --focus: var(--gold);
+}
+
+.heroInner {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "head"
-    "status"
-    "more";
-  gap: 16px;
-}
-
-.head {
-  grid-area: head;
-}
-
-.status {
-  grid-area: status;
-}
-
-.more {
-  grid-area: more;
+  gap: 32px;
+  align-items: center;
 }
 
 @media screen and (min-width: 960px) {
-  .home {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "head status"
-      "more status";
-    align-items: start;
-    gap: 16px 48px;
+  .hero {
+    padding-block: 64px 128px;
   }
+
+  .heroInner {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 64px;
+  }
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.title {
+  margin: 0;
+  color: var(--on-panel);
+  font-size: var(--text-title);
+  line-height: 1.2;
+}
+
+@media screen and (min-width: 960px) {
+  .title {
+    font-size: 2.75rem;
+  }
+}
+
+.lead {
+  margin: 0;
+  max-inline-size: 36rem;
+  color: var(--on-panel-muted);
+  font-size: 1.125rem;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.welcome {
+  margin: 0;
+  color: var(--on-panel);
+  font-weight: var(--weight-medium);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gold,
+.outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--primary-button-height);
+  padding-inline: 28px;
+  border-radius: var(--radius-button);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.gold {
+  border: 2px solid var(--cta);
+  background: var(--cta);
+  color: var(--on-cta);
+}
+
+.gold:hover {
+  color: var(--on-cta);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 -2px var(--tile);
+}
+
+.outline {
+  border: 2px solid var(--on-panel-muted);
+  background: transparent;
+  color: var(--on-panel);
+}
+
+.outline:hover {
+  border-color: var(--gold);
+  color: var(--on-panel);
+  transform: translateY(-2px);
+}
+
+.gold:active,
+.outline:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--on-panel);
+}
+
+.points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.check {
+  display: inline-flex;
+  color: var(--gold);
+}
+
+/* The example card. */
+.sample {
+  margin: 0;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.sample p {
+  margin: 0;
+}
+
+.sample .sampleTag {
+  display: inline-block;
+  margin-block-end: 12px;
+  padding: 2px 10px;
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.sampleLabel {
+  color: var(--muted);
+}
+
+.sampleFigure {
+  color: var(--ink);
+  font-size: var(--text-figure);
+  font-weight: var(--weight-strong);
+  line-height: 1.1;
+}
+
+.sampleBar {
+  display: block;
+  inline-size: 100%;
+  block-size: 12px;
+  margin-block: 16px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segCash {
+  fill: var(--accent);
+}
+
+.segGold {
+  fill: var(--gold);
+}
+
+.segDebts {
+  fill: var(--bar-third);
+}
+
+.sampleLines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.sampleLines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sampleLines dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sampleLines dd {
+  margin: 0;
+  text-align: end;
+}
+
+.dot {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+}
+
+.dotCash {
+  background: var(--accent);
+}
+
+.dotGold {
+  background: var(--gold);
+}
+
+.dotDebts {
+  background: var(--bar-third);
+}
+
+/* Below the hero. */
+.below {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.heading {
+  font-size: var(--text-heading);
+}
+
+.how {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media screen and (min-width: 720px) {
+  .how {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.howCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-weight: var(--weight-strong);
+}
+
+.howNumber {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: var(--selected-bg);
+  color: var(--accent);
+}
+
+.review {
+  margin: 0;
+  padding: 16px;
+  border-inline-start: 4px solid var(--note-line);
+  border-radius: var(--radius-input);
+  background: var(--note-bg);
+  color: var(--note-ink);
 }

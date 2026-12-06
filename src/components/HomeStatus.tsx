@@ -1,14 +1,14 @@
 "use client";
 
-// The part of Home that depends on what is saved: the price date, the last
-// result and the one main action.
+// The part of Home that depends on what is saved: the price date, the zakat
+// date, the last result and Start again. The main action is in the hero
+// (HomeActions).
 import Link from "next/link";
 import { useState } from "react";
 import { formatRupees, roundUpToRupee } from "@/lib/draft/format";
 import { todayLocal } from "@/lib/draft/zakatYear";
 import { formatGregorian, formatHijri } from "@/lib/draft/hijri";
 import {
-  continueHref,
   formsDone,
   freshDraftKeepingPrices,
   hasEnteredAnything,
@@ -88,6 +88,9 @@ export function HomeStatus() {
   const { draft, lastResult } = useAppData();
   const [asking, setAsking] = useState(false);
   if (!hydrated) return null;
+  if (!hasEnteredAnything(draft) && lastResult === null && !(draft && hasTypedPrices(draft))) {
+    return null;
+  }
 
   const started = hasEnteredAnything(draft);
   const priceDate =
@@ -111,7 +114,7 @@ export function HomeStatus() {
   const forms = draft && started ? formsDone(draft) : null;
 
   return (
-    <div className={styles.stack}>
+    <section className={styles.stack} aria-label="Saved on this device">
       {draft && started && forms && (
         <div className={styles.stack}>
           {!unchanged && (
@@ -172,16 +175,8 @@ export function HomeStatus() {
         </Card>
       )}
 
-      {!started && (
-        <Link href="/calculate" className={styles.startLink}>
-          {SPEC_COPY["cta.start"]}
-        </Link>
-      )}
       {started && !asking && (
         <div className={styles.actions}>
-          <Link href={continueHref(draft!)} className={styles.startLink}>
-            Continue
-          </Link>
           <Button variant="secondary" onClick={() => setAsking(true)}>
             Start again
           </Button>
@@ -203,6 +198,6 @@ export function HomeStatus() {
           </p>
         </ConfirmPanel>
       )}
-    </div>
+    </section>
   );
 }

@@ -40,6 +40,7 @@ export const router = {
 export const navigationMock = {
   useRouter: () => ({ push: router.push, back: router.back }),
   useSearchParams: () => new URLSearchParams(router.path.split("?")[1]),
+  usePathname: () => router.path.split(/[?#]/)[0],
 };
 
 export const linkMock = {

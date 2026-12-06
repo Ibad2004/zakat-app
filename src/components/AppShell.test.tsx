@@ -41,7 +41,7 @@ describe("AppShell", () => {
 
   it("has a header with the name and the links, and a footer with the scholar note", () => {
     renderShell();
-    expect(screen.getByRole("banner").textContent).toBe("ZakatRules & SourcesSettings");
+    expect(screen.getByRole("banner").textContent).toBe("ZakatRules and sourcesSettings");
     expect(screen.getByRole("contentinfo").textContent).toBe(SCHOLAR_NOTE);
   });
 
@@ -49,9 +49,9 @@ describe("AppShell", () => {
     renderShell();
     const header = within(screen.getByRole("banner"));
     const links = header.getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["Zakat", "Rules & Sources", "Settings"]);
+    expect(links.map((link) => link.textContent)).toEqual(["Zakat", "Rules and sources", "Settings"]);
     expect(links[0].getAttribute("href")).toBe("/");
-    expect(header.getByRole("link", { name: "Rules & Sources" }).getAttribute("href")).toBe("/rules");
+    expect(header.getByRole("link", { name: "Rules and sources" }).getAttribute("href")).toBe("/rules");
     expect(header.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
   });
 

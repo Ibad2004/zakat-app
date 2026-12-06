@@ -1,50 +1,86 @@
-// Home.
-import Link from "next/link";
-import { BrandMark } from "@/components/BrandMark";
+// Home: the hero with the main action and an example, how it works, and what
+// is saved on this device.
+import { StarPattern, Skyline } from "@/components/Decor";
 import { HOW_STEPS, SPEC_COPY } from "@/components/flow-copy";
-import styles from "@/components/form.module.css";
+import form from "@/components/form.module.css";
+import { HomeActions } from "@/components/HomeActions";
 import home from "@/components/home.module.css";
 import { HomeStatus } from "@/components/HomeStatus";
+import { SCHOLAR_REVIEW_LINE } from "@/components/review-note";
+import { CheckIcon } from "@/components/Icons";
 import { RuleLink } from "@/components/RuleLink";
+import { SampleCard } from "@/components/SampleCard";
+
+const POINTS = [
+  "Every rule links to its source",
+  "No sign-up, no account",
+  "Your zakat date and reminders in one place",
+];
+
+const HOW = ["Enter your date", "Tick what you own", "Read your result"];
 
 export default function Home() {
   return (
-    // On wide screens the introduction is on the left, and what is saved and the
-    // main action on the right.
-    <div className={home.home} data-wide>
-      <div className={home.head}>
-        <BrandMark />
-        <h1>Zakat</h1>
-        <p>Calculate your zakat, the right way</p>
-        <p className={styles.muted}>{SPEC_COPY["home.privacy"]}</p>
-      </div>
+    <div className={home.home} data-full>
+      <section className={home.hero} aria-labelledby="home-title">
+        <StarPattern moving />
+        <div className={`page-width ${home.heroInner}`}>
+          <div className={home.intro}>
+            <h1 id="home-title" className={home.title}>
+              Work out your zakat. See the rule behind every number.
+            </h1>
+            <p className={home.lead}>
+              Hanafi rules for Pakistan. Gold and silver prices fill in for you, and what you type
+              stays on this device.
+            </p>
+            <HomeActions />
+            <ul className={home.points}>
+              {POINTS.map((point) => (
+                <li key={point}>
+                  <span className={home.check}>
+                    <CheckIcon />
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <SampleCard />
+        </div>
+        <Skyline />
+      </section>
 
-      <div className={home.status}>
-        <HomeStatus />
-      </div>
-
-      <div className={`${home.more} ${styles.stack}`}>
-        <details className={styles.why}>
-          <summary>{SPEC_COPY["home.howto"]}</summary>
-          <ol>
-            {HOW_STEPS.map((step) => (
-              <li key={step}>{step}</li>
+      <div className={`page-width ${home.below}`}>
+        <section aria-labelledby="how-title">
+          <h2 id="how-title" className={home.heading}>
+            How it works
+          </h2>
+          <ol className={home.how}>
+            {HOW.map((step, index) => (
+              <li key={step} className={home.howCard}>
+                <span className={home.howNumber} aria-hidden="true">
+                  {index + 1}
+                </span>
+                <span>{step}</span>
+              </li>
             ))}
           </ol>
-          <p>
-            <RuleLink id="7" />
-          </p>
-        </details>
-        <p className={styles.muted}>{SPEC_COPY["home.fiqh"]}</p>
+          <details className={form.why}>
+            <summary>{SPEC_COPY["home.howto"]}</summary>
+            <ol>
+              {HOW_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <p>
+              <RuleLink id="7" />
+            </p>
+          </details>
+        </section>
 
-        <nav aria-label="More" className={styles.actions}>
-          <Link href="/rules" className={styles.editLink}>
-            Rules &amp; Sources
-          </Link>
-          <Link href="/settings" className={styles.editLink}>
-            Settings
-          </Link>
-        </nav>
+        <HomeStatus />
+
+        <p className={home.review}>{SCHOLAR_REVIEW_LINE}</p>
       </div>
     </div>
   );

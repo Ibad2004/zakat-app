@@ -98,7 +98,7 @@ const ready = (
 describe("the whole flow", () => {
   it("goes from Home to the Calculate page and on to the result, keeping answers when going back", () => {
     open("/");
-    fireEvent.click(screen.getByRole("link", { name: "Calculate my zakat" }));
+    fireEvent.click(screen.getByRole("link", { name: "Start" }));
     expect(router.path).toBe("/calculate");
     expect(title()).toBe("Calculate your zakat");
 
