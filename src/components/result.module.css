@@ -8,12 +8,25 @@
   gap: 16px;
 }
 
-/* Section 3: two columns from 960 px, summary first and ledger beside it. */
+/* Section 3: two columns from 960 px, the breakdown on the left and the summary
+   and actions beside it. The summary stays first for screen readers, keyboards
+   and paper. */
 @media screen and (min-width: 960px) {
   .report {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr) var(--side-width);
+    column-gap: 32px;
     align-items: start;
+  }
+
+  .summary {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .ledger {
+    grid-column: 1;
+    grid-row: 1;
   }
 }
 

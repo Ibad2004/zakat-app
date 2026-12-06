@@ -46,6 +46,7 @@
   --text-figure: 2.875rem; /* 46px */
   --text-title: 2.125rem; /* 34px */
   --text-title-step: 1.625rem; /* 26px */
+  --text-heading: 1.25rem; /* 20px, a part of a page */
   --text-section: 1rem; /* 16px */
   --text-body: 1rem; /* 16px */
   --text-small: 0.8125rem; /* 13px, the smallest size */
@@ -53,9 +54,12 @@
   --weight-medium: 500;
   --weight-strong: 600;
 
-  /* Section 3 */
-  --page-padding: clamp(16px, 5vw, 20px);
-  --column-width: 560px;
+  /* Section 3. A web app first: wide pages use up to --page-max, and stop
+     growing there, centred. Pages of reading use --column-width. */
+  --page-padding: clamp(16px, 3vw, 32px);
+  --page-max: 1200px;
+  --column-width: 720px;
+  --side-width: 360px;
   --radius-card: 16px;
   --radius-input: 12px;
   --radius-button: 14px;
@@ -164,7 +168,9 @@ body {
 
 h1,
 h2,
-h3 {
+h3,
+h4,
+h5 {
   margin-block: 0 0.5em;
   color: var(--accent);
   font-weight: var(--weight-strong);
@@ -175,13 +181,18 @@ h1 {
   font-size: var(--text-title);
 }
 
-h2 {
+h2,
+h3,
+h4,
+h5 {
   font-size: var(--text-section);
 }
 
 h1:lang(ur),
 h2:lang(ur),
-h3:lang(ur) {
+h3:lang(ur),
+h4:lang(ur),
+h5:lang(ur) {
   line-height: var(--line-height-urdu);
 }
 

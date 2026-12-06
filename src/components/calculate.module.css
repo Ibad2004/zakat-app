@@ -1,0 +1,106 @@
+/* The Calculate page. Tokens only.
+   Narrow screens: one column, and of the summary only the "Zakat so far" bar,
+   kept at the bottom of the screen while the page scrolls under it.
+   From 960 px: the form on the left and the summary beside it, kept in view. */
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+.section {
+  scroll-margin-block: 16px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-heading);
+}
+
+/* Narrow: the bar stays at the bottom of the screen, inside the page, so it never
+   covers the Calculate button or the footer. */
+.side {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block-end: 8px;
+  background: var(--ground);
+}
+
+.sideDetails {
+  display: none;
+}
+
+.sideDetails section {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.sideDetails h2 {
+  margin: 0;
+}
+
+.sideDetails p {
+  margin: 0;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lines small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.lineTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media screen and (min-width: 960px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) var(--side-width);
+    gap: 32px;
+  }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    inset-block: 16px auto;
+    max-block-size: calc(100vh - 32px);
+    overflow-y: auto;
+    padding-block-end: 0;
+  }
+
+  .sideDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media print {
+  .side {
+    position: static;
+  }
+}

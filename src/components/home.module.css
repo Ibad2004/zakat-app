@@ -1,0 +1,34 @@
+/* Home. Tokens only. One column on narrow screens; from 960 px the introduction
+   on the left and what is saved, with the main action, on the right. */
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "status"
+    "more";
+  gap: 16px;
+}
+
+.head {
+  grid-area: head;
+}
+
+.status {
+  grid-area: status;
+}
+
+.more {
+  grid-area: more;
+}
+
+@media screen and (min-width: 960px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "head status"
+      "more status";
+    align-items: start;
+    gap: 16px 48px;
+  }
+}
