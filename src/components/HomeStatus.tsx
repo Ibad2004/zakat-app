@@ -15,7 +15,7 @@ import {
   hasTypedPrices,
 } from "@/lib/draft/progress";
 import { formatDateTime } from "@/lib/rates/auto/labels";
-import { stepHref } from "@/lib/draft/steps";
+import { sectionHref } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { parseHijriDate, priceDateWarning } from "@/lib/draft/validate";
@@ -131,7 +131,7 @@ export function HomeStatus() {
         <div className={warning ? styles.note : undefined}>
           <p>Prices saved for {formatGregorian(priceDate)}</p>
           {warning && <p>{warning}</p>}
-          <Link href={stepHref("prices")} className={styles.editLink}>
+          <Link href={sectionHref("prices")} className={styles.editLink}>
             Update prices
           </Link>
         </div>
@@ -173,7 +173,7 @@ export function HomeStatus() {
       )}
 
       {!started && (
-        <Link href="/setup" className={styles.startLink}>
+        <Link href="/calculate" className={styles.startLink}>
           {SPEC_COPY["cta.start"]}
         </Link>
       )}

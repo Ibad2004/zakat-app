@@ -38,12 +38,21 @@ export function securityHeaders(development: boolean) {
   ];
 }
 
+/**
+ * The pages the Calculate page replaced: the date, the tiles, one page per form
+ * and Review. A bookmark to any of them opens the Calculate page.
+ */
+export const OLD_PAGES = ["/setup", "/owned", "/wizard", "/wizard/:step*", "/review"] as const;
+
 const nextConfig: NextConfig = {
   // Stops the dev server from writing extra instruction files into the project.
   agentRules: false,
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders(process.env.NODE_ENV !== "production") }];
+  },
+  async redirects() {
+    return OLD_PAGES.map((source) => ({ source, destination: "/calculate", permanent: true }));
   },
 };
 

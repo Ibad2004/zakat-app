@@ -53,8 +53,9 @@ export function createDraftStore(storage: DraftStorage) {
       notify();
     },
     /**
-     * Notes the page the person is on, for Continue. It does not count as a change,
-     * and it does not start a draft by itself.
+     * Notes the part of the Calculate page the person is working in, for
+     * Continue. It does not count as a change, and it does not start a draft by
+     * itself.
      */
     visit(step: LastStep): void {
       const draft = storage.load();

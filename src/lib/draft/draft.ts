@@ -142,8 +142,11 @@ export interface PricesDraft {
   confirmed: string | null;
 }
 
-/** The pages Continue can open, besides the forms. */
-export type LastStep = AssetStepId | "prices" | "setup" | "owned" | "review";
+/**
+ * The part of the Calculate page last worked in, which Continue opens: the date
+ * ("setup"), the tiles ("owned"), a form, or the prices.
+ */
+export type LastStep = AssetStepId | "prices" | "setup" | "owned";
 
 /** The wizard steps that hold answers. Each can be answered with "I have none". */
 export type AssetStepId =

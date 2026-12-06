@@ -5,7 +5,7 @@ import type { AssetStepId, Draft } from "../draft/draft";
 import { hasEntries } from "../draft/items";
 import type { Status } from "../zakat/types";
 
-export const DATA_VERSION = 6;
+export const DATA_VERSION = 7;
 
 // Far above anything the screens can produce. Text inputs stop at 200.
 const text = () => z.string().max(1000);
@@ -159,7 +159,7 @@ const priceOrigin = z.strictObject({
   fetchedAt: z.iso.datetime({ offset: true }).nullable(),
 });
 
-const lastSteps = [
+const lastStepsV5 = [
   "cash",
   "bank",
   "gold",
@@ -189,7 +189,7 @@ const draftShapeV5 = draftShapeV4.extend({
       silver: priceOrigin,
     }),
   }),
-  lastStep: z.enum(lastSteps).nullable(),
+  lastStep: z.enum(lastStepsV5).nullable(),
   lastChanged: z.iso.datetime({ offset: true }).nullable(),
 });
 
@@ -198,11 +198,19 @@ const draftShapeV5 = draftShapeV4.extend({
  * nisab was first owned), that day, and the Gregorian dates typed for it and
  * for the new start date.
  */
-const draftShape = draftShapeV5.extend({
+const draftShapeV6 = draftShapeV5.extend({
   dateChoice: z.enum(["know", "first-owned"]),
   firstOwnedDate: z.strictObject(hijriFields),
   firstOwnedGregorian: z.strictObject(hijriFields),
   newStartGregorian: z.strictObject(hijriFields),
+});
+
+/**
+ * Version 7: one Calculate page. The last part worked in is a part of that
+ * page, so Review is no longer one of them.
+ */
+const draftShape = draftShapeV6.extend({
+  lastStep: z.enum(lastStepsV5.filter((step) => step !== "review")).nullable(),
 });
 
 /** Two items with one id would be edited together. */
@@ -318,9 +326,11 @@ function withDraft(
 
 /**
  * Brings saved data or a backup from an older version to the current one. Every
- * answer is kept. From version 5 the zakat date counts as given directly, with
- * no first-owned day. From version 4 every saved price has source "user", and no last
- * page or last change time is known. From version 3 the tiles that already have
+ * answer is kept. From version 6 a draft with entries and no tiles ticked has
+ * the tiles with data ticked, and a last page of Review is forgotten. From
+ * version 5 the zakat date counts as given directly, with no first-owned day.
+ * From version 4 every saved price has source "user", and no last page or last
+ * change time is known. From version 3 the tiles that already have
  * data are ticked. From version 1 the new steps are left unanswered. From version
  * 2 an instalment debt has no frequency yet, and the bank question is unanswered.
  * A value that is not a sound older version is returned as it is, so that the
@@ -372,12 +382,22 @@ export function upgrade(value: unknown): unknown {
   if (versionOf(current) === 5) {
     // A saved draft has its zakat date already, so it was given as the date itself.
     const empty = () => ({ day: "", month: "", year: "" });
-    current = withDraft(current, DATA_VERSION, draftShapeV5, (draft) => ({
+    current = withDraft(current, 6, draftShapeV5, (draft) => ({
       ...draft,
       dateChoice: "know",
       firstOwnedDate: empty(),
       firstOwnedGregorian: empty(),
       newStartGregorian: empty(),
+    }));
+  }
+  if (versionOf(current) === 6) {
+    // The Calculate page shows only the ticked forms, so a draft with entries and
+    // no ticks has the tiles with data ticked, as from version 3. Review is no
+    // longer a page to come back to.
+    current = withDraft(current, DATA_VERSION, draftShapeV6, (draft) => ({
+      ...draft,
+      owned: draft.owned ?? tilesWithData(draft),
+      lastStep: draft.lastStep === "review" ? null : draft.lastStep,
     }));
   }
   return current;

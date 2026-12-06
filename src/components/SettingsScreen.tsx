@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { formatGregorian } from "@/lib/draft/hijri";
 import { hasTypedPrices } from "@/lib/draft/progress";
-import { stepHref } from "@/lib/draft/steps";
+import { sectionHref } from "@/lib/draft/steps";
 import { priceDateWarning } from "@/lib/draft/validate";
 import { APP_VERSION } from "@/lib/storage/backup";
 import { useAppData, useHydrated } from "@/lib/storage/useStorage";
@@ -31,14 +31,14 @@ function SavedPrices() {
     <div className={styles.stack}>
       <p>Prices saved for {formatGregorian(date)}</p>
       {warning && <p className={styles.note}>{warning}</p>}
-      <Link href={stepHref("prices")} className={styles.editLink}>
+      <Link href={sectionHref("prices")} className={styles.editLink}>
         Update prices
       </Link>
     </div>
   ) : (
     <div className={styles.stack}>
       <p>No prices saved yet.</p>
-      <Link href={stepHref("prices")} className={styles.editLink}>
+      <Link href={sectionHref("prices")} className={styles.editLink}>
         Enter prices
       </Link>
     </div>
