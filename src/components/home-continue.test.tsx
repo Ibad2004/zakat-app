@@ -1,20 +1,20 @@
 // The header link, Continue opening the last page visited, and the lines on Home
 // about what is saved.
 import { readFileSync } from "node:fs";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
 import { emptyDraft, type Draft, type LastStep } from "@/lib/draft/draft";
 import { continueHref, formsDone } from "@/lib/draft/progress";
 import { draftStore } from "@/lib/draft/store";
-import { exampleDraft } from "@/lib/draft/test-helpers";
+import { confirmPrices, exampleDraft } from "@/lib/draft/test-helpers";
 import { toEngineInput } from "@/lib/draft/toEngineInput";
 import { appStorage } from "@/lib/storage/appStorage";
 import { inputFingerprint } from "@/lib/storage/result";
 import { mockSystemTheme } from "@/lib/theme/test-helpers";
 import { AppShell } from "./AppShell";
-import { WizardRoute } from "./FlowRoutes";
+import { CalculateScreen } from "./CalculateScreen";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -76,52 +76,57 @@ const started = (changes: Partial<Draft> = {}): Draft => ({
 });
 
 describe("Continue", () => {
-  it("opens the first unfinished step when no page was recorded", () => {
-    expect(continueHref(started())).toBe("/wizard/bank");
+  it("opens the Calculate page at the first unfinished part when no part was recorded", () => {
+    expect(continueHref(started())).toBe("/calculate#form-bank");
   });
 
   it.each<[LastStep, string]>([
-    ["cash", "/wizard/cash"],
-    ["gold", "/wizard/gold"],
-    ["prices", "/wizard/prices"],
-    ["owned", "/owned"],
-    ["setup", "/setup"],
-  ])("opens the page last visited: %s", (lastStep, href) => {
+    ["cash", "/calculate#form-cash"],
+    ["gold", "/calculate#form-gold"],
+    ["prices", "/calculate#prices"],
+    ["owned", "/calculate#what-you-own"],
+    ["setup", "/calculate#your-zakat-date"],
+  ])("opens the Calculate page at the part last worked in: %s", (lastStep, href) => {
     expect(continueHref(started({ lastStep }))).toBe(href);
   });
 
-  it("opens the review when that was the last page and nothing is unfinished", () => {
-    expect(continueHref({ ...exampleDraft(), lastStep: "review" })).toBe("/review");
+  it("opens the top of the Calculate page when nothing is unfinished and no part was recorded", () => {
+    const done = confirmPrices(exampleDraft({ owned: { cash: true, bank: true, gold: true } }));
+    expect(continueHref(done)).toBe("/calculate");
   });
 
-  it("falls back to the first unfinished step when the review was the last page but something is unfinished", () => {
-    expect(continueHref(started({ lastStep: "review" }))).toBe("/wizard/bank");
+  it("asks for the tiles first when nothing is ticked yet", () => {
+    expect(continueHref({ ...exampleDraft(), owned: null })).toBe("/calculate#what-you-own");
   });
 
   it("falls back to the first unfinished step when the form is no longer ticked", () => {
     const draft = started({ lastStep: "gold", owned: { cash: true, bank: true } });
-    expect(continueHref(draft)).toBe("/wizard/bank");
+    expect(continueHref(draft)).toBe("/calculate#form-bank");
   });
 
   it("still opens a form that is ticked, even when an earlier one is unfinished", () => {
-    expect(continueHref(started({ lastStep: "gold" }))).toBe("/wizard/gold");
+    expect(continueHref(started({ lastStep: "gold" }))).toBe("/calculate#form-gold");
   });
 });
 
 describe("recording the last page", () => {
-  it("notes the step the person opens, without counting it as a change", () => {
+  it("notes the part of the page the person works in, without counting it as a change", () => {
     draftStore.update(() => started({ lastChanged: "2026-11-30T09:00:00.000Z" }));
     const before = draftStore.get();
-    render(<WizardRoute stepId="gold" />);
+    render(<CalculateScreen />);
+    fireEvent.focus(within(document.getElementById("form-gold")!).getAllByRole("button")[0]);
     const after = draftStore.get();
     expect(after.lastStep).toBe("gold");
     expect(after.lastChanged).toBe(before.lastChanged);
-    expect(continueHref(after)).toBe("/wizard/gold");
+    expect(continueHref(after)).toBe("/calculate#form-gold");
+
+    fireEvent.focus(within(document.getElementById("prices")!).getAllByRole("button")[0]);
+    expect(draftStore.get().lastStep).toBe("prices");
   });
 
   it("does not start a draft by itself", () => {
     expect(draftStore.hasDraft()).toBe(false);
-    render(<WizardRoute stepId="gold" />);
+    render(<CalculateScreen />);
     expect(draftStore.hasDraft()).toBe(false);
   });
 
@@ -135,7 +140,7 @@ describe("recording the last page", () => {
   it("is what the Continue button on Home opens", () => {
     draftStore.update(() => started({ lastStep: "gold" }));
     render(<Home />);
-    expect(screen.getByRole("link", { name: "Continue" }).getAttribute("href")).toBe("/wizard/gold");
+    expect(screen.getByRole("link", { name: "Continue" }).getAttribute("href")).toBe("/calculate#form-gold");
   });
 });
 

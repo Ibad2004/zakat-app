@@ -89,7 +89,7 @@ describe("page information", () => {
   });
 
   it("gives every page a short title of its own, with no brand repeated", () => {
-    for (const file of ["result", "review", "setup", "rules", "settings"]) {
+    for (const file of ["result", "calculate", "rules", "settings"]) {
       const source = readFileSync(`src/app/${file}/page.tsx`, "utf8");
       expect(source, file).toMatch(/title: "[^"·]+"/);
     }

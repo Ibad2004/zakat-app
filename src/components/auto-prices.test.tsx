@@ -10,7 +10,7 @@ import { pricesConfirmed, readPrices } from "@/lib/draft/validate";
 import type { PriceEntries, PriceEntry, PricesResponse } from "@/lib/rates/auto/types";
 import { appStorage } from "@/lib/storage/appStorage";
 import { LAST_PRICES_KEY } from "@/lib/storage/lastPrices";
-import { WizardRoute } from "./FlowRoutes";
+import { CalculateScreen } from "./CalculateScreen";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -65,7 +65,7 @@ const noPrices = (changes: Partial<Draft> = {}): Draft => ({
 });
 
 const prepare = (draft: Draft) => draftStore.update(() => draft);
-const open = () => render(<WizardRoute stepId="prices" />);
+const open = () => render(<CalculateScreen />);
 const settle = () => act(async () => {});
 const page = () => document.body.textContent!;
 
@@ -154,9 +154,15 @@ describe("automatic prices on the Prices step", () => {
     expect(page()).toMatch(
       /International estimate from MetalCharts, 30 Nov 2026, \d{1,2}:\d{2} (am|pm)\. Usually lower than the local rate\. Confirm with your jeweller\./,
     );
-    const links = screen.getAllByRole("link", { name: "Metal prices by MetalCharts" });
-    expect(links).toHaveLength(1);
-    expect(links[0].getAttribute("href")).toBe("https://metalcharts.org");
+    // Once under the prices, and once in the summary beside the page, which shows them too.
+    for (const place of [
+      screen.getByRole("region", { name: "Gold and silver prices" }),
+      screen.getByRole("complementary", { name: "Summary" }),
+    ]) {
+      const links = within(place).getAllByRole("link", { name: "Metal prices by MetalCharts" });
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute("href")).toBe("https://metalcharts.org");
+    }
   });
 
   it("shows no MetalCharts link with prices from another source", async () => {

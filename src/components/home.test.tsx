@@ -61,7 +61,7 @@ describe("Home with nothing saved", () => {
       expect(screen.getByText(text)).toBeDefined();
     }
     expect(mainActions()).toEqual(["Calculate my zakat"]);
-    expect(link("Calculate my zakat")?.getAttribute("href")).toBe("/setup");
+    expect(link("Calculate my zakat")?.getAttribute("href")).toBe("/calculate");
   });
 
   it("shows no price date, result or zakat date", () => {
@@ -79,18 +79,18 @@ describe("Home with nothing saved", () => {
 });
 
 describe("Home with a draft", () => {
-  it("offers Continue, to the first screen that needs something", () => {
+  it("offers Continue, to the first part of the Calculate page that needs something", () => {
     draftStore.update(() => ({ ...emptyDraft(), cash: "5" }));
     render(<Home />);
     expect(mainActions()).toEqual(["Continue"]);
-    expect(link("Continue")?.getAttribute("href")).toBe("/setup");
+    expect(link("Continue")?.getAttribute("href")).toBe("/calculate#your-zakat-date");
     expect(screen.getByRole("button", { name: "Start again" })).toBeDefined();
   });
 
-  it("continues to the review when everything is filled in", () => {
-    draftStore.update(() => exampleDraft());
+  it("continues to the Calculate page when everything is filled in", () => {
+    draftStore.update(() => exampleDraft({ owned: { cash: true, bank: true, gold: true } }));
     render(<Home />);
-    expect(link("Continue")?.getAttribute("href")).toBe("/review");
+    expect(link("Continue")?.getAttribute("href")).toBe("/calculate");
     expect(page()).toContain("Your zakat date: 20 Jumada II 1448 AH");
   });
 
@@ -120,7 +120,7 @@ describe("Home with a draft", () => {
     render(<Home />);
     const date = screen.getByText("Prices saved for 30 November 2026");
     expect(date.parentElement?.className).toBe("");
-    expect(link("Update prices")?.getAttribute("href")).toBe("/wizard/prices");
+    expect(link("Update prices")?.getAttribute("href")).toBe("/calculate#prices");
   });
 
   it("uses the warning style when the price date is not the zakat date", () => {

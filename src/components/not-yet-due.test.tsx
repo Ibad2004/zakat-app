@@ -22,7 +22,7 @@ import { RULE_QUOTES } from "./flow-copy";
 import { PrintLinksProvider } from "./PrintLinks";
 import { ResultReport } from "./ResultReport";
 import { ResultScreen } from "./ResultScreen";
-import { ReviewScreen } from "./ReviewScreen";
+import { CalculateScreen } from "./CalculateScreen";
 import { ZakatSoFar } from "./ZakatSoFar";
 
 vi.mock("next/navigation", () => ({
@@ -370,14 +370,14 @@ describe("Home's last result", () => {
   });
 });
 
-describe("the Review screen", () => {
+describe("the zakat date part of the Calculate page, which Review used to repeat", () => {
   const showReview = (draft: Draft) => {
     draftStore.update(() => draft);
-    render(<ReviewScreen />);
-    return screen.getByRole("heading", { name: "Zakat date" }).closest("section")!.textContent!;
+    render(<CalculateScreen />);
+    return screen.getByRole("region", { name: "Your zakat date" }).textContent!;
   };
 
-  it("says zakat is not due yet in the zakat date section, as the date step does", () => {
+  it("says zakat is not due yet, with the first due date and section 1", () => {
     const text = showReview(notYet());
     expect(text).toContain("Zakat is not due yet.");
     expect(text).toMatch(FIRST_DUE);

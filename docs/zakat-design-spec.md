@@ -93,12 +93,14 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 
 - **Latin:** IBM Plex Sans 400, 500, 600 (Google Fonts). Always `font-variant-numeric: tabular-nums` on money and weights, so columns line up.
 - **Urdu:** Noto Nastaliq Urdu 400, 600. Line-height **2.1–2.2** (Nastaliq needs the height). Numbers inside Urdu text stay in Latin digits, wrapped in `dir="ltr"`.
-- Scale (px): result figure 46/600 · page title 34 (Home) or 26 (wizard)/600 · section title 16/600 · body 15–16/400 · small 13/400. Never below 13.
+- Scale (px): result figure 46/600 · page title 34 (Home) or 26 (Calculate)/600 · section title 16/600 · body 15–16/400 · small 13/400. Never below 13.
 - Sentence case everywhere. No all-caps labels.
 
 ## 3. Layout
 
-- Mobile-first, single column, 16–20 px side padding. Desktop: same column, max-width 560 px, centred; the result report may use two columns at ≥ 960 px (summary panel left, ledger right).
+- Mobile-first, single column, side padding 16–32 px (`--page-padding`). The header is full width: the name and Home link on the left, Rules & Sources and Settings on the right.
+- Wide pages (Home, Calculate, Result) use up to 1200 px (`--page-max`), centred on very wide monitors. Other pages keep a 720 px reading column.
+- From 960 px, Calculate puts the form on the left and a sticky summary panel of 360 px (`--side-width`) on the right; Result puts the breakdown on the left and the summary and actions on the right; Home puts the status beside the introduction. Below 960 px everything is one column, and on Calculate only the Zakat so far bar remains, fixed to the bottom of the screen.
 - Radii: cards 16, list items and inputs 10–12, buttons 14, pills 22.
 - Touch targets ≥ 44 × 44 px; primary buttons 52–60 px tall, at the bottom of the screen.
 - Urdu: the whole layout mirrors with `dir="rtl"` (logical CSS properties: `margin-inline`, `padding-inline`, `text-align: start`).
@@ -108,7 +110,9 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 - **Brand mark:** an 8-point star (two squares, one rotated 45°) in the button colour with a ground-coloured centre dot.
 - **Language pill:** shows the *other* language ("اردو" / "English").
 - **Price confirmation:** rows (label left, value right) showing each typed price both per tola and per gram, for the user to confirm. Gold values in `--gold`.
-- **Wizard header:** back button (icon, `aria-label="Back"`), "Step N of 12: <topic>", and a 12-segment progress bar.
+- **Back link:** an arrow and the word Back. On Calculate it goes to Home.
+- **Form part:** one form under "Your details", with its question as a heading, a Skip button, and a thin divider above it. A skipped form shows one line and "Fill in … after all".
+- **Error summary:** at the top of Calculate after a failed Calculate, one link per problem, each moving focus to its field.
 - **Item list row:** name + detail (karat, weight) on the left, value on the right.
 - **Segmented control:** real `<button>`s with `aria-pressed`, inside `role="group"` with a label.
 - **"Why?" disclosure:** a `<details>` element that explains the rule and links to its source.
@@ -119,12 +123,14 @@ The app follows the phone's setting (`prefers-color-scheme`), and Settings offer
 ## 5. Screens (v1)
 
 1. **Home:** brand, language pill, title, privacy line, the saved price date with a link to update prices, "Calculate my zakat", "How zakat is calculated", and the Hanafi line. A returning user also sees their zakat date and their last result.
-2. **Setup:** who it's for (me or a family member), the zakat date (Hijri) with help text.
-3. **Rates:** type today's price for each karat you hold, plus silver. Choose per tola or per gram, and market or buy-back. Show each price in both units for the user to confirm. Show the price date, and a warning when the price date is not the zakat date.
-4. **Wizard, 12 steps:** cash, bank, gold, silver, business stock, money owed to you, shares and prize bonds, plots, committee (BC), provident fund, debts, bank deduction. Each step has "I have no …" and "Next: …". Item steps show a running total (add "Gold so far: Rs …" under the list).
-5. **Review:** everything entered, grouped, each line editable.
-6. **Result report:** panel, bank-deduction note, "What you own", "Not counted", "Debts subtracted", "How it adds up", rates used, actions, the Hanafi line.
-7. **Payments, Family, Rules & Sources, Settings, CZ-50 info.**
+2. **Calculate** (one page, in this order):
+   1. **Your zakat date:** the zakat date (Hijri or Gregorian) with help text, and what the app understood.
+   2. **What do you own?:** the tiles. Unticking a tile with entries asks first.
+   3. **Your details:** the twelve forms (cash, bank, gold, silver, business stock, money owed to you, shares and prize bonds, plots, committee (BC), provident fund, debts, bank deduction), only the ticked ones, under Money / Investments and business / Owed and owing. Each has Skip ("I have no …"), which asks first when the form has entries. Item forms show a running total ("Gold so far: Rs …").
+   4. **Rates:** type today's price for each karat you hold, plus silver. Choose per tola or per gram, and market or buy-back. Show each price in both units for the user to confirm. Show the price date, and a warning when the price date is not the zakat date.
+   5. **Calculate** button. The summary panel replaces the old Review screen: every answer stays editable in place.
+3. **Result report:** panel, bank-deduction note, "What you own", "Not counted", "Debts subtracted", "How it adds up", rates used, actions, the Hanafi line.
+4. **Payments, Family, Rules & Sources, Settings, CZ-50 info.**
 
 ## 6. Copy (key strings)
 

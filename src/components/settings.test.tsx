@@ -106,7 +106,7 @@ describe("the saved prices", () => {
     draftStore.update(() => exampleDraft());
     render(<SettingsScreen />);
     expect(page()).toContain("Prices saved for 30 November 2026");
-    expect(link("Update prices")?.getAttribute("href")).toBe("/wizard/prices");
+    expect(link("Update prices")?.getAttribute("href")).toBe("/calculate#prices");
   });
 
   it("shows no date when no price is saved", () => {

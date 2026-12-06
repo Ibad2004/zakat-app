@@ -290,7 +290,7 @@ describe("what the two undecided results ask for", () => {
     expect(panel().textContent).toContain("New start date you entered: 1 Muharram 1448 AH");
     expect(
       screen.getByRole("link", { name: "Change the new start date" }).getAttribute("href"),
-    ).toBe("/setup?from=review");
+    ).toBe("/calculate#your-zakat-date");
   });
 
   it("asks for the new start date when there is none", () => {
@@ -377,7 +377,7 @@ describe("the result screen", () => {
       screen
         .getByRole("link", { name: "Cash: Enter a number, like 2 or 2.5" })
         .getAttribute("href"),
-    ).toBe("/wizard/cash?from=review");
+    ).toBe("/calculate#form-cash");
     expect(screen.queryByRole("region", { name: "Result" })).toBeNull();
     expect(appStorage.get().lastResult).toBeNull();
   });

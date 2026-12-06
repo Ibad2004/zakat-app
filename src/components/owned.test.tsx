@@ -1,85 +1,61 @@
-// "What do you own?", the forms that follow it, skipping, the Zakat so far bar,
-// the silver price, and typing the date in either calendar.
+// "What do you own?", the forms that follow it on the Calculate page, skipping,
+// Zakat so far, the silver price, and typing the date in either calendar.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useSyncExternalStore, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { emptyDraft, emptyOrigins } from "@/lib/draft/draft";
-import type { StepId } from "@/lib/draft/steps";
+import { emptyDraft, emptyOrigins, type AssetStepId } from "@/lib/draft/draft";
 import { draftStore } from "@/lib/draft/store";
 import { confirmPrices, exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
 import { appStorage } from "@/lib/storage/appStorage";
-import { OwnedRoute, SetupRoute, WizardRoute } from "./FlowRoutes";
+import { STEP_COPY } from "./flow-copy";
 import { ResultScreen } from "./ResultScreen";
-import { ReviewScreen } from "./ReviewScreen";
+import { router, TestApp } from "./test-app";
 
-const router = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = {
-    path: "/owned",
-    push(path: string) {
-      state.path = path;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-  };
-  return state;
-});
+vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
+vi.mock("next/link", async () => (await import("./test-router")).linkMock);
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: router.push }),
-  useSearchParams: () => new URLSearchParams(router.path.split("?")[1]),
-}));
-
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: ComponentProps<"a">) => (
-    <a
-      {...rest}
-      href={href}
-      onClick={(event) => {
-        event.preventDefault();
-        router.push(String(href));
-      }}
-    >
-      {children}
-    </a>
-  ),
-}));
-
-function App() {
-  const path = useSyncExternalStore(router.subscribe, () => router.path);
-  const route = path.split("?")[0];
-  if (route === "/setup") return <SetupRoute />;
-  if (route === "/owned") return <OwnedRoute />;
-  if (route === "/review") return <ReviewScreen />;
-  if (route === "/result") return <ResultScreen />;
-  return <WizardRoute stepId={route.replace("/wizard/", "") as StepId} />;
-}
-
-const open = (path: string) => {
-  router.path = path;
-  return render(<App />);
+const open = (path = "/calculate") => {
+  router.start(path);
+  return render(<TestApp result={<ResultScreen />} />);
 };
 
 beforeEach(() => {
   window.localStorage.clear();
   appStorage.reload();
   draftStore.reset();
+  // jsdom has no scrolling.
+  Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
+});
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 const page = () => document.body.textContent!;
 const pressed = (name: string) => button(name).getAttribute("aria-pressed");
 const bar = () => screen.getByRole("region", { name: "Zakat so far" });
-const done = () =>
-  `${document.querySelectorAll("[data-done=true]").length}/${document.querySelectorAll("[data-done]").length}`;
+const tiles = () => screen.getByRole("region", { name: "What do you own?" });
+const dateSection = () => screen.getByRole("region", { name: "Your zakat date" });
+const inDate = (label: string | RegExp) => within(dateSection()).getByLabelText(label);
+const typeInDate = (label: string | RegExp, value: string) =>
+  fireEvent.change(inDate(label), { target: { value } });
+const form = (step: AssetStepId) => document.getElementById(`form-${step}`);
+/** The titles of the forms under "Your details", in order. */
+const formTitles = () =>
+  within(screen.getByRole("region", { name: "Your details" }))
+    .queryAllByRole("heading", { level: 4 })
+    .map((heading) => heading.textContent);
+/** The group headings under "Your details". */
+const groupTitles = () =>
+  within(screen.getByRole("region", { name: "Your details" }))
+    .getAllByRole("heading", { level: 3 })
+    .map((heading) => heading.textContent)
+    .filter((text) => ["Money", "Investments and business", "Owed and owing"].includes(text!));
+const skipOn = (step: AssetStepId) =>
+  within(form(step)!).getByRole("button", { name: /^Skip/ });
 
 /** A date and the answers that every flow needs, with nothing owned yet. */
 const dated = () =>
@@ -92,17 +68,19 @@ const dated = () =>
   });
 
 describe("the tiles", () => {
-  it("are toggle buttons in four groups, two to a row", () => {
-    open("/owned");
-    expect(title()).toBe("What do you own?");
-    const groups = screen.getAllByRole("group").map((g) => within(g).queryAllByRole("button"));
+  it("are toggle buttons in four groups, two to a row, on the Calculate page", () => {
+    open();
+    expect(screen.getByRole("heading", { level: 2, name: "What do you own?" })).toBeDefined();
+    const groups = within(tiles())
+      .getAllByRole("group")
+      .map((g) => within(g).queryAllByRole("button"));
     expect(groups.map((buttons) => buttons.length)).toEqual([4, 4, 2, 2]);
     for (const tile of groups.flat()) expect(tile.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getAllByText(/^(Money|Investments|Owed to you|What you owe)$/)).toHaveLength(4);
+    expect(within(tiles()).getAllByText(/^(Money|Investments|Owed to you|What you owe)$/)).toHaveLength(4);
   });
 
   it("show how many are selected, and Clear all", () => {
-    open("/owned");
+    open();
     expect(screen.getByText("0 selected")).toBeDefined();
     expect((button("Clear all") as HTMLButtonElement).disabled).toBe(true);
 
@@ -122,143 +100,129 @@ describe("the tiles", () => {
   });
 
   it("have an info tile that is not selectable, and links to the rule", () => {
-    open("/owned");
-    expect(screen.getByText("Things you use yourself")).toBeDefined();
+    open();
+    expect(within(tiles()).getByText("Things you use yourself")).toBeDefined();
     expect(
-      screen.getByText(
+      within(tiles()).getByText(
         "Things you use yourself, such as your house, car, clothes and phone, are not counted.",
       ),
     ).toBeDefined();
     // Not one of the twelve toggles.
     expect(screen.queryByRole("button", { name: /Things you use yourself/ })).toBeNull();
-    const link = screen.getByRole("link", { name: "Section 4" });
+    const link = within(tiles()).getByRole("link", { name: "Section 4" });
     expect(link.getAttribute("href")).toBe("/rules#4-what-is-not-counted");
   });
 
   it("do not claim that cars bought to resell are goods to sell, which the rules do not say", () => {
-    open("/owned");
-    expect(page()).not.toMatch(/cars? bought/i);
-    expect(page()).not.toContain("cars");
+    open();
+    expect(tiles().textContent).not.toMatch(/cars? bought/i);
+    expect(tiles().textContent).not.toContain("cars");
   });
 
-  it("need at least one tick to go on", () => {
-    open("/owned");
-    click("Next: cash");
-    expect(router.path).toBe("/owned");
-    expect(page()).toContain("Choose at least one");
+  it("need at least one tick to calculate", () => {
+    draftStore.update(() => confirmPrices(dated()));
+    open();
+    click("Calculate");
+    expect(router.path).toBe("/calculate");
+    expect(tiles().textContent).toContain("Choose at least one");
     expect(document.activeElement).toBe(button("Cash in hand"));
   });
 
-  it("go back to the date", () => {
-    open("/owned");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
-    expect(router.path).toBe("/setup");
+  it("sit between the date and the forms, on the same page", () => {
+    open();
+    const order = ["Your zakat date", "What do you own?", "Your details", "Gold and silver prices"].map(
+      (name) => screen.getByRole("region", { name }),
+    );
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 });
 
 describe("only the ticked forms appear", () => {
-  it("goes through the ticked forms and prices in order, and numbers only those", () => {
+  it("shows the ticked forms in order, and updates as tiles change", () => {
     draftStore.update(() => dated());
-    open("/owned");
+    open();
+    expect(formTitles()).toEqual([]);
+    expect(page()).toContain("Tick what you own above, and the questions about it appear here.");
+
     click("Gold");
     click("Cash in hand");
-    expect(button("Next: cash")).toBeDefined();
-    click("Next: cash");
-
-    expect(router.path).toBe("/wizard/cash");
-    expect(screen.getByText("Step 1 of 2: Cash")).toBeDefined();
-    expect(done()).toBe("1/2");
-    expect(button("Next: gold")).toBeDefined();
-    type("Cash at home (Rs)", "5,00,000");
-    click("Next: gold");
-
-    expect(screen.getByText("Step 2 of 2: Gold")).toBeDefined();
-    expect(done()).toBe("2/2");
-    expect(button("Next: prices")).toBeDefined();
+    expect(formTitles()).toEqual([STEP_COPY.cash.title, STEP_COPY.gold.title]);
+    click("Debts and instalments");
+    expect(formTitles()).toEqual([STEP_COPY.cash.title, STEP_COPY.gold.title, "Do you owe any money?"]);
+    click("Gold");
+    expect(formTitles()).toEqual([STEP_COPY.cash.title, "Do you owe any money?"]);
+    expect(form("gold")).toBeNull();
   });
 
-  it("gives a single ticked form a one-step bar", () => {
+  it("puts the forms under their group headings", () => {
+    draftStore.update(() => ({ ...dated(), owned: { cash: true, plots: true, debts: true } }));
+    open();
+    expect(groupTitles()).toEqual([
+      "Money",
+      "Investments and business",
+      "Owed and owing",
+    ]);
+  });
+
+  it("leaves out a group with no ticked form", () => {
     draftStore.update(() => ({ ...dated(), owned: { silver: true } }));
-    open("/wizard/silver");
-    expect(screen.getByText("Step 1 of 1: Silver")).toBeDefined();
-    expect(done()).toBe("1/1");
+    open();
+    expect(formTitles()).toEqual(["Do you have any silver?"]);
+    expect(groupTitles()).toEqual([
+      "Money",
+    ]);
   });
 
-  it("goes back through the same forms, and from the first one to the tiles", () => {
-    draftStore.update(() => ({ ...dated(), owned: { cash: true, debts: true } }));
-    open("/wizard/debts");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
-    expect(router.path).toBe("/wizard/cash");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
-    expect(router.path).toBe("/owned");
-  });
-
-  it("goes back from prices to the last ticked form", () => {
-    draftStore.update(() => ({ ...dated(), owned: { cash: true, plots: true } }));
-    open("/wizard/prices");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
-    expect(router.path).toBe("/wizard/plots");
-  });
-
-  it("leaves the forms that were not ticked out of the review", () => {
+  it("calculates with only the ticked forms, the others left out of the checks", () => {
     draftStore.update(() =>
-      exampleDraft({ none: { silver: true, "business-stock": true }, owned: { cash: true, bank: true, gold: true } }),
+      confirmPrices(
+        exampleDraft({ none: { silver: true, "business-stock": true }, owned: { cash: true, bank: true, gold: true } }),
+      ),
     );
-    open("/review");
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toContain("What you own");
-    expect(headings).toContain("Cash");
-    expect(headings).not.toContain("Plots");
-    expect(headings).not.toContain("Committee (BC)");
-    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(false);
+    open();
+    expect(form("plots")).toBeNull();
+    expect(form("committee")).toBeNull();
+    click("Calculate");
+    expect(router.path).toBe("/result");
   });
 });
 
 describe("skipping", () => {
   it("skips a form with no amount, and counts it as nothing", () => {
     draftStore.update(() => ({ ...dated(), owned: { cash: true, gold: true } }));
-    open("/wizard/cash");
-    click("Skip");
-    expect(router.path).toBe("/wizard/gold");
+    open();
+    fireEvent.click(skipOn("cash"));
+    expect(router.path).toBe("/calculate");
     expect(draftStore.get().none.cash).toBe(true);
     expect(draftStore.get().cash).toBe("");
   });
 
   it("asks before skipping a form that holds entries, then removes them", () => {
     draftStore.update(() => ({ ...dated(), cash: "9,000", owned: { cash: true, gold: true } }));
-    open("/wizard/cash");
+    open();
 
-    click("Skip");
-    expect(router.path).toBe("/wizard/cash");
+    fireEvent.click(skipOn("cash"));
+    expect(page()).toContain("Skip this form?");
     click("Cancel");
     expect(draftStore.get().cash).toBe("9,000");
 
-    click("Skip");
+    fireEvent.click(skipOn("cash"));
     click("Skip and remove my entries");
-    expect(router.path).toBe("/wizard/gold");
     expect(draftStore.get().cash).toBe("");
     expect(draftStore.get().none.cash).toBe(true);
   });
 
   it("has a skip on every form", () => {
-    const steps = [
-      ["cash", "Skip"],
-      ["bank", "Skip"],
-      ["gold", "Skip"],
-      ["silver", "Skip"],
-      ["business-stock", "Skip"],
-      ["money-owed", "Skip"],
-      ["shares", "Skip"],
-      ["plots", "Skip"],
-      ["committee", "Skip"],
-      ["provident-fund", "Skip"],
-      ["debts", "Skip"],
-      ["bank-deduction", "Skip"],
-    ] as const;
-    for (const [step, label] of steps) {
+    const steps: AssetStepId[] = [
+      "cash", "bank", "gold", "silver", "business-stock", "money-owed", "shares", "plots",
+      "committee", "provident-fund", "debts", "bank-deduction",
+    ];
+    for (const step of steps) {
       draftStore.update(() => ({ ...dated(), owned: { [step]: true } }));
-      open(`/wizard/${step}`);
-      expect(button(label)).toBeDefined();
+      open();
+      expect(skipOn(step)).toBeDefined();
       cleanup();
     }
   });
@@ -272,20 +236,22 @@ describe("unticking", () => {
       owned: { cash: true, silver: true },
     }));
 
-  it("just unticks a tile that has nothing in it", () => {
+  it("just unticks a tile that has nothing in it, and its form goes", () => {
     withCash();
-    open("/owned");
+    open();
     click("Silver");
     expect(pressed("Silver")).toBe("false");
     expect(draftStore.get().owned).toEqual({ cash: true });
+    expect(form("silver")).toBeNull();
   });
 
   it("asks before dropping what was entered, and keeps it on Cancel", () => {
     withCash();
-    open("/owned");
+    open();
     click("Cash in hand");
     expect(page()).toContain("Remove what you entered for cash in hand?");
     expect(pressed("Cash in hand")).toBe("true");
+    expect(form("cash")).not.toBeNull();
     click("Cancel");
     expect(draftStore.get().cash).toBe("9,000");
     expect(draftStore.get().owned).toEqual({ cash: true, silver: true });
@@ -293,16 +259,17 @@ describe("unticking", () => {
 
   it("drops it when the person agrees", () => {
     withCash();
-    open("/owned");
+    open();
     click("Cash in hand");
     click("Untick and remove it");
     expect(draftStore.get().cash).toBe("");
     expect(draftStore.get().owned).toEqual({ silver: true });
+    expect(form("cash")).toBeNull();
   });
 
   it("asks once for Clear all, and names what would go", () => {
     withCash();
-    open("/owned");
+    open();
     click("Clear all");
     expect(page()).toContain("This removes the entries you made for: cash in hand.");
     expect(draftStore.get().cash).toBe("9,000");
@@ -312,35 +279,18 @@ describe("unticking", () => {
   });
 });
 
-describe("the Zakat so far bar", () => {
-  it("is at the bottom of every form and of the prices step, and not on the tiles", () => {
-    for (const step of [
-      "cash",
-      "bank",
-      "gold",
-      "silver",
-      "business-stock",
-      "money-owed",
-      "shares",
-      "plots",
-      "committee",
-      "provident-fund",
-      "debts",
-      "bank-deduction",
-      "prices",
-    ]) {
-      draftStore.update(() => exampleDraft());
-      open(`/wizard/${step}`);
-      expect(bar(), step).toBeDefined();
-      cleanup();
-    }
-    open("/owned");
-    expect(screen.queryByRole("region", { name: "Zakat so far" })).toBeNull();
+describe("Zakat so far", () => {
+  it("is shown once on the Calculate page, in the summary beside the form", () => {
+    draftStore.update(() => exampleDraft({ owned: { cash: true, bank: true, gold: true } }));
+    open();
+    expect(screen.getAllByRole("region", { name: "Zakat so far" })).toHaveLength(1);
+    const side = screen.getByRole("complementary", { name: "Summary" });
+    expect(side.contains(bar())).toBe(true);
   });
 
   it("shows the amount rounded up to the next whole rupee, and updates as the person types", () => {
     draftStore.update(() => exampleDraft({ cash: "", owned: { cash: true, gold: true } }));
-    open("/wizard/cash");
+    open();
     const before = bar().textContent;
     expect(before).toMatch(/Rs [\d,]+/);
     type("Cash at home (Rs)", "5,00,000");
@@ -357,15 +307,15 @@ describe("the Zakat so far bar", () => {
       draft.prices.gold[22] = "";
       return draft;
     });
-    open("/wizard/cash");
+    open();
     expect(bar().textContent).toContain("Not enough information yet");
-    expect(bar().textContent).toContain("Add the 22K gold price on the Prices step.");
+    expect(bar().textContent).toContain("Add the 22K gold price under Gold and silver prices.");
     expect(bar().textContent).not.toMatch(/no zakat due/i);
   });
 
   it("says Not enough information yet, and not no zakat due, when the year restarts", () => {
     draftStore.update(() => exampleDraft({ wealthFellToZero: true }));
-    open("/wizard/cash");
+    open();
     expect(bar().textContent).toContain("Not enough information yet");
     expect(bar().textContent).toContain("Your zakat year restarts");
     expect(bar().textContent).not.toMatch(/no zakat due|Rs 0/i);
@@ -395,14 +345,14 @@ describe("the Zakat so far bar", () => {
         nextId: 4,
       }),
     );
-    open("/wizard/gold");
+    open();
     expect(bar().textContent).toContain("Not enough information yet");
     expect(bar().textContent).not.toMatch(/no zakat due|Rs 0/i);
   });
 
   it("matches the amount on the result screen", () => {
     draftStore.update(() => exampleDraft());
-    open("/wizard/prices");
+    open();
     const shown = within(bar()).getByText(/^Rs [\d,]+$/).textContent;
     cleanup();
     open("/result");
@@ -425,7 +375,7 @@ describe("the silver price", () => {
       draft.prices.silver = "";
       return draft;
     });
-    open("/wizard/prices");
+    open();
     expect(screen.getByText("Silver price: not needed")).toBeDefined();
     expect(screen.queryByLabelText(/Silver price/)).toBeNull();
 
@@ -434,32 +384,31 @@ describe("the silver price", () => {
     expect(page()).toContain("Not needed for your wealth");
   });
 
-  it("lets gold alone go on to the review without a silver price", () => {
+  it("lets gold alone calculate without a silver price", () => {
     draftStore.update(() => {
       const draft = gold();
       draft.prices.silver = "";
       return draft;
     });
-    open("/wizard/prices");
+    open();
     fireEvent.click(screen.getByRole("checkbox", { name: /I have checked both prices/ }));
-    click("Next: review");
-    expect(router.path).toBe("/review");
-    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(false);
+    click("Calculate");
+    expect(router.path).toBe("/result");
   });
 
   it("is asked for with a plain reason when you own more than gold, and is never guessed", () => {
     draftStore.update(() => {
-      const draft = exampleDraft();
+      const draft = exampleDraft({ owned: { cash: true, bank: true, gold: true } });
       draft.prices.silver = "";
       return draft;
     });
-    open("/wizard/prices");
+    open();
     const field = screen.getByLabelText("Silver price per tola (Rs)");
     expect(page()).toContain("The silver price is needed because you own more than gold alone");
     expect(page()).toContain("52.5 tola of silver");
     expect(screen.queryByText("Silver: not needed")).toBeNull();
-    click("Next: review");
-    expect(router.path).toBe("/wizard/prices");
+    click("Calculate");
+    expect(router.path).toBe("/calculate");
     expect(document.activeElement).toBe(field);
   });
 
@@ -477,75 +426,75 @@ describe("the silver price", () => {
   });
 });
 
-describe("the date step", () => {
+describe("the date section", () => {
   it("shows both dates for a Hijri date", () => {
-    open("/setup");
-    type("Day", "20");
-    type("Month", "6");
-    type("Year (AH)", "1448");
+    open();
+    typeInDate("Day", "20");
+    typeInDate("Month", "6");
+    typeInDate("Year (AH)", "1448");
     expect(screen.getByText("Hijri date: 20 Jumada II 1448 AH")).toBeDefined();
     expect(screen.getByText(/Gregorian date: 30 November 2026/)).toBeDefined();
   });
 
   it("lets the person type the date in Gregorian and shows both dates", () => {
-    open("/setup");
-    expect(screen.queryByLabelText("Year (AH)")).not.toBeNull();
+    open();
+    expect(within(dateSection()).queryByLabelText("Year (AH)")).not.toBeNull();
     click("Gregorian");
-    expect(screen.queryByLabelText("Year (AH)")).toBeNull();
-    type("Day", "30");
-    type("Month", "11");
-    type("Year", "2026");
+    expect(within(dateSection()).queryByLabelText("Year (AH)")).toBeNull();
+    typeInDate("Day", "30");
+    typeInDate("Month", "11");
+    typeInDate("Year", "2026");
     expect(screen.getByText("Hijri date: 20 Jumada II 1448 AH")).toBeDefined();
     expect(screen.getByText(/Gregorian date: 30 November 2026/)).toBeDefined();
     expect(draftStore.get().zakatDate).toEqual({ day: "20", month: "6", year: "1448", adjustment: 0 });
-    click("Next: what you own");
-    expect(router.path).toBe("/owned");
+    click("Calculate");
+    expect(dateSection().querySelectorAll("[aria-invalid=true]")).toHaveLength(0);
   });
 
   it("gives the same zakat date typed either way", () => {
-    open("/setup");
-    type("Day", "20");
-    type("Month", "6");
-    type("Year (AH)", "1448");
+    open();
+    typeInDate("Day", "20");
+    typeInDate("Month", "6");
+    typeInDate("Year (AH)", "1448");
     const hijri = draftStore.get().zakatDate;
     cleanup();
     draftStore.reset();
 
-    open("/setup");
+    open();
     click("Gregorian");
-    type("Day", "30");
-    type("Month", "11");
-    type("Year", "2026");
+    typeInDate("Day", "30");
+    typeInDate("Month", "11");
+    typeInDate("Year", "2026");
     expect(draftStore.get().zakatDate).toEqual(hijri);
   });
 
   it("checks the Gregorian date and points at the field", () => {
-    open("/setup");
+    open();
     click("Gregorian");
-    type("Day", "31");
-    type("Month", "6");
-    type("Year", "2026");
-    click("Next: what you own");
-    expect(router.path).toBe("/setup");
-    expect(page()).toContain("This month does not have that day");
-    expect(document.activeElement).toBe(screen.getByLabelText("Day"));
+    typeInDate("Day", "31");
+    typeInDate("Month", "6");
+    typeInDate("Year", "2026");
+    click("Calculate");
+    expect(router.path).toBe("/calculate");
+    expect(dateSection().textContent).toContain("This month does not have that day");
+    expect(document.activeElement).toBe(inDate("Day"));
   });
 
   it("keeps the date when changing calendar", () => {
-    open("/setup");
-    type("Day", "20");
-    type("Month", "6");
-    type("Year (AH)", "1448");
+    open();
+    typeInDate("Day", "20");
+    typeInDate("Month", "6");
+    typeInDate("Year (AH)", "1448");
     click("Gregorian");
-    expect((screen.getByLabelText("Day") as HTMLInputElement).value).toBe("30");
-    expect((screen.getByLabelText("Year") as HTMLInputElement).value).toBe("2026");
+    expect((inDate("Day") as HTMLInputElement).value).toBe("30");
+    expect((inDate("Year") as HTMLInputElement).value).toBe("2026");
     click("Hijri");
-    expect((screen.getByLabelText("Day") as HTMLInputElement).value).toBe("20");
+    expect((inDate("Day") as HTMLInputElement).value).toBe("20");
   });
 
   it("has no moon-sighting chips on the main screen, only a small link that opens three choices", () => {
-    open("/setup");
-    expect(page()).not.toMatch(/moon/i);
+    open();
+    expect(dateSection().textContent).not.toMatch(/moon/i);
     expect(screen.queryByRole("button", { name: "One day earlier" })).toBeNull();
 
     const link = button("Not matching your local date? Adjust by one day");
@@ -565,10 +514,10 @@ describe("the date step", () => {
   });
 
   it("moves the date by a day when asked, and keeps the choice open", () => {
-    open("/setup");
-    type("Day", "20");
-    type("Month", "6");
-    type("Year (AH)", "1448");
+    open();
+    typeInDate("Day", "20");
+    typeInDate("Month", "6");
+    typeInDate("Year (AH)", "1448");
     fireEvent.click(button("Not matching your local date? Adjust by one day"));
     fireEvent.click(button("One day later"));
     expect(draftStore.get().zakatDate.adjustment).toBe(1);
@@ -577,7 +526,7 @@ describe("the date step", () => {
   });
 
   it("still asks whether wealth fell to zero this year, as a small link", () => {
-    open("/setup");
+    open();
     const link = button("My wealth fell to zero this year");
     expect(link.getAttribute("aria-expanded")).toBe("false");
     expect(link.getAttribute("aria-controls")).toBe("new-start");
@@ -601,9 +550,10 @@ describe("the result", () => {
 });
 
 describe("a draft from before the tiles", () => {
-  it("still shows every form until the person chooses", () => {
+  it("shows no form until the person chooses, and asks for a tick", () => {
     draftStore.update(() => emptyDraft());
-    open("/wizard/cash");
-    expect(screen.getByText("Step 1 of 12: Cash")).toBeDefined();
+    open();
+    expect(formTitles()).toEqual([]);
+    expect(page()).toContain("Tick what you own above, and the questions about it appear here.");
   });
 });

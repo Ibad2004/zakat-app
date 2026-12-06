@@ -75,7 +75,7 @@ describe("saved data from version 1", () => {
     expect(storage.get()).toEqual({ draft: upgraded(), lastResult });
   });
 
-  it("is not rewritten until something changes, and is then saved as version 6", () => {
+  it("is not rewritten until something changes, and is then saved as version 7", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -83,7 +83,7 @@ describe("saved data from version 1", () => {
     expect(saved()).toBe(before);
 
     storage.update({ draft: { ...storage.get().draft!, bankDeduction: "500" } });
-    expect(JSON.parse(saved())).toMatchObject({ version: 6, draft: { bankDeduction: "500" } });
+    expect(JSON.parse(saved())).toMatchObject({ version: 7, draft: { bankDeduction: "500" } });
     expect(createAppStorage().get().lastResult).toEqual(lastResult);
   });
 
@@ -128,7 +128,7 @@ describe("a backup file from version 1", () => {
 
   it("can still be imported", () => {
     const result = parseBackup(file(oldDraft()));
-    expect(result.ok && result.backup).toMatchObject({ version: 6, lastResult });
+    expect(result.ok && result.backup).toMatchObject({ version: 7, lastResult });
     expect(result.ok && result.backup.draft).toEqual(upgraded());
   });
 
@@ -218,7 +218,7 @@ describe("saved data from version 2", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(6);
+    expect(result.ok && result.backup.version).toBe(7);
     expect(result.ok && result.backup.draft?.loans[0].frequency).toBeNull();
   });
 });
@@ -290,7 +290,7 @@ describe("saved data from version 3", () => {
     expect(hasEnteredAnything(draft)).toBe(false);
   });
 
-  it("is not rewritten until something changes, and is then saved as version 6", () => {
+  it("is not rewritten until something changes, and is then saved as version 7", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -299,7 +299,7 @@ describe("saved data from version 3", () => {
 
     storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
     expect(JSON.parse(saved())).toMatchObject({
-      version: 6,
+      version: 7,
       draft: { cash: "70,000", dateCalendar: "hijri", owned: { cash: true } },
     });
   });
@@ -334,7 +334,7 @@ describe("saved data from version 3", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(6);
+    expect(result.ok && result.backup.version).toBe(7);
     expect(result.ok && result.backup.draft?.owned).toEqual({ cash: true, bank: true, gold: true });
   });
 });
@@ -355,7 +355,8 @@ describe("saved data from version 4", () => {
     expect(storage.status()).toBe("ok");
     expect(storage.get().lastResult).toEqual(lastResult);
     const draft = storage.get().draft!;
-    expect(draft).toEqual(exampleDraft());
+    // From version 7 the tiles with data are ticked.
+    expect(draft).toEqual({ ...exampleDraft(), owned: OWNED });
     expect(draft.prices.gold[22]).toBe("4,00,000");
     expect(draft.prices.silver).toBe("4,500");
     expect(draft.prices.unit).toBe("per-tola");
@@ -378,7 +379,7 @@ describe("saved data from version 4", () => {
     expect(draft.lastChanged).toBeNull();
   });
 
-  it("is not rewritten until something changes, and is then saved as version 6", () => {
+  it("is not rewritten until something changes, and is then saved as version 7", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -387,7 +388,7 @@ describe("saved data from version 4", () => {
 
     storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
     const written = JSON.parse(saved());
-    expect(written.version).toBe(6);
+    expect(written.version).toBe(7);
     expect(written.draft.prices.origins.silver).toEqual({ source: "user", kind: "user", fetchedAt: null });
     expect(createAppStorage().get().draft?.cash).toBe("70,000");
   });
@@ -433,7 +434,7 @@ describe("saved data from version 4", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(6);
+    expect(result.ok && result.backup.version).toBe(7);
     expect(result.ok && result.backup.draft?.prices.gold[22]).toBe("4,00,000");
     expect(result.ok && result.backup.draft?.prices.origins.silver.source).toBe("user");
   });
@@ -455,7 +456,8 @@ describe("saved data from version 5", () => {
     );
     const storage = createAppStorage();
     expect(storage.status()).toBe("ok");
-    expect(storage.get().draft).toEqual(draft);
+    // From version 7 the tiles with data are ticked.
+    expect(storage.get().draft).toEqual({ ...draft, owned: OWNED });
   });
 
   it.each([
@@ -482,13 +484,14 @@ describe("saved data from version 5, before the date choice", () => {
     const storage = createAppStorage();
     expect(storage.status()).toBe("ok");
     const draft = storage.get().draft!;
-    expect(draft).toEqual(exampleDraft());
+    // From version 7 the tiles with data are ticked.
+    expect(draft).toEqual({ ...exampleDraft(), owned: OWNED });
     expect(draft.dateChoice).toBe("know");
     expect(draft.zakatDate).toEqual({ day: "20", month: "6", year: "1448", adjustment: 0 });
     expect(draft.firstOwnedDate).toEqual({ day: "", month: "", year: "" });
   });
 
-  it("is not rewritten until something changes, and is then saved as version 6", () => {
+  it("is not rewritten until something changes, and is then saved as version 7", () => {
     const before = raw();
     window.localStorage.setItem(DATA_KEY, before);
     const storage = createAppStorage();
@@ -497,7 +500,7 @@ describe("saved data from version 5, before the date choice", () => {
 
     storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
     expect(JSON.parse(saved())).toMatchObject({
-      version: 6,
+      version: 7,
       draft: { cash: "70,000", dateChoice: "know" },
     });
   });
@@ -512,7 +515,7 @@ describe("saved data from version 5, before the date choice", () => {
       lastResult,
     });
     const result = parseBackup(file);
-    expect(result.ok && result.backup.version).toBe(6);
+    expect(result.ok && result.backup.version).toBe(7);
     expect(result.ok && result.backup.draft?.dateChoice).toBe("know");
   });
 
@@ -536,12 +539,71 @@ describe("saved data from version 6", () => {
     window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 6, draft, lastResult }));
     const storage = createAppStorage();
     expect(storage.status()).toBe("ok");
-    expect(storage.get().draft).toEqual(draft);
+    // From version 7 the tiles with data are ticked.
+    expect(storage.get().draft).toEqual({ ...draft, owned: OWNED });
   });
 
   it("refuses a choice it does not know", () => {
     const draft = { ...exampleDraft(), dateChoice: "guess" };
     window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 6, draft, lastResult }));
+    expect(createAppStorage().status()).toBe("unreadable");
+  });
+});
+
+describe("saved data from version 6, before the Calculate page", () => {
+  const load = (draft: unknown) => {
+    window.localStorage.setItem(DATA_KEY, JSON.stringify({ version: 6, draft, lastResult }));
+    return createAppStorage();
+  };
+
+  it("ticks the tiles that have entries when none were ticked, so the page shows those forms", () => {
+    const storage = load(exampleDraft());
+    expect(storage.status()).toBe("ok");
+    expect(storage.get().draft).toEqual({ ...exampleDraft(), owned: OWNED });
+  });
+
+  it("keeps the ticks the person chose", () => {
+    const draft = exampleDraft({ owned: { cash: true, gold: true, plots: true } });
+    expect(load(draft).get().draft).toEqual(draft);
+  });
+
+  it("leaves a draft with no entries asking what the person owns", () => {
+    expect(load(emptyDraft()).get().draft!.owned).toBeNull();
+  });
+
+  it("forgets Review as the last page, and keeps any other", () => {
+    expect(load({ ...exampleDraft(), lastStep: "review" }).get().draft!.lastStep).toBeNull();
+    expect(load({ ...exampleDraft(), lastStep: "gold" }).get().draft!.lastStep).toBe("gold");
+  });
+
+  it("is saved as version 7 once something changes", () => {
+    const storage = load(exampleDraft());
+    storage.update({ draft: { ...storage.get().draft!, cash: "70,000" } });
+    expect(JSON.parse(saved())).toMatchObject({
+      version: 7,
+      draft: { cash: "70,000", owned: OWNED },
+    });
+  });
+
+  it("can still import a version 6 backup file", () => {
+    const file = JSON.stringify({
+      format: "zakat-backup",
+      version: 6,
+      appVersion: "0.1.0",
+      exportedAt: "2026-11-30T10:20:30.000Z",
+      draft: { ...exampleDraft(), lastStep: "review" },
+      lastResult,
+    });
+    const result = parseBackup(file);
+    expect(result.ok && result.backup.version).toBe(7);
+    expect(result.ok && result.backup.draft).toEqual({ ...exampleDraft(), owned: OWNED });
+  });
+
+  it("refuses Review as the last page in version 7 data", () => {
+    window.localStorage.setItem(
+      DATA_KEY,
+      JSON.stringify({ version: 7, draft: { ...exampleDraft(), lastStep: "review" }, lastResult }),
+    );
     expect(createAppStorage().status()).toBe("unreadable");
   });
 });

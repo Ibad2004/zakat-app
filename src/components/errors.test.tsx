@@ -1,18 +1,19 @@
 // Errors are red, have an icon, say in words what is wrong, are announced to
 // screen readers, and are tied to the field they are about. Notes are not red.
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftStore } from "@/lib/draft/store";
 import { exampleDraft } from "@/lib/draft/test-helpers";
 import { ErrorBox } from "./ErrorBox";
 import { ErrorText, SegmentedField, SelectField, TextField } from "./Field";
-import { ReviewScreen } from "./ReviewScreen";
+import { CalculateScreen } from "./CalculateScreen";
 import { ScholarNote } from "./ScholarNote";
 import { StorageNotice, STORAGE_MESSAGES } from "./StorageNotice";
 import { ZakatSoFar } from "./ZakatSoFar";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: ComponentProps<"a">) => (
     <a {...rest} href={href}>
@@ -109,22 +110,31 @@ describe("the error box", () => {
   });
 });
 
-describe("what is still needed on Review", () => {
-  it("is a red alert with a link to each form that fixes it", () => {
-    render(<ReviewScreen />);
+describe("what is still needed on the Calculate page", () => {
+  it("is a red box with a link to each field that fixes it, and a red alert by the button", () => {
+    render(<CalculateScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
+    const box = screen
+      .getByRole("heading", { name: "Still needed before calculating" })
+      .closest("div[id=problems]")!;
+    expect(isErrorStyled(box)).toBe(true);
+    expect(hasIcon(box)).toBe(true);
+    expect(within(box as HTMLElement).getAllByRole("link").length).toBeGreaterThan(0);
     const alert = screen.getByRole("alert");
     expect(isErrorStyled(alert)).toBe(true);
-    expect(within(alert).getByRole("heading", { name: "Still needed before calculating" })).toBeDefined();
-    expect(within(alert).getAllByRole("link").length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Calculate" }).getAttribute("aria-describedby")).toBe(
-      "missing",
-    );
+    expect(alert.textContent).toBe("Check the fields marked above");
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("is not shown when nothing is missing", () => {
-    act(() => draftStore.update(() => exampleDraft()));
-    render(<ReviewScreen />);
+    act(() =>
+      draftStore.update(() => exampleDraft({ owned: { cash: true, bank: true, gold: true } })),
+    );
+    render(<CalculateScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "Calculate" }));
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("Still needed before calculating")).toBeNull();
+    expect(push).toHaveBeenCalledWith("/result");
   });
 });
 
@@ -136,7 +146,7 @@ describe("the Zakat so far bar", () => {
     render(<ZakatSoFar />);
     const bar = screen.getByRole("region", { name: "Zakat so far" });
     // The text sits in the box's body, inside the box.
-    const box = within(bar).getByText("Add the 22K gold price on the Prices step.").parentElement!
+    const box = within(bar).getByText("Add the 22K gold price under Gold and silver prices.").parentElement!
       .parentElement!;
     expect(isErrorStyled(box)).toBe(true);
     expect(hasIcon(box)).toBe(true);

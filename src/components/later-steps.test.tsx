@@ -1,75 +1,55 @@
-// The screens for the steps after business stock, from the wizard to the result.
+// The forms after business stock on the Calculate page, and the result.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useSyncExternalStore, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MESSAGES } from "@/lib/zakat/schema";
-import { emptyDraft, type Draft } from "@/lib/draft/draft";
-import { NUMBERED_STEPS, type StepId } from "@/lib/draft/steps";
+import { emptyDraft, type AssetStepId, type Draft } from "@/lib/draft/draft";
+import { TILES } from "@/lib/draft/flow";
+import { NUMBERED_STEPS } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
-import { exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
+import { confirmPrices, exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
 import { appStorage } from "@/lib/storage/appStorage";
-import { WizardRoute } from "./FlowRoutes";
 import { ResultScreen } from "./ResultScreen";
-import { ReviewScreen } from "./ReviewScreen";
+import { router, TestApp } from "./test-app";
 
-const router = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = {
-    path: "/wizard/money-owed",
-    push(path: string) {
-      state.path = path;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-  };
-  return state;
-});
+vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
+vi.mock("next/link", async () => (await import("./test-router")).linkMock);
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: router.push }),
-  useSearchParams: () => new URLSearchParams(router.path.split("?")[1]),
-}));
+/** Every tile ticked. */
+const ALL: Draft["owned"] = Object.fromEntries(TILES.map((tile) => [tile.id, true]));
 
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: ComponentProps<"a">) => (
-    <a
-      {...rest}
-      href={href}
-      onClick={(event) => {
-        event.preventDefault();
-        router.push(String(href));
-      }}
-    >
-      {children}
-    </a>
-  ),
-}));
+/** Opens the Calculate page with the draft as it is. */
+const show = () => {
+  router.start("/calculate");
+  return render(<TestApp />);
+};
 
-function App() {
-  const path = useSyncExternalStore(router.subscribe, () => router.path);
-  const route = path.split("?")[0];
-  if (route === "/review") return <ReviewScreen />;
-  if (route === "/result") return <ResultScreen />;
-  return <WizardRoute stepId={route.replace("/wizard/", "") as StepId} />;
-}
-
-const open = (path: string) => {
-  router.path = path;
-  return render(<App />);
+/**
+ * Opens the Calculate page with a draft that is ready to calculate, except that
+ * only this form is ticked and nothing has been entered in it yet.
+ */
+const open = (step: AssetStepId) => {
+  const draft = confirmPrices(exampleDraft({ owned: { [step]: true } }));
+  const none = { ...draft.none };
+  delete none[step];
+  draftStore.update(() => ({ ...draft, none }));
+  return show();
 };
 
 beforeEach(() => {
   window.localStorage.clear();
   appStorage.reload();
   draftStore.reset();
+  // jsdom has no scrolling.
+  Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
+});
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
+const calculate = () => click("Calculate");
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const group = (name: string | RegExp) => screen.getByRole("group", { name });
@@ -83,7 +63,10 @@ const described = (element: HTMLElement) =>
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
 const page = () => document.body.textContent!;
-const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+/** The part of the page that holds a form. */
+const form = (step: AssetStepId) => document.getElementById(`form-${step}`)!;
+/** Back from the result, as the browser's Back button does. */
+const back = () => act(() => router.back());
 
 /** Cash only, with every step after business stock answered "I have none". */
 function cashOnly(changes: Partial<Draft> = {}, skipped: (keyof typeof NO_LATER_ITEMS)[] = []) {
@@ -98,8 +81,8 @@ function cashOnly(changes: Partial<Draft> = {}, skipped: (keyof typeof NO_LATER_
   return exampleDraft({ cash: "10,00,000", bankAccounts: [], goldItems: [], none, ...changes });
 }
 
-describe("progress", () => {
-  it("shows 12 numbered steps, and the later ones in order", () => {
+describe("the forms", () => {
+  it("are the 12 forms, the later ones in order", () => {
     expect(NUMBERED_STEPS.map((step) => step.topic)).toEqual([
       "Cash", "Bank balances", "Gold", "Silver", "Business stock", "Money owed to you",
       "Shares and prize bonds", "Plots", "Committee (BC)", "Provident fund", "Debts",
@@ -107,103 +90,86 @@ describe("progress", () => {
     ]);
   });
 
-  it.each([
-    ["money-owed", "Step 6 of 12: Money owed to you", "Next: shares and prize bonds"],
-    ["shares", "Step 7 of 12: Shares and prize bonds", "Next: plots"],
-    ["plots", "Step 8 of 12: Plots", "Next: committee (BC)"],
-    ["committee", "Step 9 of 12: Committee (BC)", "Next: provident fund"],
-    ["provident-fund", "Step 10 of 12: Provident fund", "Next: debts"],
-    ["debts", "Step 11 of 12: Debts", "Next: bank deduction"],
-    ["bank-deduction", "Step 12 of 12: Bank deduction", "Next: prices"],
-  ])("%s says where it is and what comes next", (step, header, next) => {
-    draftStore.update(() => cashOnly());
-    open(`/wizard/${step}`);
-    expect(screen.getByText(header)).toBeDefined();
-    expect(button(next)).toBeDefined();
-  });
-
-  it("fills the bar to the step reached, and shows prices without a number", () => {
-    open("/wizard/committee");
-    const done = () =>
-      document.querySelectorAll("[data-done=true]").length + "/" +
-      document.querySelectorAll("[data-done]").length;
-    expect(done()).toBe("9/12");
-    cleanup();
-    open("/wizard/prices");
-    expect(page()).not.toMatch(/Step \d+ of/);
-    expect(done()).toBe("12/12");
-  });
-
-  it("goes back one step at a time, in order", () => {
-    open("/wizard/prices");
-    for (const expected of [
-      "Did your bank deduct zakat on 1st Ramadan?",
-      "Do you owe any money?",
-      "Do you have a provident fund?",
-      "Are you in a committee (BC)?",
-      "Do you have any plots or property?",
-      "Do you have any shares or prize bonds?",
+  it("show the later forms on the one page, in order, when every tile is ticked", () => {
+    draftStore.update(() => ({ ...cashOnly(), owned: ALL }));
+    show();
+    const titles = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
+    const later = [
       "Does anyone owe you money?",
-      "Do you have any business stock?",
-    ]) {
-      fireEvent.click(screen.getByRole("link", { name: "Back" }));
-      expect(title()).toBe(expected);
-    }
+      "Do you have any shares or prize bonds?",
+      "Do you have any plots or property?",
+      "Are you in a committee (BC)?",
+      "Do you have a provident fund?",
+      "Do you owe any money?",
+      "Did your bank deduct zakat on 1st Ramadan?",
+    ];
+    // Under "Your details" they sit in their groups: investments, then owed and owing.
+    expect(titles.filter((title) => later.includes(title!))).toEqual([
+      "Do you have any shares or prize bonds?",
+      "Do you have any plots or property?",
+      "Are you in a committee (BC)?",
+      "Does anyone owe you money?",
+      "Do you have a provident fund?",
+      "Do you owe any money?",
+      "Did your bank deduct zakat on 1st Ramadan?",
+    ]);
   });
 });
 
 describe.each([
-  ["money-owed", "Add money owed to you", "Skip", "Next: shares and prize bonds"],
-  ["shares", "Add shares", "Skip", "Next: plots"],
-  ["plots", "Add plot or property", "Skip", "Next: committee (BC)"],
-  ["committee", "Add committee", "Skip", "Next: provident fund"],
-  ["provident-fund", "Add provident fund", "Skip", "Next: debts"],
-  ["debts", "Add debt due now", "Skip", "Next: bank deduction"],
-] as const)("%s", (step, add, skip, next) => {
-  it("needs an entry or I have none, and says so at the add button", () => {
-    open(`/wizard/${step}`);
-    click(next);
-    expect(router.path).toBe(`/wizard/${step}`);
+  ["money-owed", "Add money owed to you"],
+  ["shares", "Add shares"],
+  ["plots", "Add plot or property"],
+  ["committee", "Add committee"],
+  ["provident-fund", "Add provident fund"],
+  ["debts", "Add debt due now"],
+] as const)("%s", (step, add) => {
+  it("needs an entry or Skip, and says so at the add button", () => {
+    open(step);
+    calculate();
+    expect(router.path).toBe("/calculate");
     expect(document.activeElement).toBe(button(add));
-    expect(described(button(add))).toContain("Add at least one");
+    expect(described(button(add))).toContain("Add at least one, or press Skip");
   });
 
   it("skips with I have none, which is kept on coming back", () => {
-    open(`/wizard/${step}`);
-    click(skip);
+    open(step);
+    click(/^Skip/);
     expect(draftStore.get().none[step]).toBe(true);
-    expect(router.path).not.toBe(`/wizard/${step}`);
+    expect(form(step).textContent).toContain("You skipped this form");
+    expect(screen.queryByRole("button", { name: add })).toBeNull();
 
-    act(() => router.push(`/wizard/${step}`));
-    expect(page()).toContain("You skipped this form.");
-    click(next);
-    expect(router.path).not.toBe(`/wizard/${step}`);
+    cleanup();
+    show();
+    expect(form(step).textContent).toContain("You skipped this form");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("forgets the skip once something is added, and then asks before skipping", () => {
-    open(`/wizard/${step}`);
-    click(skip);
-    act(() => router.push(`/wizard/${step}`));
+    open(step);
+    click(/^Skip/);
+    click(/after all$/);
     click(add);
-    click(skip);
+    click(/^Skip/);
     expect(page()).toContain("Your entries here will be removed.");
-    expect(draftStore.get().none[step]).toBe(false);
+    expect(draftStore.get().none[step]).toBeFalsy();
   });
 
   it("has a Why? disclosure with a source", () => {
-    open(`/wizard/${step}`);
-    const why = screen.getByText("Why?").closest("details")!;
+    open(step);
+    const why = within(form(step)).getByText("Why?").closest("details")!;
     expect(within(why).getAllByRole("link").length).toBeGreaterThan(0);
   });
 });
 
 describe("money owed to you", () => {
   it("asks who, how much and whether it is expected back, in the engine's terms", () => {
-    open("/wizard/money-owed");
+    open("money-owed");
     click("Add money owed to you");
     expect(document.activeElement).toBe(screen.getByLabelText("Who owes you (optional)"));
 
-    click("Next: shares and prize bonds");
+    calculate();
     const amount = screen.getByLabelText("Amount owed (Rs)");
     expect(described(amount)).toContain("Enter a number, like 2 or 2.5");
     expect(document.activeElement).toBe(amount);
@@ -217,7 +183,7 @@ describe("money owed to you", () => {
   });
 
   it("shows a running total, and says money not expected back is not counted", () => {
-    open("/wizard/money-owed");
+    open("money-owed");
     click("Add money owed to you");
     type("Who owes you (optional)", "Brother");
     type("Amount owed (Rs)", "2,00,000");
@@ -227,12 +193,12 @@ describe("money owed to you", () => {
     choose("Do you expect it back?", "Doubtful: not expected back");
     expect(page()).toContain("Expected back: Rs 0");
     expect(page()).toContain("Listed as not counted. Nothing is owed on it unless it is repaid.");
-    click("Next: shares and prize bonds");
-    expect(router.path).toBe("/wizard/shares");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("shows the scholar note about paying for past years", () => {
-    open("/wizard/money-owed");
+    open("money-owed");
     const note = screen.getByRole("complementary", { name: /Ask your scholar/ });
     expect(note.textContent).toContain("Pay every year by default");
     expect(note.textContent).toContain("paying for all past years when it is returned");
@@ -241,15 +207,15 @@ describe("money owed to you", () => {
 
 describe("shares and prize bonds", () => {
   it("asks for a name, a value and why the shares are held", () => {
-    open("/wizard/shares");
+    open("shares");
     click("Add shares");
-    click("Next: plots");
+    calculate();
     expect(described(screen.getByLabelText("Market value (Rs)"))).toContain("Enter a number");
     expect(described(group("Why do you hold them?"))).toContain("Choose why you hold");
   });
 
   it("asks for the zakatable part only for long-term shares, and says what happens if it is empty", () => {
-    open("/wizard/shares");
+    open("shares");
     click("Add shares");
     expect(screen.queryByLabelText(/Zakatable part/)).toBeNull();
 
@@ -262,34 +228,34 @@ describe("shares and prize bonds", () => {
   });
 
   it("refuses a zakatable part above the market value, using the engine's words", () => {
-    open("/wizard/shares");
+    open("shares");
     click("Add shares");
     type("Market value (Rs)", "4,00,000");
     choose("Why do you hold them?", "Held long term for dividends");
     type("Zakatable part (Rs, optional)", "5,00,000");
-    click("Next: plots");
+    calculate();
     expect(described(screen.getByLabelText("Zakatable part (Rs, optional)"))).toContain(
       MESSAGES.zakatablePart,
     );
-    expect(router.path).toBe("/wizard/shares");
+    expect(router.path).toBe("/calculate");
 
     type("Zakatable part (Rs, optional)", "1,00,000");
-    click("Next: plots");
-    expect(router.path).toBe("/wizard/plots");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("has a separate list for prize bonds, each with its total", () => {
-    open("/wizard/shares");
+    open("shares");
     click("Add prize bonds");
     type("Face value (Rs)", "1,00,000");
     expect(page()).toContain("Prize bonds so far: Rs 1,00,000");
-    click("Next: plots");
-    expect(router.path).toBe("/wizard/plots");
+    calculate();
+    expect(router.path).toBe("/result");
     expect(draftStore.get().prizeBonds).toHaveLength(1);
   });
 
   it("shows the scholar notes for long-term shares and prize bonds", () => {
-    open("/wizard/shares");
+    open("shares");
     const notes = screen.getAllByRole("complementary").map((note) => note.textContent);
     expect(notes.some((text) => text?.includes("zakatable share"))).toBe(true);
     expect(notes.some((text) => text?.includes("Counted at face value"))).toBe(true);
@@ -298,7 +264,7 @@ describe("shares and prize bonds", () => {
 
 describe("plots", () => {
   it("asks for the current market value, not the price paid", () => {
-    open("/wizard/plots");
+    open("plots");
     click("Add plot or property");
     expect(described(screen.getByLabelText("Current market value (Rs)"))).toContain(
       "not what you paid for it",
@@ -307,10 +273,10 @@ describe("plots", () => {
   });
 
   it("asks for the intention, and says a plot with no firm resale intention is not counted", () => {
-    open("/wizard/plots");
+    open("plots");
     click("Add plot or property");
     type("Current market value (Rs)", "5,00,000");
-    click("Next: committee (BC)");
+    calculate();
     expect(described(group("What do you mean to do with it?"))).toContain(
       "Choose what you intend now",
     );
@@ -325,17 +291,17 @@ describe("plots", () => {
 
     choose("What do you mean to do with it?", "Not clear yet");
     expect(page()).toContain("Not counted until it is sold; then the cash is counted");
-    click("Next: committee (BC)");
-    expect(router.path).toBe("/wizard/committee");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("keeps the answer going back and forth", () => {
-    open("/wizard/plots");
+    open("plots");
     click("Add plot or property");
     type("Current market value (Rs)", "5,00,000");
     choose("What do you mean to do with it?", "Rent it out");
-    click("Next: committee (BC)");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    calculate();
+    back();
     expect((screen.getByLabelText("Current market value (Rs)") as HTMLInputElement).value).toBe(
       "5,00,000",
     );
@@ -345,16 +311,16 @@ describe("plots", () => {
 
 describe("committee (BC)", () => {
   const committee = (paidIn: string, received: string) => {
-    open("/wizard/committee");
+    open("committee");
     click("Add committee");
     type("Paid in so far (Rs)", paidIn);
     type("Amount received (Rs)", received);
   };
 
   it("asks for what was paid in and what was received", () => {
-    open("/wizard/committee");
+    open("committee");
     click("Add committee");
-    click("Next: provident fund");
+    calculate();
     expect(described(screen.getByLabelText("Paid in so far (Rs)"))).toContain("Enter a number");
     expect(described(screen.getByLabelText("Amount received (Rs)"))).toContain(
       "Enter 0 if you have not received it yet",
@@ -365,29 +331,29 @@ describe("committee (BC)", () => {
     committee("60,000", "0");
     expect(screen.queryByRole("group", { name: /paid back/ })).toBeNull();
     expect(page()).toContain("Paid in so far: Rs 60,000. Received: Rs 0");
-    click("Next: provident fund");
-    expect(router.path).toBe("/wizard/provident-fund");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("asks whether the extra will be repaid within the year when more was received", () => {
     committee("40,000", "1,20,000");
     const question = group(/Will the extra Rs 80,000 be paid back within the coming Islamic year\?/);
-    click("Next: provident fund");
+    calculate();
     expect(described(question)).toContain(MESSAGES.committeeRepayment);
-    expect(router.path).toBe("/wizard/committee");
+    expect(router.path).toBe("/calculate");
 
     choose(/Will the extra/, "Yes");
-    click("Next: provident fund");
-    expect(router.path).toBe("/wizard/provident-fund");
+    calculate();
+    expect(router.path).toBe("/result");
     expect(draftStore.get().committees[0].repaidWithinYear).toBe(true);
   });
 
   it("explains a committee received for less than was paid in, in plain words", () => {
     committee("40,000", "10,000");
-    click("Next: provident fund");
+    calculate();
 
     const received = screen.getByLabelText("Amount received (Rs)");
-    expect(router.path).toBe("/wizard/committee");
+    expect(router.path).toBe("/calculate");
     expect(document.activeElement).toBe(received);
     const message = described(received);
     expect(message).toContain("The rules do not cover a committee where some money was received");
@@ -395,12 +361,12 @@ describe("committee (BC)", () => {
     expect(message).not.toMatch(/undefined|\[object|committees\.|path/);
 
     type("Amount received (Rs)", "0");
-    click("Next: provident fund");
-    expect(router.path).toBe("/wizard/provident-fund");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("shows the scholar note about the committee rules", () => {
-    open("/wizard/committee");
+    open("committee");
     expect(screen.getByRole("complementary", { name: /Ask your scholar/ }).textContent).toContain(
       "UK source",
     );
@@ -409,16 +375,16 @@ describe("committee (BC)", () => {
 
 describe("provident fund", () => {
   it("asks how it is deducted, whether it was received, and the amount still held", () => {
-    open("/wizard/provident-fund");
+    open("provident-fund");
     click("Add provident fund");
-    click("Next: debts");
+    calculate();
     expect(described(group("How is it deducted?"))).toContain("Choose compulsory or voluntary");
     expect(described(group("Have you received it?"))).toContain("Choose yes or no");
     expect(described(screen.getByLabelText("Amount still held (Rs)"))).toContain("Enter a number");
   });
 
   it("explains the amount differently once it has been received", () => {
-    open("/wizard/provident-fund");
+    open("provident-fund");
     click("Add provident fund");
     expect(described(screen.getByLabelText("Amount still held (Rs)"))).toContain(
       "The amount in the fund",
@@ -431,27 +397,27 @@ describe("provident fund", () => {
   });
 
   it("goes on once everything is answered", () => {
-    open("/wizard/provident-fund");
+    open("provident-fund");
     click("Add provident fund");
     choose("How is it deducted?", "Compulsory");
     choose("Have you received it?", "No");
     type("Amount still held (Rs)", "3,00,000");
     expect(page()).toContain("Provident fund amounts so far: Rs 3,00,000");
-    click("Next: debts");
-    expect(router.path).toBe("/wizard/debts");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 });
 
 describe("debts", () => {
   it("lists debts due now with a running total", () => {
-    open("/wizard/debts");
+    open("debts");
     click("Add debt due now");
     type("Amount due (Rs)", "1,00,000");
     expect(page()).toContain("Debts due now so far: Rs 1,00,000");
   });
 
   it("shows what an instalment debt subtracts, never more than is owed", () => {
-    open("/wizard/debts");
+    open("debts");
     click("Add instalment debt");
     type("Amount still owed (Rs)", "50,00,000");
     type("One instalment (Rs)", "1,00,000");
@@ -465,74 +431,78 @@ describe("debts", () => {
   });
 
   it("checks the count of instalments", () => {
-    open("/wizard/debts");
+    open("debts");
     click("Add instalment debt");
     type("Amount still owed (Rs)", "5,00,000");
     type("One instalment (Rs)", "1,00,000");
     choose("How often is an instalment paid?", "Monthly");
-    click("Next: bank deduction");
+    calculate();
     const count = screen.getByLabelText("Instalments due in the coming Islamic year");
     expect(described(count)).toContain("Enter a number");
     expect(described(count)).toContain("this can be 12 at most");
     type("Instalments due in the coming Islamic year", "1.5");
     expect(described(count)).toContain("Enter a whole number");
     type("Instalments due in the coming Islamic year", "2");
-    click("Next: bank deduction");
-    expect(router.path).toBe("/wizard/bank-deduction");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("takes deferred mahr as an optional amount and refers it to a scholar", () => {
-    open("/wizard/debts");
+    open("debts");
     const mahr = screen.getByLabelText("Deferred mahr you owe (Rs, optional)");
     expect(described(mahr)).toContain("not subtracted");
     type("Deferred mahr you owe (Rs, optional)", "abc");
-    click("Next: bank deduction");
+    calculate();
     expect(described(mahr)).toContain("Enter a number");
 
     type("Deferred mahr you owe (Rs, optional)", "1,00,000");
-    click("Next: bank deduction");
-    expect(router.path).toBe("/wizard/bank-deduction");
+    calculate();
+    expect(router.path).toBe("/result");
     expect(page()).toBeDefined();
   });
 
   it("shows the scholar notes for long-term debts and mahr, and has no setting", () => {
-    open("/wizard/debts");
+    open("debts");
     const notes = screen.getAllByRole("complementary").map((note) => note.textContent!);
     expect(notes.some((text) => text.includes("One year of instalments, only the next"))).toBe(true);
     expect(notes.some((text) => text.includes("deferred mahr"))).toBe(true);
-    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(within(form("debts")).queryByRole("combobox")).toBeNull();
   });
 });
 
 describe("bank deduction", () => {
   it("asks for the amount, and explains that scholars differ", () => {
-    open("/wizard/bank-deduction");
+    open("bank-deduction");
     expect(page()).toContain("banks deduct 2.5% on 1st Ramadan");
     const note = screen.getByRole("complementary", { name: /Ask your scholar/ });
     expect(note.textContent).toContain("Does zakat deducted by the bank on 1st Ramadan count");
     expect(note.textContent).toContain("Not decided. Both results are shown.");
 
-    click("Next: prices");
+    calculate();
     const field = screen.getByLabelText("Amount the bank deducted on 1st Ramadan (Rs)");
     expect(document.activeElement).toBe(field);
     expect(described(field)).toContain("Enter a number, like 2 or 2.5");
 
     type("Amount the bank deducted on 1st Ramadan (Rs)", "10,000");
-    click("Next: prices");
-    expect(router.path).toBe("/wizard/prices");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("can be skipped, and then nothing was deducted", () => {
-    open("/wizard/bank-deduction");
-    click("Skip");
+    open("bank-deduction");
+    click(/^Skip/);
     expect(draftStore.get().none["bank-deduction"]).toBe(true);
-    expect(router.path).toBe("/wizard/prices");
+    expect(form("bank-deduction").textContent).toContain("You skipped this form");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 });
 
-describe("review", () => {
+
+describe("every form filled in, where the review used to list it", () => {
   const filled = () =>
     exampleDraft({
+      owned: ALL,
       moneyOwed: [{ id: 10, name: "Brother", amount: "2,00,000", expectation: "strong" }],
       shares: [
         { id: 11, name: "Bank shares", value: "4,00,000", purpose: "long-term", zakatablePart: "1,00,000" },
@@ -557,73 +527,87 @@ describe("review", () => {
       none: { silver: true, "business-stock": true },
       nextId: 20,
     });
+  const values = (step: AssetStepId) =>
+    within(form(step))
+      .queryAllByRole("textbox")
+      .map((input) => (input as HTMLInputElement).value);
+  const chosen = (step: AssetStepId) =>
+    within(form(step))
+      .queryAllByRole("button", { pressed: true })
+      .map((choice) => choice.textContent);
 
-  it("shows every new group, each with an Edit link back to the review", () => {
+  it("shows every later form, each under its title", () => {
     draftStore.update(filled);
-    open("/review");
-    const sections = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    for (const topic of [
-      "Money owed to you", "Shares and prize bonds", "Plots", "Committee (BC)",
-      "Provident fund", "Debts", "Bank deduction",
-    ]) {
-      expect(sections).toContain(topic);
+    show();
+    for (const [step, title] of [
+      ["money-owed", "Does anyone owe you money?"],
+      ["shares", "Do you have any shares or prize bonds?"],
+      ["plots", "Do you have any plots or property?"],
+      ["committee", "Are you in a committee (BC)?"],
+      ["provident-fund", "Do you have a provident fund?"],
+      ["debts", "Do you owe any money?"],
+      ["bank-deduction", "Did your bank deduct zakat on 1st Ramadan?"],
+    ] as const) {
+      expect(within(form(step)).getByRole("heading", { level: 4 }).textContent).toBe(title);
     }
-    const edits = screen.getAllByRole("link", { name: /^Edit/ }).map((l) => l.getAttribute("href"));
-    for (const step of [
-      "money-owed", "shares", "plots", "committee", "provident-fund", "debts", "bank-deduction",
-    ]) {
-      expect(edits).toContain(`/wizard/${step}?from=review`);
-    }
-    expect(screen.getByRole("link", { name: "Edit committee (BC)" })).toBeDefined();
   });
 
-  it("lists every value entered", () => {
+  it("shows every value entered, in its field", () => {
     draftStore.update(filled);
-    open("/review");
-    for (const text of [
-      "Brother", "strong: expected back", "Rs 2,00,000",
-      "Bank shares", "held long term", "zakatable part Rs 1,00,000", "Rs 4,00,000", "Rs 50,000",
-      "DHA plot", "Resell it (firm intention)", "Rs 5,00,000",
-      "Office", "paid in Rs 40,000", "received Rs 1,20,000", "extra repaid within the year: yes",
-      "GP fund", "compulsory, not received", "Rs 3,00,000",
-      "Rent", "due now", "House", "owed Rs 50,00,000", "instalment Rs 1,00,000", "12 in the coming year", "Rs 12,00,000",
-      "Deferred mahr", "listed, not subtracted", "Deducted on 1st Ramadan", "Rs 10,000",
-    ]) {
-      expect(page()).toContain(text);
-    }
-    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(false);
+    show();
+    expect(values("money-owed")).toEqual(["Brother", "2,00,000"]);
+    expect(chosen("money-owed")).toEqual(["Strong: expected back"]);
+    expect(values("shares")).toEqual(["Bank shares", "4,00,000", "1,00,000", "", "50,000"]);
+    expect(chosen("shares")).toEqual(["Held long term for dividends"]);
+    expect(values("plots")).toEqual(["DHA plot", "5,00,000"]);
+    expect(chosen("plots")).toEqual(["Resell it (firm intention)"]);
+    expect(values("committee")).toEqual(["Office", "40,000", "1,20,000"]);
+    expect(chosen("committee")).toEqual(["Yes"]);
+    expect(values("provident-fund")).toEqual(["GP fund", "3,00,000"]);
+    expect(chosen("provident-fund")).toEqual(["Compulsory", "No"]);
+    expect(values("debts")).toEqual(["Rent", "20,000", "House", "50,00,000", "1,00,000", "12", "1,00,000"]);
+    expect(chosen("debts")).toEqual(["Monthly"]);
+    expect(values("bank-deduction")).toEqual(["10,000"]);
+    expect(page()).toContain("To be subtracted: Rs 12,00,000");
+
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
-  it("shows skipped groups and unanswered ones", () => {
-    draftStore.update(() => cashOnly());
-    open("/review");
-    expect(page()).toContain("Skipped: I have no plots or property");
+  it("shows skipped forms and asks about unanswered ones", () => {
+    draftStore.update(() => ({ ...cashOnly(), owned: ALL }));
+    show();
+    expect(form("plots").textContent).toContain("You skipped this form: I have no plots or property.");
     cleanup();
-    draftStore.update(() => ({ ...cashOnly(), none: {} }));
-    open("/review");
+    draftStore.update(() => ({ ...cashOnly(), owned: ALL, none: {} }));
+    show();
+    calculate();
     expect(
-      screen.getByRole("link", { name: "Committee (BC): This step has not been answered" }),
+      screen.getByRole("link", {
+        name: "Committee (BC): Add at least one, or press Skip if you have none",
+      }),
     ).toBeDefined();
   });
 
-  it("returns to the review after editing a group", () => {
+  it("changes an answer in place, and keeps it after the result", () => {
     draftStore.update(filled);
-    open("/review");
-    fireEvent.click(screen.getByRole("link", { name: "Edit plots" }));
-    expect(title()).toBe("Do you have any plots or property?");
-    choose("What do you mean to do with it?", "Keep it");
-    click("Back to review");
-    expect(router.path).toBe("/review");
-    expect(page()).toContain("Keep it");
+    show();
+    fireEvent.click(within(form("plots")).getByRole("button", { name: "Keep it" }));
+    calculate();
+    expect(router.path).toBe("/result");
+    back();
+    expect(chosen("plots")).toEqual(["Keep it"]);
+    expect(draftStore.get().plots[0].intention).toBe("keep");
   });
 
   it("no longer has the not covered notice", () => {
     draftStore.update(filled);
-    open("/review");
+    show();
     expect(page()).not.toContain("Not covered yet");
     expect(screen.queryByRole("complementary", { name: "Not covered yet" })).toBeNull();
   });
 });
+
 
 describe("the result", () => {
   const result = (changes: Partial<Draft>) => {
@@ -712,7 +696,7 @@ describe("the result", () => {
 describe("how often an instalment is paid", () => {
   const countLabel = "Instalments due in the coming Islamic year";
   const addLoan = () => {
-    open("/wizard/debts");
+    open("debts");
     click("Add instalment debt");
     type("Amount still owed (Rs)", "50,00,000");
     type("One instalment (Rs)", "1,00,000");
@@ -742,10 +726,10 @@ describe("how often an instalment is paid", () => {
     addLoan();
     choose("How often is an instalment paid?", "Quarterly");
     type(countLabel, "6");
-    click("Next: bank deduction");
+    calculate();
 
     const count = screen.getByLabelText(countLabel) as HTMLInputElement;
-    expect(router.path).toBe("/wizard/debts");
+    expect(router.path).toBe("/calculate");
     expect(document.activeElement).toBe(count);
     expect(count.value).toBe("6");
     expect(described(count)).toContain(
@@ -756,32 +740,34 @@ describe("how often an instalment is paid", () => {
     type(countLabel, "4");
     expect(count.getAttribute("aria-invalid")).toBeNull();
     expect(page()).toContain("To be subtracted: Rs 4,00,000");
-    click("Next: bank deduction");
-    expect(router.path).toBe("/wizard/bank-deduction");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   it("asks for the frequency before going on", () => {
     addLoan();
     type(countLabel, "12");
-    click("Next: bank deduction");
+    calculate();
     expect(described(group("How often is an instalment paid?"))).toContain(
       "Choose how often the instalments are paid",
     );
-    expect(router.path).toBe("/wizard/debts");
+    expect(router.path).toBe("/calculate");
   });
 
   it("keeps the choice going back and forth", () => {
     addLoan();
     choose("How often is an instalment paid?", "Yearly");
     type(countLabel, "1");
-    click("Next: bank deduction");
-    fireEvent.click(screen.getByRole("link", { name: "Back" }));
+    calculate();
+    expect(router.path).toBe("/result");
+    back();
     expect(pressed("How often is an instalment paid?", "Yearly")).toBe("true");
   });
 
-  it("blocks Calculate on the review for a debt saved without one, and says where", () => {
+  it("stops Calculate for a debt saved without one, and says where", () => {
     const old = cashOnly(
       {
+        owned: ALL,
         loans: [
           {
             id: 5, name: "House", outstanding: "50,00,000", instalment: "1,00,000",
@@ -793,21 +779,21 @@ describe("how often an instalment is paid", () => {
       ["debts"],
     );
     draftStore.update(() => old);
-    open("/review");
+    show();
 
-    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(true);
-    expect(page()).toContain("how often paid: not chosen");
+    calculate();
+    expect(router.path).toBe("/calculate");
     const link = screen.getByRole("link", {
       name: "Debts: Choose how often the instalments are paid",
     });
-    expect(link.getAttribute("href")).toBe("/wizard/debts?from=review");
-
     fireEvent.click(link);
+    expect(router.path).toBe("/calculate");
+    expect(group("How often is an instalment paid?").contains(document.activeElement)).toBe(true);
+
     choose("How often is an instalment paid?", "Monthly");
-    click("Back to review");
-    expect(router.path).toBe("/review");
-    expect((button("Calculate") as HTMLButtonElement).disabled).toBe(false);
-    expect(page()).toContain("monthly");
+    calculate();
+    expect(router.path).toBe("/result");
+    expect(draftStore.get().loans[0].frequency).toBe("monthly");
   });
 });
 
@@ -817,7 +803,7 @@ describe("the bank balances question", () => {
   const question = "Were the bank balances you entered taken before this deduction?";
 
   it("is asked once an amount is entered, with the one-line hint, and saved", () => {
-    open("/wizard/bank-deduction");
+    open("bank-deduction");
     expect(screen.queryByRole("group", { name: question })).toBeNull();
 
     type("Amount the bank deducted on 1st Ramadan (Rs)", "10,000");
@@ -833,10 +819,10 @@ describe("the bank balances question", () => {
   });
 
   it("does not stop the person going on without an answer", () => {
-    open("/wizard/bank-deduction");
+    open("bank-deduction");
     type("Amount the bank deducted on 1st Ramadan (Rs)", "10,000");
-    click("Next: prices");
-    expect(router.path).toBe("/wizard/prices");
+    calculate();
+    expect(router.path).toBe("/result");
   });
 
   const withDeduction = (before: boolean | null) =>
@@ -846,12 +832,13 @@ describe("the bank balances question", () => {
     [true, "Yes"],
     [false, "No"],
     [null, "Not answered"],
-  ] as const)("shows %s on the review, flagged for scholars", (before, shown) => {
-    draftStore.update(() => withDeduction(before));
-    open("/review");
-    const row = screen.getByText("Bank balances taken before the deduction").closest("div")!;
-    expect(row.textContent).toContain("scholars to confirm");
-    expect(row.textContent).toContain(shown);
+  ] as const)("shows %s on the Calculate page, where the review showed it", (before, shown) => {
+    draftStore.update(() => ({ ...withDeduction(before), owned: ALL }));
+    show();
+    const answer = within(group(question))
+      .queryAllByRole("button", { pressed: true })
+      .map((choice) => choice.textContent);
+    expect(answer).toEqual(shown === "Not answered" ? [] : [shown]);
   });
 
   it.each([

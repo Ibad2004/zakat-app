@@ -1,71 +1,31 @@
-// Skip and Back on every step.
+// Skip on every form, and Back, on the Calculate page.
 import { readFileSync } from "node:fs";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useSyncExternalStore, type ComponentProps } from "react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyDraft, type AssetStepId } from "@/lib/draft/draft";
-import { flowSteps } from "@/lib/draft/flow";
-import type { StepId } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
 import { appStorage } from "@/lib/storage/appStorage";
-import { OwnedRoute, SetupRoute, WizardRoute } from "./FlowRoutes";
+import { router, TestApp } from "./test-app";
 
-const router = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = {
-    path: "/owned",
-    push(path: string) {
-      state.path = path;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-  };
-  return state;
-});
+vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
+vi.mock("next/link", async () => (await import("./test-router")).linkMock);
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: router.push }),
-  useSearchParams: () => new URLSearchParams(router.path.split("?")[1]),
-}));
-
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: ComponentProps<"a">) => (
-    <a
-      {...rest}
-      href={href}
-      onClick={(event) => {
-        event.preventDefault();
-        router.push(String(href));
-      }}
-    >
-      {children}
-    </a>
-  ),
-}));
-
-function App() {
-  const path = useSyncExternalStore(router.subscribe, () => router.path);
-  const route = path.split("?")[0];
-  if (route === "/setup") return <SetupRoute />;
-  if (route === "/owned") return <OwnedRoute />;
-  return <WizardRoute stepId={route.replace("/wizard/", "") as StepId} />;
-}
-
-const open = (path: string) => {
-  router.path = path;
-  return render(<App />);
+const open = (path = "/calculate") => {
+  router.start(path);
+  return render(<TestApp />);
 };
 
 beforeEach(() => {
   window.localStorage.clear();
   appStorage.reload();
   draftStore.reset();
+  Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
+});
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
@@ -73,6 +33,9 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const page = () => document.body.textContent!;
 const backLink = () => screen.getByRole("link", { name: "Back" });
+const form = (step: AssetStepId) => document.getElementById(`form-${step}`)!;
+const skipOn = (step: AssetStepId) =>
+  within(form(step)).getByRole("button", { name: /^Skip/ });
 
 const STEPS: AssetStepId[] = [
   "cash",
@@ -97,31 +60,31 @@ const everything = () =>
   );
 
 describe("Skip", () => {
-  it.each(STEPS)("is one button with the word Skip on %s, and moves on", (step) => {
+  it.each(STEPS)("is one button starting with the word Skip on %s, and hides the form", (step) => {
     everything();
-    open(`/wizard/${step}`);
-    expect(screen.getAllByRole("button", { name: "Skip" })).toHaveLength(1);
-    expect(page()).not.toContain("I have no");
-    click("Skip");
-    expect(router.path).not.toBe(`/wizard/${step}`);
+    open();
+    expect(within(form(step)).getAllByRole("button", { name: /^Skip/ })).toHaveLength(1);
+    expect(skipOn(step).textContent).toMatch(/^Skip /);
+    fireEvent.click(skipOn(step));
+    expect(router.path).toBe("/calculate");
     expect(draftStore.get().none[step]).toBe(true);
+    expect(form(step).textContent).toContain("You skipped this form");
   });
 
-  it("asks first when the form has entries, then removes them and moves on", () => {
+  it("asks first when the form has entries, then removes them", () => {
     draftStore.update(() => exampleDraft({ owned: ALL }));
-    open("/wizard/cash");
-    click("Skip");
+    open();
+    fireEvent.click(skipOn("cash"));
     expect(page()).toContain("Skip this form?");
     expect(page()).toContain("Your entries here will be removed.");
-    expect(router.path).toBe("/wizard/cash");
     expect(draftStore.get().cash).toBe("50,000");
 
     click("Cancel");
     expect(draftStore.get().cash).toBe("50,000");
 
-    click("Skip");
+    fireEvent.click(skipOn("cash"));
     click("Skip and remove my entries");
-    expect(router.path).toBe("/wizard/bank");
+    expect(router.path).toBe("/calculate");
     expect(draftStore.get().cash).toBe("");
     expect(draftStore.get().none.cash).toBe(true);
   });
@@ -131,8 +94,8 @@ describe("Skip", () => {
     ["gold", "goldItems"],
   ] as const)("asks first on %s when it has items", (step, key) => {
     draftStore.update(() => exampleDraft({ owned: ALL }));
-    open(`/wizard/${step}`);
-    click("Skip");
+    open();
+    fireEvent.click(skipOn(step));
     expect(page()).toContain("Your entries here will be removed.");
     click("Skip and remove my entries");
     expect(draftStore.get()[key]).toEqual([]);
@@ -140,29 +103,39 @@ describe("Skip", () => {
 
   it("counts a skipped form as nothing entered", () => {
     draftStore.update(() => exampleDraft({ cash: "", owned: { cash: true } }));
-    open("/wizard/cash");
-    click("Skip");
+    open();
+    fireEvent.click(skipOn("cash"));
     expect(draftStore.get().cash).toBe("");
+  });
+
+  it("can be undone with Fill in after all", () => {
+    everything();
+    open();
+    fireEvent.click(skipOn("silver"));
+    click("Fill in silver after all");
+    expect(draftStore.get().none.silver).toBeFalsy();
+    expect(within(form("silver")).getByLabelText("Tola")).toBeDefined();
   });
 });
 
 describe("the silver form and the silver price", () => {
   it("has Skip on the silver form", () => {
     everything();
-    open("/wizard/silver");
-    expect(button("Skip")).toBeDefined();
+    open();
+    expect(skipOn("silver")).toBeDefined();
   });
 
-  it("has no Skip on the prices step, and explains in one sentence why silver is needed", () => {
+  it("has no Skip in the prices, and explains in one sentence why silver is needed", () => {
     draftStore.update(() => {
       const draft = exampleDraft();
       draft.prices.silver = "";
       return draft;
     });
-    open("/wizard/prices");
-    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+    open();
+    const prices = screen.getByRole("region", { name: "Gold and silver prices" });
+    expect(within(prices).queryByRole("button", { name: /^Skip/ })).toBeNull();
     expect(
-      screen.getByText(
+      within(prices).getByText(
         "The silver price is needed because you own more than gold alone, so your wealth is compared with the value of 52.5 tola of silver (Rule 1.1).",
       ),
     ).toBeDefined();
@@ -179,92 +152,76 @@ describe("the silver form and the silver price", () => {
         prices: { ...exampleDraft().prices, silver: "" },
       }),
     );
-    open("/wizard/prices");
+    open();
     expect(screen.getByText("Silver price: not needed")).toBeDefined();
-    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull();
+    const prices = screen.getByRole("region", { name: "Gold and silver prices" });
+    expect(within(prices).queryByRole("button", { name: /^Skip/ })).toBeNull();
   });
 });
 
 describe("Back", () => {
-  it("is not shown on the first step, the date", () => {
-    open("/setup");
-    expect(screen.queryByRole("link", { name: "Back" })).toBeNull();
+  it("is one link on the Calculate page, and goes to Home", () => {
+    everything();
+    open();
+    expect(screen.getAllByRole("link", { name: "Back" })).toHaveLength(1);
+    expect(backLink().getAttribute("href")).toBe("/");
+    fireEvent.click(backLink());
+    expect(router.path).toBe("/");
   });
 
   it("is shown with an arrow and the word Back, and is at least 44 px tall", () => {
-    open("/owned");
+    open();
     expect(backLink().textContent).toBe("Back");
     expect(backLink().querySelector("svg")).not.toBeNull();
     const css = readFileSync("src/components/form.module.css", "utf8");
     expect(css).toMatch(/\.back\s*{[^}]*min-block-size:\s*var\(--touch-target\)/);
   });
 
-  it("goes from the tiles back to the date", () => {
-    open("/owned");
-    fireEvent.click(backLink());
-    expect(router.path).toBe("/setup");
-  });
-
-  it("is on every step after the first, and goes to the previous ticked form", () => {
-    const draft = exampleDraft({ owned: { cash: true, gold: true, debts: true, plots: true } });
-    draftStore.update(() => draft);
-    const list = flowSteps(draft).map((step) => step.id);
-    expect(list).toEqual(["cash", "gold", "plots", "debts", "prices"]);
-    list.forEach((id, i) => {
-      open(`/wizard/${id}`);
-      expect(backLink().getAttribute("href")).toBe(i === 0 ? "/owned" : `/wizard/${list[i - 1]}`);
-      cleanup();
-    });
-  });
-
-  it.each(STEPS)("is on %s, even with every form ticked", (step) => {
-    everything();
-    open(`/wizard/${step}`);
-    expect(backLink()).toBeDefined();
-  });
-
   it("keeps what was typed, going Back with the control", () => {
-    draftStore.update(() => exampleDraft({ cash: "", owned: { cash: true, silver: true } }));
-    open("/wizard/cash");
+    draftStore.update(() => exampleDraft({ cash: "", none: {}, owned: { cash: true, silver: true } }));
+    open();
     type("Cash at home (Rs)", "12,345");
-    click("Next: silver");
     type("Tola", "3");
     fireEvent.click(backLink());
+    expect(router.path).toBe("/");
+    fireEvent.click(screen.getByRole("link", { name: /^Continue/ }));
+    expect(router.path).toMatch(/^\/calculate/);
     expect((screen.getByLabelText("Cash at home (Rs)") as HTMLInputElement).value).toBe("12,345");
-    click("Next: silver");
     expect((screen.getByLabelText("Tola") as HTMLInputElement).value).toBe("3");
   });
 
   it("keeps what was typed, going back with the browser button", () => {
-    draftStore.update(() => exampleDraft({ cash: "", owned: { cash: true, silver: true } }));
-    open("/wizard/cash");
+    draftStore.update(() => exampleDraft({ cash: "", none: {}, owned: { cash: true, silver: true } }));
+    router.start("/");
+    render(<TestApp />);
+    act(() => router.push("/calculate"));
     type("Cash at home (Rs)", "12,345");
-    click("Next: silver");
     type("Tola", "3");
-    // The browser button puts the earlier address back, as the control does.
-    act(() => router.push("/wizard/cash"));
+    act(() => router.back());
+    expect(router.path).toBe("/");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Zakat");
+    act(() => router.push("/calculate"));
     expect((screen.getByLabelText("Cash at home (Rs)") as HTMLInputElement).value).toBe("12,345");
-    act(() => router.push("/wizard/silver"));
     expect((screen.getByLabelText("Tola") as HTMLInputElement).value).toBe("3");
   });
 });
 
-describe("Change what I own", () => {
-  it.each([...STEPS, "prices"] as const)("is a link on %s that goes to the tiles", (step) => {
+describe("what I own, on the same page", () => {
+  it("has the tiles above the forms, so there is no separate page to change them", () => {
     everything();
-    open(`/wizard/${step}`);
-    const link = screen.getByRole("link", { name: "Change what I own" });
-    expect(link.getAttribute("href")).toBe("/owned");
-    fireEvent.click(link);
-    expect(router.path).toBe("/owned");
+    open();
+    expect(screen.queryByRole("link", { name: "Change what I own" })).toBeNull();
+    const tiles = screen.getByRole("region", { name: "What do you own?" });
+    const details = screen.getByRole("region", { name: "Your details" });
+    expect(tiles.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("keeps the ticks and the entries when going to the tiles", () => {
+  it("keeps the ticks and the entries while the forms are filled in", () => {
     draftStore.update(() => exampleDraft({ owned: { cash: true, bank: true, gold: true } }));
-    open("/wizard/cash");
-    fireEvent.click(screen.getByRole("link", { name: "Change what I own" }));
+    open();
+    type("Cash at home (Rs)", "60,000");
     expect(draftStore.get().owned).toEqual({ cash: true, bank: true, gold: true });
-    expect(draftStore.get().cash).toBe("50,000");
+    expect(draftStore.get().cash).toBe("60,000");
     expect(emptyDraft().owned).toBeNull();
   });
 });

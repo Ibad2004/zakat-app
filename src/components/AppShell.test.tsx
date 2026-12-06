@@ -39,19 +39,20 @@ describe("AppShell", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
-  it("has a header with the name, and a footer with the scholar note", () => {
+  it("has a header with the name and the links, and a footer with the scholar note", () => {
     renderShell();
-    expect(screen.getByRole("banner").textContent).toBe("Zakat");
-    expect(screen.getByRole("contentinfo").textContent).toBe(
-      `${SCHOLAR_NOTE}Rules & SourcesSettings`,
-    );
+    expect(screen.getByRole("banner").textContent).toBe("ZakatRules & SourcesSettings");
+    expect(screen.getByRole("contentinfo").textContent).toBe(SCHOLAR_NOTE);
   });
 
-  it("links to the rules and the settings from the footer", () => {
+  it("links to the rules and the settings from the header, after the name", () => {
     renderShell();
-    const footer = within(screen.getByRole("contentinfo"));
-    expect(footer.getByRole("link", { name: "Rules & Sources" }).getAttribute("href")).toBe("/rules");
-    expect(footer.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
+    const header = within(screen.getByRole("banner"));
+    const links = header.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Zakat", "Rules & Sources", "Settings"]);
+    expect(links[0].getAttribute("href")).toBe("/");
+    expect(header.getByRole("link", { name: "Rules & Sources" }).getAttribute("href")).toBe("/rules");
+    expect(header.getByRole("link", { name: "Settings" }).getAttribute("href")).toBe("/settings");
   });
 
   it("uses the scholar note from the README", () => {

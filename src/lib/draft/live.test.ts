@@ -99,7 +99,7 @@ describe("not enough information", () => {
     const estimate = liveEstimate(withPrices(draft, { gold: { ...draft.prices.gold, 22: "" } }));
     expect(estimate).toEqual({
       kind: "not-enough",
-      reason: "Add the 22K gold price on the Prices step.",
+      reason: "Add the 22K gold price under Gold and silver prices.",
       skipped: 0,
       missing: true,
     });

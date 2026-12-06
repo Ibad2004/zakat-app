@@ -1,11 +1,9 @@
 // The first date question: the two choices, the summary of what the app
-// understood, the not-yet-due case, the "fell to zero" link, and Home, Review
-// and the result with a first-owned day. Today is fixed at 4 December 2026,
+// understood, the not-yet-due case, the "fell to zero" link, and Home, the
+// Calculate page and the result with a first-owned day. Today is fixed at 4 December 2026,
 // which is 24 Jumada II 1448 in the Umm al-Qura calendar.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { useSyncExternalStore, type ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import Home from "@/app/page";
 import { syncDates } from "@/lib/draft/calendar";
 import type { Draft } from "@/lib/draft/draft";
 import { draftStore } from "@/lib/draft/store";
@@ -15,59 +13,15 @@ import { appStorage } from "@/lib/storage/appStorage";
 import { mockSystemTheme } from "@/lib/theme/test-helpers";
 import { RULE_QUOTES } from "./flow-copy";
 import { ResultScreen } from "./ResultScreen";
-import { ReviewScreen } from "./ReviewScreen";
-import { DATE_CHOICES } from "./SetupScreen";
-import { OwnedRoute, SetupRoute } from "./FlowRoutes";
+import { DATE_CHOICES } from "./DateSection";
+import { router, TestApp } from "./test-app";
 
-const router = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = {
-    path: "/setup",
-    push(path: string) {
-      state.path = path;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-  };
-  return state;
-});
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: router.push }),
-  useSearchParams: () => new URLSearchParams(router.path.split("?")[1]),
-}));
-
-vi.mock("next/link", () => ({
-  default: ({ href, children, ...rest }: ComponentProps<"a">) => (
-    <a
-      {...rest}
-      href={href}
-      onClick={(event) => {
-        event.preventDefault();
-        router.push(String(href));
-      }}
-    >
-      {children}
-    </a>
-  ),
-}));
-
-function App() {
-  const path = useSyncExternalStore(router.subscribe, () => router.path);
-  const route = path.split("?")[0];
-  if (route === "/setup") return <SetupRoute />;
-  if (route === "/owned") return <OwnedRoute />;
-  if (route === "/review") return <ReviewScreen />;
-  if (route === "/result") return <ResultScreen />;
-  return <Home />;
-}
+vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
+vi.mock("next/link", async () => (await import("./test-router")).linkMock);
 
 const open = (path: string) => {
-  router.path = path;
-  return render(<App />);
+  router.start(path);
+  return render(<TestApp result={<ResultScreen />} />);
 };
 
 beforeEach(() => {
@@ -77,16 +31,25 @@ beforeEach(() => {
   window.localStorage.clear();
   appStorage.reload();
   draftStore.reset();
+  // jsdom has no scrolling.
+  Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
 
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const group = (name: string) => screen.getByRole("group", { name });
 const page = () => document.body.textContent!;
+const dateSection = () => screen.getByRole("region", { name: "Your zakat date" });
+/** Presses Calculate, and gives the date fields it marked as wrong. */
+const calculateDateErrors = () => {
+  click("Calculate");
+  return dateSection().querySelectorAll("[aria-invalid=true]").length;
+};
 const summary = () => screen.getByRole("region", { name: "What the app understood" });
 const typeDate = (groupName: string, day: string, month: string, year: string) => {
   const parts = within(group(groupName));
@@ -110,7 +73,7 @@ const firstOwned = (day: string, month: string, year: string, changes: Partial<D
 
 describe("the two choices on the date step", () => {
   it("are two large options, with knowing the date chosen at first", () => {
-    open("/setup");
+    open("/calculate");
     const choices = group("Do you know your zakat date?");
     const options = within(choices).getAllByRole("button");
     expect(options.map((option) => option.textContent)).toEqual([
@@ -123,18 +86,17 @@ describe("the two choices on the date step", () => {
   });
 
   it("asks for this year's zakat date with the first choice, and sums it up in both calendars", () => {
-    open("/setup");
+    open("/calculate");
     typeDate("Zakat date (Hijri)", "20", "6", "1448");
     expect(row("Zakat date used")).toBe("20 Jumada II 1448 AH (30 November 2026)");
     expect(row("Next zakat date")).toBe("20 Jumada II 1449 AH (19 November 2027), in 350 days");
     expect(within(summary()).getByText(/Rule 2.1/).textContent).toBe(`Rule 2.1: ${RULE_QUOTES.sameDate}.`);
-    click("Next: what you own");
-    expect(router.path).toBe("/owned");
+    expect(calculateDateErrors()).toBe(0);
     expect(draftStore.get().dateChoice).toBe("know");
   });
 
   it("asks for the day the nisab was first owned with the second choice", () => {
-    open("/setup");
+    open("/calculate");
     click(DATE_CHOICES["first-owned"]);
     expect(screen.queryByRole("group", { name: "Zakat date (Hijri)" })).toBeNull();
     typeDate("The day you first owned the nisab (Hijri)", "10", "3", "1446");
@@ -146,12 +108,11 @@ describe("the two choices on the date step", () => {
     expect(row("You first owned the nisab")).toBe("10 Rabiʻ I 1446 AH (13 September 2024)");
     expect(row("Zakat date used")).toMatch(/^10 Rabiʻ I 1448 AH/);
 
-    click("Next: what you own");
-    expect(router.path).toBe("/owned");
+    expect(calculateDateErrors()).toBe(0);
   });
 
   it("takes the first-owned day in Gregorian too", () => {
-    open("/setup");
+    open("/calculate");
     click(DATE_CHOICES["first-owned"]);
     click("Gregorian");
     typeDate("The day you first owned the nisab (Gregorian)", "13", "9", "2024");
@@ -159,16 +120,16 @@ describe("the two choices on the date step", () => {
   });
 
   it("refuses a first-owned day after today", () => {
-    open("/setup");
+    open("/calculate");
     click(DATE_CHOICES["first-owned"]);
     typeDate("The day you first owned the nisab (Hijri)", "1", "9", "1448");
-    click("Next: what you own");
-    expect(router.path).toBe("/setup");
-    expect(page()).toContain(DRAFT_MESSAGES.afterToday);
+    expect(calculateDateErrors()).toBe(1);
+    expect(router.path).toBe("/calculate");
+    expect(dateSection().textContent).toContain(DRAFT_MESSAGES.afterToday);
   });
 
   it("keeps the typed zakat date when going back to the first choice", () => {
-    open("/setup");
+    open("/calculate");
     typeDate("Zakat date (Hijri)", "20", "6", "1448");
     click(DATE_CHOICES["first-owned"]);
     click(DATE_CHOICES.know);
@@ -177,7 +138,7 @@ describe("the two choices on the date step", () => {
   });
 
   it("keeps the adjust link with both choices", () => {
-    open("/setup");
+    open("/calculate");
     expect(button("Not matching your local date? Adjust by one day")).toBeDefined();
     click(DATE_CHOICES["first-owned"]);
     click("Not matching your local date? Adjust by one day");
@@ -189,7 +150,7 @@ describe("the two choices on the date step", () => {
 
 describe("the date hints", () => {
   it("no longer say that a rough date is enough, on the first-owned day or the new start", () => {
-    open("/setup");
+    open("/calculate");
     click(DATE_CHOICES["first-owned"]);
     click("My wealth fell to zero this year");
     expect(page()).toContain("The day your wealth first reached the nisab.");
@@ -200,7 +161,7 @@ describe("the date hints", () => {
 
 describe("when a full Hijri year has not passed", () => {
   it("says zakat is not due yet, gives the first due date, and never says no zakat is due", () => {
-    open("/setup");
+    open("/calculate");
     click(DATE_CHOICES["first-owned"]);
     typeDate("The day you first owned the nisab (Hijri)", "1", "12", "1447");
 
@@ -225,7 +186,7 @@ describe("when a full Hijri year has not passed", () => {
 
 describe("when more than a year has passed since the nisab was first owned", () => {
   it("uses the most recent zakat date and quotes Rule 2.7", () => {
-    open("/setup");
+    open("/calculate");
     click(DATE_CHOICES["first-owned"]);
     typeDate("The day you first owned the nisab (Hijri)", "10", "3", "1446");
     const text = summary().textContent!;
@@ -238,7 +199,7 @@ describe("when more than a year has passed since the nisab was first owned", () 
 
 describe("the fell-to-zero link", () => {
   it("is a small link, closed at first, that opens a date for the new start", () => {
-    open("/setup");
+    open("/calculate");
     typeDate("Zakat date (Hijri)", "20", "6", "1448");
     const link = button("My wealth fell to zero this year");
     expect(link.getAttribute("aria-expanded")).toBe("false");
@@ -259,31 +220,36 @@ describe("the fell-to-zero link", () => {
   });
 
   it("asks for the new start date before going on", () => {
-    open("/setup");
+    open("/calculate");
     typeDate("Zakat date (Hijri)", "20", "6", "1448");
     click("My wealth fell to zero this year");
-    click("Next: what you own");
-    expect(router.path).toBe("/setup");
+    click("Calculate");
+    expect(router.path).toBe("/calculate");
     const day = within(group("New start date (Hijri)")).getByLabelText("Day");
     expect(day.getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(day);
   });
 });
 
-describe("Home, Review and the result with a first-owned day", () => {
+describe("Home, the Calculate page and the result with a first-owned day", () => {
   it("Home shows the unfinished calculation", () => {
     draftStore.update(() => ({ ...firstOwned("10", "3", "1446"), cash: "", owned: { cash: true } }));
     open("/");
     expect(page()).toContain("You have an unfinished calculation.");
   });
 
-  it("Review lists the choice, the first-owned day and the zakat date used", () => {
+  it("the Calculate page shows the choice, the first-owned day and the zakat date used, where Review listed them", () => {
     draftStore.update(() => firstOwned("10", "3", "1446"));
-    open("/review");
-    const text = page();
-    expect(text).toContain(DATE_CHOICES["first-owned"]);
-    expect(text).toContain("10 Rabiʻ I 1446 AH");
-    expect(text).toContain("10 Rabiʻ I 1448 AH");
+    open("/calculate");
+    const choice = within(group("Do you know your zakat date?")).getByRole("button", {
+      name: DATE_CHOICES["first-owned"],
+    });
+    expect(choice.getAttribute("aria-pressed")).toBe("true");
+    expect(row("You first owned the nisab")).toMatch(/^10 Rabiʻ I 1446 AH/);
+    expect(row("Zakat date used")).toMatch(/^10 Rabiʻ I 1448 AH/);
+    // The summary beside the form shows the zakat date used too.
+    const side = screen.getByRole("complementary", { name: "Summary" });
+    expect(side.textContent).toContain("10 Rabiʻ I 1448 AH");
   });
 
   it("the result calculates for the most recent zakat date and shows it in Hijri", () => {

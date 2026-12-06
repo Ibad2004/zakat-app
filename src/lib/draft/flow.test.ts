@@ -96,8 +96,8 @@ describe("only the ticked forms appear", () => {
   it("sends a person who has not ticked anything to the tiles, not the first form", () => {
     const date = { day: "20", month: "6", year: "1448", adjustment: 0 } as const;
     const draft = { ...emptyDraft(), zakatDate: date, wealthFellToZero: false } as Draft;
-    expect(continueHref(draft)).toBe("/owned");
-    expect(continueHref({ ...draft, owned: { gold: true } })).toBe("/wizard/gold");
+    expect(continueHref(draft)).toBe("/calculate#what-you-own");
+    expect(continueHref({ ...draft, owned: { gold: true } })).toBe("/calculate#form-gold");
   });
 
   it("counts a ticked tile as something entered", () => {
