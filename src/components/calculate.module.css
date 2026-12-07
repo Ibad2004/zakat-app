@@ -8,6 +8,11 @@
   gap: 24px;
 }
 
+/* The reminder, above the band, when there is one. */
+.reminder {
+  padding-block-start: 16px;
+}
+
 .band {
   position: relative;
   overflow: hidden;

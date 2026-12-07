@@ -213,6 +213,7 @@ function CalculatePage({ ready }: { ready: boolean }) {
 
   return (
     <div className={layout.page} data-full ref={root}>
+      <ReminderBanner frame={`page-width ${layout.reminder}`} />
       <header className={layout.band}>
         <StarPattern />
         <div className={`page-width ${layout.bandInner}`}>
@@ -227,7 +228,6 @@ function CalculatePage({ ready }: { ready: boolean }) {
       </header>
 
       <div className={`page-width ${layout.content}`}>
-        <ReminderBanner />
         <div className={layout.columns}>
           <div className={layout.main}>
             {problems.length > 0 && <ErrorSummary problems={problems} />}
