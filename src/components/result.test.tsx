@@ -104,16 +104,27 @@ describe("due", () => {
 
   it("keeps the order and does not skip heading levels", () => {
     show(exampleReport());
+    // The result and how it was reached first; then the side: the date, the
+    // prices, what is not counted and the scholar note.
     expect(headings(2)).toEqual([
       "Zakat due",
+      "How we got this",
       "What you own",
-      "Not counted",
       "Debts subtracted",
       "How it adds up",
       "Notes",
       "Open points for the scholar",
-      "Prices used",
       "Zakat date",
+      "Prices used",
+      "Not counted",
+      "Scholar review",
+    ]);
+    const side = screen.getByRole("complementary", { name: "About this result" });
+    expect(within(side).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "Zakat date",
+      "Prices used",
+      "Not counted",
+      "Scholar review",
     ]);
     expect(headings(3)).toEqual(["Net wealth", "Nisab", "The 2.5% calculation"]);
   });
@@ -225,11 +236,11 @@ describe("due", () => {
     expect(page()).not.toContain("Your bank cut");
   });
 
-  it("prints with the browser", () => {
+  it("saves as PDF with the browser's print", () => {
     const print = vi.fn();
     window.print = print;
     show(exampleReport());
-    fireEvent.click(screen.getByRole("button", { name: "Print / Save as PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save as PDF" }));
     expect(print).toHaveBeenCalled();
   });
 });

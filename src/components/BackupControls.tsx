@@ -19,8 +19,9 @@ import { ErrorBox } from "./ErrorBox";
 import { SPEC_COPY } from "./flow-copy";
 import styles from "./form.module.css";
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+/** Saves text as a file on the device. Nothing is sent anywhere. */
+export function download(name: string, text: string, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const link = document.createElement("a");
   link.href = url;
   link.download = name;

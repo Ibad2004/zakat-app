@@ -3,7 +3,7 @@ import { ResultScreen } from "@/components/ResultScreen";
 import { readRulesDocument } from "@/components/rules-document";
 import { parseMarkdown } from "@/components/rules-markdown";
 import { sourcesByRule } from "@/components/rule-sources";
-import { siteUrl } from "../site";
+import { calendarSiteUrl, siteUrl } from "../site";
 
 export const metadata: Metadata = { title: "Result" };
 
@@ -16,6 +16,7 @@ export default function ResultPage() {
     <ResultScreen
       ruleSources={sourcesByRule(parseMarkdown(readRulesDocument()))}
       siteAddress={siteUrl()}
+      calendarAddress={calendarSiteUrl()}
     />
   );
 }

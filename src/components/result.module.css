@@ -1,16 +1,17 @@
 /* The result report. Tokens only. */
 
 .report,
-.summary,
-.ledger {
+.main,
+.side {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-inline-size: 0;
 }
 
-/* Section 3: two columns from 960 px, the breakdown on the left and the summary
-   and actions beside it. The summary stays first for screen readers, keyboards
-   and paper. */
+/* Two columns from 960 px: the result and how it was reached on the left, and
+   the zakat date, prices, what is not counted and the scholar note beside it.
+   On narrow screens the side comes after the main column. */
 @media screen and (min-width: 960px) {
   .report {
     display: grid;
@@ -19,38 +20,63 @@
     align-items: start;
   }
 
-  .summary {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .ledger {
-    grid-column: 1;
-    grid-row: 1;
+  .printed {
+    grid-column: 1 / -1;
   }
 }
 
+/* Copy summary, Save as PDF and Start again: one row that wraps. */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.buttons > * {
+  flex: 1 1 10rem;
+}
+
+.actions p:empty {
+  display: none;
+}
+
+.ruleLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+/* The top card: deep green, with the faint star pattern behind the words. */
 .panel {
+  position: relative;
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--panel-bg);
   color: var(--on-panel);
 }
 
-/* The 24 px tile band. The tile colour is for decoration only. */
-.tiles {
-  block-size: 24px;
-  background-image:
-    linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%),
-    linear-gradient(45deg, var(--tile) 25%, transparent 25% 75%, var(--tile) 75%);
-  background-position:
-    0 0,
-    12px 12px;
-  background-size: 24px 24px;
+.panelBody {
+  position: relative;
+  padding: 20px;
 }
 
-.panelBody {
-  padding: 16px;
+.eyebrow {
+  margin-block: 0 4px;
+  color: var(--on-panel-muted);
+  font-weight: var(--weight-strong);
+}
+
+.panelDate {
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--on-panel-muted);
+  font-weight: var(--weight-medium);
 }
 
 .panelBody h2 {
@@ -222,13 +248,19 @@
 }
 
 @media print {
+  /* A clean copy on white: no top bar, no buttons and no banner (globals.css
+     and AppShell.module.css hide them), and one column. */
   .report {
     display: block;
   }
 
-  .summary > *,
-  .ledger > * {
+  .main > *,
+  .side > * {
     margin-block-end: 12px;
+  }
+
+  .actions {
+    display: none;
   }
 
   /* Browsers often leave out backgrounds, so nothing relies on one. */
@@ -246,10 +278,6 @@
   .bank h3,
   .bank a {
     color: var(--ink);
-  }
-
-  .tiles {
-    display: none;
   }
 
   .figure {

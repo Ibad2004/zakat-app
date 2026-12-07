@@ -13,6 +13,7 @@ import form from "./form.module.css";
 import { ErrorBox } from "./ErrorBox";
 import { PrintLinksProvider } from "./PrintLinks";
 import { ProblemList } from "./ProblemList";
+import { ReminderBanner } from "./ReminderBanner";
 import type { RuleSources } from "./rule-sources";
 import { ResultReport } from "./ResultReport";
 
@@ -31,11 +32,14 @@ function calculate(converted: ReturnType<typeof toEngineInput>) {
 export function ResultScreen({
   ruleSources = {},
   siteAddress = "",
+  calendarAddress = "",
 }: {
   /** Each rule's outside source links, from the rules document, for printing. */
   ruleSources?: RuleSources;
   /** The app's public address, for full addresses in a printed copy. */
   siteAddress?: string;
+  /** SITE_URL for the calendar file, or empty when it is not set. */
+  calendarAddress?: string;
 }) {
   const hydrated = useHydrated();
   const [draft] = useDraft();
@@ -61,6 +65,7 @@ export function ResultScreen({
   if (!outcome.ok) {
     return (
       <div className={form.stack}>
+        <ReminderBanner />
         <h1 className={form.title}>Zakat result</h1>
         <ErrorBox alert>
           <p>The result cannot be calculated yet. These need attention:</p>
@@ -75,7 +80,7 @@ export function ResultScreen({
 
   return (
     <PrintLinksProvider siteAddress={siteAddress} sources={ruleSources}>
-      <ResultReport report={outcome.report} draft={draft} />
+      <ResultReport report={outcome.report} draft={draft} calendarAddress={calendarAddress} />
     </PrintLinksProvider>
   );
 }

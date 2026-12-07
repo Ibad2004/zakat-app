@@ -15,15 +15,20 @@ import { parseRupees } from "@/lib/draft/parse";
 import { silverPriceNeeded } from "@/lib/draft/partial";
 import { priceDateWarning, zakatGregorianDate } from "@/lib/draft/validate";
 import type { RuleId, ZakatReport } from "@/lib/zakat/types";
-import { BackupButton } from "./BackupControls";
+import { notAsked, tileLabel } from "@/lib/draft/flow";
+import { sectionHref } from "@/lib/draft/steps";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { nextZakatDay, reminderText } from "@/lib/reminders/reminders";
 import { BankDeductionBlock } from "./BankDeductionBlock";
-import { Button } from "./Button";
 import { Card } from "./Card";
 import { BackLink } from "./flow-parts";
 import { SPEC_COPY } from "./flow-copy";
 import form from "./form.module.css";
 import { DateNotices, NOT_YET_DUE } from "./DateSummaryView";
+import { ReminderBanner } from "./ReminderBanner";
+import { CalendarButton, ResultActions } from "./ResultActions";
 import { ResultPanel } from "./ResultPanel";
+import { howRows, summaryText, type HowRow } from "./result-summary";
 import { REVIEW_NOTE } from "./review-note";
 import { PrintedSources, ReportRuleLink as RuleLink } from "./PrintLinks";
 import { rulesInReport } from "./rule-sources";
@@ -375,13 +380,17 @@ function ZakatDate({
   report,
   draft,
   summary,
+  calendarAddress,
 }: {
   report: ZakatReport;
   draft: Draft;
   summary: DateSummary | null;
+  calendarAddress: string;
 }) {
   const gregorian = zakatGregorianDate(draft);
   const { adjustment } = draft.zakatDate;
+  // The next zakat date the app works out, for the reminder and the calendar file.
+  const next = nextZakatDay(draft, todayLocal());
   return (
     <Section title="Zakat date">
       {summary && <DateNotices summary={summary} />}
@@ -393,11 +402,74 @@ function ZakatDate({
           ? `, moved one day ${adjustment === 1 ? "later" : "earlier"} to match your local date`
           : ""}
       </p>
+      {next && (
+        <>
+          <p>
+            <strong>Reminder:</strong> {reminderText(next)}
+          </p>
+          <CalendarButton date={next.date} siteAddress={calendarAddress} />
+        </>
+      )}
     </Section>
   );
 }
 
-export function ResultReport({ report, draft }: { report: ZakatReport; draft: Draft }) {
+/** "How we got this": one row per line, each with the rules behind it. */
+function HowWeGotThis({ rows }: { rows: HowRow[] }) {
+  return (
+    <Section title="How we got this">
+      <ul className={styles.lines}>
+        {rows.map((row) => (
+          <li key={row.id} className={styles.line} data-row={row.id}>
+            <div className={styles.lineTop}>
+              <span>{row.label}</span>
+              <span className="tabular-nums">{row.amount}</span>
+            </div>
+            {row.details.map((detail) => (
+              <p key={detail} className={`${form.muted} tabular-nums`}>
+                {detail}
+              </p>
+            ))}
+            <p className={styles.ruleLinks}>
+              {row.rules.map((id) => (
+                <RuleLink key={id} id={id} className={styles.rule} />
+              ))}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** "A, B and C". */
+const listInWords = (names: string[]) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/** Which situations were not asked about, because they stayed under "More situations". */
+function NotAskedLine({ draft }: { draft: Draft }) {
+  const { showAll } = usePrefs();
+  const missing = notAsked(draft, showAll);
+  if (missing.length === 0) return null;
+  return (
+    <p className={form.note}>
+      We did not ask about {listInWords(missing.map(tileLabel))}, because they were under More
+      situations. If any of these apply to you,{" "}
+      <Link href={sectionHref("owned")}>add them on the Calculate page</Link>.
+    </p>
+  );
+}
+
+export function ResultReport({
+  report,
+  draft,
+  calendarAddress = "",
+}: {
+  report: ZakatReport;
+  draft: Draft;
+  /** SITE_URL, put in the calendar file as the app's address. Empty when it is not set. */
+  calendarAddress?: string;
+}) {
   const name = draft.person.name.trim();
   // Worked out from the dates as the date step does: the engine has no "not yet due".
   const summary = dateSummary(draft, todayLocal());
@@ -407,30 +479,20 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
   return (
     // Lets the page frame widen for two columns on large screens.
     <div className={styles.report} data-wide>
-      <div className={styles.summary}>
+      <div className={styles.main}>
         <div className="no-print">
           <BackLink href="/calculate" label="Back to my answers" />
         </div>
+        <ReminderBanner />
         <h1 className={form.title}>{name ? `Zakat result for ${name}` : "Zakat result"}</h1>
         <ResultPanel report={report} draft={draft} firstDue={firstDue} />
         <p>
           <strong>{SPEC_COPY["result.disclaimer"]}</strong>
         </p>
-        <p>{REVIEW_NOTE}</p>
-        <div className={`${form.actions} no-print`}>
-          <Button onClick={() => window.print()}>Print / Save as PDF</Button>
-          <BackupButton />
-          <Link href="/calculate" className={form.editLink}>
-            Change my answers
-          </Link>
-          <Link href="/" className={form.editLink}>
-            Home
-          </Link>
-        </div>
-      </div>
-      <div className={styles.ledger}>
+        <ResultActions summary={summaryText(report, draft, notYetDue)} />
+        <HowWeGotThis rows={howRows(report, draft, notYetDue)} />
+        <NotAskedLine draft={draft} />
         <Owned report={report} />
-        <NotCountedLines report={report} />
         <DebtLines report={report} />
         <AddsUp report={report} notYetDue={notYetDue} />
         <BankDeductionBlock
@@ -438,8 +500,21 @@ export function ResultReport({ report, draft }: { report: ZakatReport; draft: Dr
           balancesBefore={draft.balancesBeforeDeduction}
         />
         <Notes report={report} />
+      </div>
+      <aside className={styles.side} aria-label="About this result">
+        <ZakatDate
+          report={report}
+          draft={draft}
+          summary={summary}
+          calendarAddress={calendarAddress}
+        />
         <Prices report={report} draft={draft} />
-        <ZakatDate report={report} draft={draft} summary={summary} />
+        <NotCountedLines report={report} />
+        <Section title="Scholar review">
+          <p>{REVIEW_NOTE}</p>
+        </Section>
+      </aside>
+      <div className={styles.printed}>
         <PrintedSources rules={rulesInReport(report)} />
       </div>
     </div>

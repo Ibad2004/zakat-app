@@ -1,5 +1,6 @@
-// The spec's result panel: tile band, large figure, one line of explanation and
-// the nisab method with its rule number. Each of the four statuses has its own
+// The top card of the result: deep green with the faint star pattern, "Your
+// zakat", the large figure, one line of explanation, the nisab method with its
+// rule number, and the zakat date. Each of the four statuses has its own
 // headline; only "not-due" says that no zakat is due. Before a full Hijri year
 // has passed (section 1, Rule 2.1) the headline says zakat is not due yet, and
 // any amount is shown lower down as the amount if the zakat date were today.
@@ -12,8 +13,10 @@ import { sectionHref } from "@/lib/draft/steps";
 import { parseHijriDate } from "@/lib/draft/validate";
 import type { ZakatReport } from "@/lib/zakat/types";
 import { NOT_YET_DUE, notYetDueReason, withoutNoZakatDue } from "./DateSummaryView";
+import { StarPattern } from "./Decor";
 import { SPEC_COPY } from "./flow-copy";
 import { ReportRuleLink as RuleLink } from "./PrintLinks";
+import { zakatDateText } from "./result-summary";
 import styles from "./result.module.css";
 
 /** The one undetermined case in the engine, as a question (see issue #18). */
@@ -130,8 +133,9 @@ export function ResultPanel({
   const notYet = firstDue !== null && report.status !== "year-restarted" ? firstDue : null;
   return (
     <section className={styles.panel} aria-label="Result">
-      <div className={styles.tiles} aria-hidden="true" />
+      <StarPattern />
       <div className={styles.panelBody}>
+        <p className={styles.eyebrow}>Your zakat</p>
         {notYet ? (
           <NotYetDueHeadline report={report} firstDue={notYet} />
         ) : (
@@ -143,6 +147,7 @@ export function ResultPanel({
           <RuleLink id={report.nisab.ruleId} className={styles.panelLink} />)
         </p>
         {notYet && <AmountIfToday report={report} />}
+        <p className={styles.panelDate}>Zakat date: {zakatDateText(report, draft)}</p>
       </div>
     </section>
   );
