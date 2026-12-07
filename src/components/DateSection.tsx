@@ -148,75 +148,79 @@ export function DateSection({ errorFor }: { errorFor: (field: string) => string 
 
       {!supported && <p className={styles.note}>{CALENDAR_MISSING}</p>}
       {knows && (
-        <div role="status" className={styles.stack}>
-          <p>{hijri.ok ? `Hijri date: ${formatHijri(hijri.date)}` : ""}</p>
-          <p>
-            {gregorian
-              ? `Gregorian date: ${formatGregorian(gregorian)} (Umm al-Qura calendar)`
-              : ""}
-          </p>
-        </div>
-      )}
-      {supported && (
-        <div className={styles.stack}>
-          <button
-            type="button"
-            className={styles.smallLink}
-            aria-expanded={adjusting}
-            aria-controls="adjustment"
-            onClick={() => setAsked(!asked)}
-          >
-            Not matching your local date? Adjust by one day
-          </button>
-          {adjusting && (
-            <SegmentedField
-              id="adjustment"
-              label="Adjust the date"
-              hint="Dates are converted with the Umm al-Qura calendar. If the date where you live is one day different, choose it here."
-              value={draft.zakatDate.adjustment}
-              onChange={(adjustment) =>
-                change({ zakatDate: { ...draft.zakatDate, adjustment } })
-              }
-              options={[
-                { value: 0, label: "Matches" },
-                { value: -1, label: "One day earlier" },
-                { value: 1, label: "One day later" },
-              ]}
-            />
+        // Only the lines that have something to say, with no space of their own when empty.
+        <div role="status" className={styles.dateLines}>
+          {hijri.ok && <p>Hijri date: {formatHijri(hijri.date)}</p>}
+          {gregorian && (
+            <p>Gregorian date: {formatGregorian(gregorian)} (Umm al-Qura calendar)</p>
           )}
         </div>
       )}
+      {/* The two small links sit together, with no extra space around them. */}
+      <div className={styles.dateLinks}>
+        {supported && (
+          <>
+            <button
+              type="button"
+              className={styles.smallLink}
+              aria-expanded={adjusting}
+              aria-controls="adjustment"
+              onClick={() => setAsked(!asked)}
+            >
+              Not matching your local date? Adjust by one day
+            </button>
+            {adjusting && (
+              <SegmentedField
+                id="adjustment"
+                label="Adjust the date"
+                hint="Dates are converted with the Umm al-Qura calendar. If the date where you live is one day different, choose it here."
+                value={draft.zakatDate.adjustment}
+                onChange={(adjustment) =>
+                  change({ zakatDate: { ...draft.zakatDate, adjustment } })
+                }
+                options={[
+                  { value: 0, label: "Matches" },
+                  { value: -1, label: "One day earlier" },
+                  { value: 1, label: "One day later" },
+                ]}
+              />
+            )}
+          </>
+        )}
 
-      {/* Rule 2.2. Not choosing this means the wealth did not fall to zero. */}
-      <button
-        type="button"
-        className={styles.smallLink}
-        aria-expanded={draft.wealthFellToZero === true}
-        aria-controls="new-start"
-        onClick={() => change({ wealthFellToZero: !draft.wealthFellToZero })}
-      >
-        {draft.wealthFellToZero
-          ? "My wealth did not fall to zero this year"
-          : "My wealth fell to zero this year"}
-      </button>
-      {draft.wealthFellToZero && (
-        <div className={styles.stack}>
-          <p className={styles.note}>
-            Your zakat year restarts. Enter the new start date. The result will not give an
-            amount for the old year.
-          </p>
-          <p className={styles.muted}>Rule 2.2: &ldquo;{RULE_QUOTES.restart}&rdquo;</p>
-          <DateField
-            id="new-start"
-            prefix={prefix("new-")}
-            legend={`New start date (${inCalendar})`}
-            hint="The day your wealth again reached the nisab."
-            {...typed("newStartDate")}
-          />
-        </div>
-      )}
+        {/* Rule 2.2. Not choosing this means the wealth did not fall to zero. */}
+        <button
+          type="button"
+          className={styles.smallLink}
+          aria-expanded={draft.wealthFellToZero === true}
+          aria-controls="new-start"
+          onClick={() => change({ wealthFellToZero: !draft.wealthFellToZero })}
+        >
+          {draft.wealthFellToZero
+            ? "My wealth did not fall to zero this year"
+            : "My wealth fell to zero this year"}
+        </button>
+        {draft.wealthFellToZero && (
+          <div className={styles.stack}>
+            <p className={styles.note}>
+              Your zakat year restarts. Enter the new start date. The result will not give an
+              amount for the old year.
+            </p>
+            <p className={styles.muted}>Rule 2.2: &ldquo;{RULE_QUOTES.restart}&rdquo;</p>
+            <DateField
+              id="new-start"
+              prefix={prefix("new-")}
+              legend={`New start date (${inCalendar})`}
+              hint="The day your wealth again reached the nisab."
+              {...typed("newStartDate")}
+            />
+          </div>
+        )}
+      </div>
 
-      <div role="status">{summary && <DateSummaryView summary={summary} />}</div>
+      <div role="status" className={styles.statusSlot}>
+        {summary && <DateSummaryView summary={summary} />}
+      </div>
 
       <WhyDisclosure why={SETUP_WHY} />
     </>

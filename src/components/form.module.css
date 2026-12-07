@@ -11,6 +11,35 @@
   gap: 16px;
 }
 
+/* The Hijri and Gregorian lines under a date: close together, and taking no
+   space at all while empty. An empty live region stays on the page (screen
+   readers need it there) but leaves the layout, so it adds no gap. */
+.dateLines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dateLines > p {
+  margin: 0;
+}
+
+.dateLines:empty,
+.statusSlot:empty {
+  position: absolute;
+}
+
+/* Small links under a date, one after another: each is a 44 px target already. */
+.dateLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dateLinks > div {
+  margin-block: 4px 12px;
+}
+
 .field {
   display: flex;
   flex-direction: column;
