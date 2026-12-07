@@ -11,6 +11,7 @@ import type { PriceEntries, PriceEntry, PricesResponse } from "@/lib/rates/auto/
 import { appStorage } from "@/lib/storage/appStorage";
 import { LAST_PRICES_KEY } from "@/lib/storage/lastPrices";
 import { CalculateScreen } from "./CalculateScreen";
+import { openPart } from "./test-folds";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -65,7 +66,12 @@ const noPrices = (changes: Partial<Draft> = {}): Draft => ({
 });
 
 const prepare = (draft: Draft) => draftStore.update(() => draft);
-const open = () => render(<CalculateScreen />);
+/** The Calculate page, with the prices part open. */
+const open = () => {
+  const view = render(<CalculateScreen />);
+  openPart("prices");
+  return view;
+};
 const settle = () => act(async () => {});
 const page = () => document.body.textContent!;
 

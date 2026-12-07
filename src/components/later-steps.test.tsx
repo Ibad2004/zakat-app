@@ -10,6 +10,7 @@ import { confirmPrices, exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-he
 import { appStorage } from "@/lib/storage/appStorage";
 import { ResultScreen } from "./ResultScreen";
 import { router, TestApp } from "./test-app";
+import { openPart } from "./test-folds";
 
 vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
 vi.mock("next/link", async () => (await import("./test-router")).linkMock);
@@ -63,8 +64,11 @@ const described = (element: HTMLElement) =>
     .map((id) => document.getElementById(id)?.textContent ?? "")
     .join(" ");
 const page = () => document.body.textContent!;
-/** The part of the page that holds a form. */
-const form = (step: AssetStepId) => document.getElementById(`form-${step}`)!;
+/** The part of the page that holds a form, opened as a person would. */
+const form = (step: AssetStepId) => {
+  openPart(step);
+  return document.getElementById(`form-${step}`)!;
+};
 /** Back from the result, as the browser's Back button does. */
 const back = () => act(() => router.back());
 
@@ -93,7 +97,8 @@ describe("the forms", () => {
   it("show the later forms on the one page, in order, when every tile is ticked", () => {
     draftStore.update(() => ({ ...cashOnly(), owned: ALL }));
     show();
-    const titles = screen.getAllByRole("heading", { level: 4 }).map((h) => h.textContent);
+    // Each form's question, in every part of the page, open or folded.
+    const titles = [...document.querySelectorAll("[data-fold] h3")].map((h) => h.textContent);
     const later = [
       "Does anyone owe you money?",
       "Do you have any shares or prize bonds?",
@@ -103,14 +108,14 @@ describe("the forms", () => {
       "Do you owe any money?",
       "Did your bank deduct zakat on 1st Ramadan?",
     ];
-    // Under "Your details" they sit in their groups: investments, then owed and owing.
+    // In the order of the tiles: the common ones, then the rarer situations.
     expect(titles.filter((title) => later.includes(title!))).toEqual([
       "Do you have any shares or prize bonds?",
       "Do you have any plots or property?",
-      "Are you in a committee (BC)?",
       "Does anyone owe you money?",
-      "Do you have a provident fund?",
       "Do you owe any money?",
+      "Are you in a committee (BC)?",
+      "Do you have a provident fund?",
       "Did your bank deduct zakat on 1st Ramadan?",
     ]);
   });
@@ -302,6 +307,8 @@ describe("plots", () => {
     choose("What do you mean to do with it?", "Rent it out");
     calculate();
     back();
+    // Every part is finished, so the page opens with them all folded.
+    openPart("plots");
     expect((screen.getByLabelText("Current market value (Rs)") as HTMLInputElement).value).toBe(
       "5,00,000",
     );
@@ -548,7 +555,7 @@ describe("every form filled in, where the review used to list it", () => {
       ["debts", "Do you owe any money?"],
       ["bank-deduction", "Did your bank deduct zakat on 1st Ramadan?"],
     ] as const) {
-      expect(within(form(step)).getByRole("heading", { level: 4 }).textContent).toBe(title);
+      expect(within(form(step)).getByRole("heading", { level: 3, name: title })).toBeDefined();
     }
   });
 
@@ -761,6 +768,7 @@ describe("how often an instalment is paid", () => {
     calculate();
     expect(router.path).toBe("/result");
     back();
+    openPart("debts");
     expect(pressed("How often is an instalment paid?", "Yearly")).toBe("true");
   });
 
@@ -835,6 +843,7 @@ describe("the bank balances question", () => {
   ] as const)("shows %s on the Calculate page, where the review showed it", (before, shown) => {
     draftStore.update(() => ({ ...withDeduction(before), owned: ALL }));
     show();
+    openPart("bank-deduction");
     const answer = within(group(question))
       .queryAllByRole("button", { pressed: true })
       .map((choice) => choice.textContent);

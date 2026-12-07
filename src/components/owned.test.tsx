@@ -6,9 +6,11 @@ import { emptyDraft, emptyOrigins, type AssetStepId } from "@/lib/draft/draft";
 import { draftStore } from "@/lib/draft/store";
 import { confirmPrices, exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
 import { appStorage } from "@/lib/storage/appStorage";
+import { reloadPrefs, setPrefs } from "@/lib/prefs/prefs";
 import { STEP_COPY } from "./flow-copy";
 import { ResultScreen } from "./ResultScreen";
 import { router, TestApp } from "./test-app";
+import { isOpen, openPart } from "./test-folds";
 
 vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
 vi.mock("next/link", async () => (await import("./test-router")).linkMock);
@@ -20,6 +22,7 @@ const open = (path = "/calculate") => {
 
 beforeEach(() => {
   window.localStorage.clear();
+  reloadPrefs();
   appStorage.reload();
   draftStore.reset();
   // jsdom has no scrolling.
@@ -35,27 +38,31 @@ const click = (name: string | RegExp) => fireEvent.click(button(name));
 const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const page = () => document.body.textContent!;
-const pressed = (name: string) => button(name).getAttribute("aria-pressed");
+/** A tile, by its name. A part of the page can have the same name. */
+const tile = (name: string) => within(tiles()).getByRole("button", { name });
+const tick = (name: string) => fireEvent.click(tile(name));
+const pressed = (name: string) => tile(name).getAttribute("aria-pressed");
 const bar = () => screen.getByRole("region", { name: "Zakat so far" });
-const tiles = () => screen.getByRole("region", { name: "What do you own?" });
-const dateSection = () => screen.getByRole("region", { name: "Your zakat date" });
+const tiles = () => screen.getByRole("region", { name: "What you have" });
+const dateSection = () => screen.getByRole("region", { name: "Your date" });
 const inDate = (label: string | RegExp) => within(dateSection()).getByLabelText(label);
 const typeInDate = (label: string | RegExp, value: string) =>
   fireEvent.change(inDate(label), { target: { value } });
 const form = (step: AssetStepId) => document.getElementById(`form-${step}`);
-/** The titles of the forms under "Your details", in order. */
-const formTitles = () =>
-  within(screen.getByRole("region", { name: "Your details" }))
-    .queryAllByRole("heading", { level: 4 })
-    .map((heading) => heading.textContent);
-/** The group headings under "Your details". */
-const groupTitles = () =>
-  within(screen.getByRole("region", { name: "Your details" }))
-    .getAllByRole("heading", { level: 3 })
-    .map((heading) => heading.textContent)
-    .filter((text) => ["Money", "Investments and business", "Owed and owing"].includes(text!));
-const skipOn = (step: AssetStepId) =>
-  within(form(step)!).getByRole("button", { name: /^Skip/ });
+/** The titles of the parts of the Calculate page, in order. */
+const partTitles = () =>
+  [...document.querySelectorAll("[data-fold] h2 [id$='-title']")].map((title) => title.textContent);
+/** The parts of the ticked tiles, between "What you have" and the prices. */
+const formTitles = () => partTitles().slice(2, -1);
+const skipOn = (step: AssetStepId) => {
+  openPart(step);
+  return within(form(step)!).getByRole("button", { name: /^Skip/ });
+};
+/** The Calculate page with "What you have" open. */
+const openTiles = () => {
+  open();
+  openPart("owned");
+};
 
 /** A date and the answers that every flow needs, with nothing owned yet. */
 const dated = () =>
@@ -68,29 +75,52 @@ const dated = () =>
   });
 
 describe("the tiles", () => {
-  it("are toggle buttons in four groups, two to a row, on the Calculate page", () => {
-    open();
-    expect(screen.getByRole("heading", { level: 2, name: "What do you own?" })).toBeDefined();
-    const groups = within(tiles())
-      .getAllByRole("group")
-      .map((g) => within(g).queryAllByRole("button"));
-    expect(groups.map((buttons) => buttons.length)).toEqual([4, 4, 2, 2]);
-    for (const tile of groups.flat()) expect(tile.getAttribute("aria-pressed")).toBe("false");
-    expect(within(tiles()).getAllByText(/^(Money|Investments|Owed to you|What you owe)$/)).toHaveLength(4);
+  it("are toggle buttons with the common ones first, and the rarer ones under More situations", () => {
+    openTiles();
+    const common = within(screen.getByRole("group", { name: "What you have" })).getAllByRole("button");
+    expect(common.map((tile) => tile.textContent)).toEqual([
+      "Cash",
+      "Bank",
+      "Gold",
+      "Silver",
+      "Business goods",
+      "Shares",
+      "Plots",
+      "Money owed to you",
+      "Debts",
+    ]);
+    for (const tile of common) expect(tile.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Committee (BC)" })).toBeNull();
+
+    click("More situations");
+    const rare = within(screen.getByRole("group", { name: "More situations" })).getAllByRole("button");
+    expect(rare.map((tile) => tile.textContent)).toEqual([
+      "Committee (BC)",
+      "Provident fund",
+      "Bank took zakat",
+    ]);
+    expect(draftStore.get().moreShown).toBe(true);
+  });
+
+  it("show every option at once when Settings asks for it", () => {
+    setPrefs({ showAll: true });
+    openTiles();
+    expect(screen.queryByRole("button", { name: "More situations" })).toBeNull();
+    expect(button("Committee (BC)")).toBeDefined();
   });
 
   it("show how many are selected, and Clear all", () => {
-    open();
+    openTiles();
     expect(screen.getByText("0 selected")).toBeDefined();
     expect((button("Clear all") as HTMLButtonElement).disabled).toBe(true);
 
-    click("Cash in hand");
-    click("Gold");
-    expect(pressed("Cash in hand")).toBe("true");
+    tick("Cash");
+    tick("Gold");
+    expect(pressed("Cash")).toBe("true");
     expect(screen.getByText("2 selected")).toBeDefined();
     expect(draftStore.get().owned).toEqual({ cash: true, gold: true });
 
-    click("Gold");
+    tick("Gold");
     expect(pressed("Gold")).toBe("false");
     expect(screen.getByText("1 selected")).toBeDefined();
 
@@ -100,21 +130,21 @@ describe("the tiles", () => {
   });
 
   it("have an info tile that is not selectable, and links to the rule", () => {
-    open();
+    openTiles();
     expect(within(tiles()).getByText("Things you use yourself")).toBeDefined();
     expect(
       within(tiles()).getByText(
         "Things you use yourself, such as your house, car, clothes and phone, are not counted.",
       ),
     ).toBeDefined();
-    // Not one of the twelve toggles.
+    // Not one of the toggles.
     expect(screen.queryByRole("button", { name: /Things you use yourself/ })).toBeNull();
     const link = within(tiles()).getByRole("link", { name: "Section 4" });
     expect(link.getAttribute("href")).toBe("/rules#4-what-is-not-counted");
   });
 
   it("do not claim that cars bought to resell are goods to sell, which the rules do not say", () => {
-    open();
+    openTiles();
     expect(tiles().textContent).not.toMatch(/cars? bought/i);
     expect(tiles().textContent).not.toContain("cars");
   });
@@ -125,17 +155,14 @@ describe("the tiles", () => {
     click("Calculate");
     expect(router.path).toBe("/calculate");
     expect(tiles().textContent).toContain("Choose at least one");
-    expect(document.activeElement).toBe(button("Cash in hand"));
+    expect(isOpen("owned")).toBe(true);
+    expect(document.activeElement).toBe(button("Cash"));
   });
 
   it("sit between the date and the forms, on the same page", () => {
+    draftStore.update(() => ({ ...dated(), owned: { cash: true } }));
     open();
-    const order = ["Your zakat date", "What do you own?", "Your details", "Gold and silver prices"].map(
-      (name) => screen.getByRole("region", { name }),
-    );
-    for (let i = 1; i < order.length; i++) {
-      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    }
+    expect(partTitles()).toEqual(["Your date", "What you have", "Cash", "Gold and silver prices"]);
   });
 });
 
@@ -143,36 +170,42 @@ describe("only the ticked forms appear", () => {
   it("shows the ticked forms in order, and updates as tiles change", () => {
     draftStore.update(() => dated());
     open();
+    openPart("owned");
     expect(formTitles()).toEqual([]);
-    expect(page()).toContain("Tick what you own above, and the questions about it appear here.");
 
-    click("Gold");
-    click("Cash in hand");
-    expect(formTitles()).toEqual([STEP_COPY.cash.title, STEP_COPY.gold.title]);
-    click("Debts and instalments");
-    expect(formTitles()).toEqual([STEP_COPY.cash.title, STEP_COPY.gold.title, "Do you owe any money?"]);
-    click("Gold");
-    expect(formTitles()).toEqual([STEP_COPY.cash.title, "Do you owe any money?"]);
+    tick("Gold");
+    tick("Cash");
+    expect(formTitles()).toEqual(["Cash", "Gold"]);
+    tick("Debts");
+    expect(formTitles()).toEqual(["Cash", "Gold", "Debts"]);
+    tick("Gold");
+    expect(formTitles()).toEqual(["Cash", "Debts"]);
     expect(form("gold")).toBeNull();
   });
 
-  it("puts the forms under their group headings", () => {
-    draftStore.update(() => ({ ...dated(), owned: { cash: true, plots: true, debts: true } }));
-    open();
-    expect(groupTitles()).toEqual([
-      "Money",
-      "Investments and business",
-      "Owed and owing",
-    ]);
-  });
-
-  it("leaves out a group with no ticked form", () => {
+  it("never shows a form for a tile that is not ticked", () => {
     draftStore.update(() => ({ ...dated(), owned: { silver: true } }));
     open();
-    expect(formTitles()).toEqual(["Do you have any silver?"]);
-    expect(groupTitles()).toEqual([
-      "Money",
-    ]);
+    expect(formTitles()).toEqual(["Silver"]);
+    for (const step of ["cash", "bank", "gold", "debts", "committee"] as const) {
+      expect(form(step)).toBeNull();
+    }
+  });
+
+  it("puts the forms in the order of the tiles", () => {
+    draftStore.update(() => ({
+      ...dated(),
+      owned: { debts: true, committee: true, plots: true, "money-owed": true, cash: true },
+    }));
+    open();
+    expect(formTitles()).toEqual(["Cash", "Plots", "Money owed to you", "Debts", "Committee (BC)"]);
+  });
+
+  it("shows each form's question inside its part", () => {
+    draftStore.update(() => ({ ...dated(), owned: { cash: true } }));
+    open();
+    openPart("cash");
+    expect(within(form("cash")!).getByRole("heading", { name: STEP_COPY.cash.title })).toBeDefined();
   });
 
   it("calculates with only the ticked forms, the others left out of the checks", () => {
@@ -238,44 +271,45 @@ describe("unticking", () => {
 
   it("just unticks a tile that has nothing in it, and its form goes", () => {
     withCash();
-    open();
-    click("Silver");
+    openTiles();
+    tick("Silver");
     expect(pressed("Silver")).toBe("false");
     expect(draftStore.get().owned).toEqual({ cash: true });
     expect(form("silver")).toBeNull();
   });
 
-  it("asks before dropping what was entered, and keeps it on Cancel", () => {
+  it("takes the form away at once, keeps what was typed aside, and leaves it out of Zakat so far", () => {
     withCash();
-    open();
-    click("Cash in hand");
-    expect(page()).toContain("Remove what you entered for cash in hand?");
-    expect(pressed("Cash in hand")).toBe("true");
+    openTiles();
     expect(form("cash")).not.toBeNull();
-    click("Cancel");
-    expect(draftStore.get().cash).toBe("9,000");
-    expect(draftStore.get().owned).toEqual({ cash: true, silver: true });
-  });
-
-  it("drops it when the person agrees", () => {
-    withCash();
-    open();
-    click("Cash in hand");
-    click("Untick and remove it");
-    expect(draftStore.get().cash).toBe("");
-    expect(draftStore.get().owned).toEqual({ silver: true });
+    tick("Cash");
+    expect(page()).not.toContain("Remove what you entered");
+    expect(pressed("Cash")).toBe("false");
     expect(form("cash")).toBeNull();
+    expect(draftStore.get().cash).toBe("");
+    expect(draftStore.get().parked.cash).toEqual({ cash: "9,000" });
   });
 
-  it("asks once for Clear all, and names what would go", () => {
+  it("brings back what was typed when the tile is ticked again", () => {
     withCash();
-    open();
-    click("Clear all");
-    expect(page()).toContain("This removes the entries you made for: cash in hand.");
+    openTiles();
+    tick("Cash");
+    tick("Cash");
+    expect(form("cash")).not.toBeNull();
     expect(draftStore.get().cash).toBe("9,000");
-    click("Clear all and remove it");
-    expect(draftStore.get().cash).toBe("");
+    openPart("cash");
+    expect((screen.getByLabelText("Cash at home (Rs)") as HTMLInputElement).value).toBe("9,000");
+  });
+
+  it("keeps everything aside with Clear all, without asking", () => {
+    withCash();
+    openTiles();
+    click("Clear all");
     expect(draftStore.get().owned).toEqual({});
+    expect(draftStore.get().cash).toBe("");
+    expect(draftStore.get().parked.cash).toEqual({ cash: "9,000" });
+    tick("Cash");
+    expect(draftStore.get().cash).toBe("9,000");
   });
 });
 
@@ -554,6 +588,7 @@ describe("a draft from before the tiles", () => {
     draftStore.update(() => emptyDraft());
     open();
     expect(formTitles()).toEqual([]);
-    expect(page()).toContain("Tick what you own above, and the questions about it appear here.");
+    openPart("owned");
+    expect(page()).toContain("You will only be asked about what you tick.");
   });
 });

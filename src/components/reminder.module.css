@@ -1,0 +1,49 @@
+/* The reminder banner. Tokens only: a calm gold edge, never red. */
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--note-line);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-input);
+  background: var(--note-bg);
+  color: var(--note-ink);
+}
+
+.banner p {
+  flex: 1;
+  min-inline-size: 12rem;
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--gold-text);
+}
+
+.hide {
+  min-block-size: var(--touch-target);
+  padding-inline: 12px;
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-small);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.hide:hover {
+  background: var(--selected-bg);
+  transform: translateY(-1px);
+}
+
+.hide:active {
+  transform: scale(0.98);
+}

@@ -3,7 +3,7 @@
 // when the engine has not decided (undetermined) or the year restarts. It is
 // information only: the answer is on the result screen.
 import { calculateZakat } from "../zakat/calculate";
-import type { NotCountedLine } from "../zakat/types";
+import type { NotCountedLine, ZakatReport } from "../zakat/types";
 import type { Draft } from "./draft";
 import { roundUpToRupee } from "./format";
 import { partialInput } from "./partial";
@@ -75,13 +75,22 @@ export function liveEstimate(draft: Draft): LiveEstimate {
 }
 
 /**
- * What the engine leaves out of what has been entered so far, in its own words.
- * Null until the date and the prices allow the engine to run.
+ * The engine's report on what has been entered so far: what is counted, the
+ * debts, the net wealth and the nisab. Null until the date and the prices allow
+ * the engine to run. The same engine gives the result.
  */
-export function liveNotCounted(draft: Draft): NotCountedLine[] | null {
+export function liveReport(draft: Draft): ZakatReport | null {
   const date = parseHijriDate(draft.zakatDate);
   const prices = readPrices(draft);
   if (!date.ok || !prices.ok) return null;
   const result = calculateZakat(partialInput(draft, date.date, prices.rates).input);
-  return result.ok ? result.report.notCounted : null;
+  return result.ok ? result.report : null;
+}
+
+/**
+ * What the engine leaves out of what has been entered so far, in its own words.
+ * Null until the date and the prices allow the engine to run.
+ */
+export function liveNotCounted(draft: Draft): NotCountedLine[] | null {
+  return liveReport(draft)?.notCounted ?? null;
 }

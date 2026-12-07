@@ -2,10 +2,11 @@
 // is checked against it before it is used.
 import { z } from "zod";
 import type { AssetStepId, Draft } from "../draft/draft";
+import { STEP_FIELDS } from "../draft/flow";
 import { hasEntries } from "../draft/items";
 import type { Status } from "../zakat/types";
 
-export const DATA_VERSION = 7;
+export const DATA_VERSION = 8;
 
 // Far above anything the screens can produce. Text inputs stop at 200.
 const text = () => z.string().max(1000);
@@ -209,12 +210,33 @@ const draftShapeV6 = draftShapeV5.extend({
  * Version 7: one Calculate page. The last part worked in is a part of that
  * page, so Review is no longer one of them.
  */
-const draftShape = draftShapeV6.extend({
+const draftShapeV7 = draftShapeV6.extend({
   lastStep: z.enum(lastStepsV5.filter((step) => step !== "review")).nullable(),
 });
 
+/** The answers of one unticked tile: the same fields as in the draft, each optional. */
+const parkedAnswers = <Fields extends readonly (keyof typeof draftShapeV7.shape)[]>(fields: Fields) =>
+  z.strictObject({
+    ...Object.fromEntries(fields.map((field) => [field, draftShapeV7.shape[field].optional()])),
+    skipped: z.boolean().optional(),
+  });
+
+/**
+ * Version 8: the answers of unticked tiles, kept aside for when they are ticked
+ * again, and whether "More situations" was opened.
+ */
+const draftShape = draftShapeV7.extend({
+  parked: z
+    .strictObject(
+      Object.fromEntries(
+        Object.entries(STEP_FIELDS).map(([step, fields]) => [step, parkedAnswers(fields).optional()]),
+      ),
+    ),
+  moreShown: z.boolean(),
+});
+
 /** Two items with one id would be edited together. */
-export const draftSchema: z.ZodType<Draft> = draftShape.refine((draft) => {
+export const draftSchema = (draftShape as unknown as z.ZodType<Draft>).refine((draft) => {
   const ids = [
     draft.bankAccounts,
     draft.goldItems,
@@ -326,7 +348,8 @@ function withDraft(
 
 /**
  * Brings saved data or a backup from an older version to the current one. Every
- * answer is kept. From version 6 a draft with entries and no tiles ticked has
+ * answer is kept. From version 7 nothing is kept aside for unticked tiles, and
+ * "More situations" counts as not opened. From version 6 a draft with entries and no tiles ticked has
  * the tiles with data ticked, and a last page of Review is forgotten. From
  * version 5 the zakat date counts as given directly, with no first-owned day.
  * From version 4 every saved price has source "user", and no last page or last
@@ -394,10 +417,18 @@ export function upgrade(value: unknown): unknown {
     // The Calculate page shows only the ticked forms, so a draft with entries and
     // no ticks has the tiles with data ticked, as from version 3. Review is no
     // longer a page to come back to.
-    current = withDraft(current, DATA_VERSION, draftShapeV6, (draft) => ({
+    current = withDraft(current, 7, draftShapeV6, (draft) => ({
       ...draft,
       owned: draft.owned ?? tilesWithData(draft),
       lastStep: draft.lastStep === "review" ? null : draft.lastStep,
+    }));
+  }
+  if (versionOf(current) === 7) {
+    // Nothing is kept aside yet, and "More situations" has not been opened.
+    current = withDraft(current, DATA_VERSION, draftShapeV7, (draft) => ({
+      ...draft,
+      parked: {},
+      moreShown: false,
     }));
   }
   return current;

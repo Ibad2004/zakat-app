@@ -2,7 +2,7 @@
 // Until the person has chosen (owned is null) every form counts as asked, so
 // nothing can be calculated yet; the Calculate page shows no form and asks for
 // a tick.
-import type { AssetStepId, Draft } from "./draft";
+import type { AssetStepId, Draft, ParkedAnswers } from "./draft";
 import { emptyWeight } from "./draft";
 import { hasEntries } from "./items";
 import { STEPS, type Step, type StepId } from "./steps";
@@ -24,8 +24,8 @@ export const TILE_GROUPS: readonly TileGroup[] = [
     id: "money",
     title: "Money",
     tiles: [
-      { id: "cash", label: "Cash in hand" },
-      { id: "bank", label: "Bank accounts" },
+      { id: "cash", label: "Cash" },
+      { id: "bank", label: "Bank" },
       { id: "gold", label: "Gold" },
       { id: "silver", label: "Silver" },
     ],
@@ -34,9 +34,9 @@ export const TILE_GROUPS: readonly TileGroup[] = [
     id: "investments",
     title: "Investments",
     tiles: [
-      { id: "business-stock", label: "Goods to sell" },
-      { id: "shares", label: "Shares and prize bonds" },
-      { id: "plots", label: "Plots to resell" },
+      { id: "business-stock", label: "Business goods" },
+      { id: "shares", label: "Shares" },
+      { id: "plots", label: "Plots" },
       { id: "committee", label: "Committee (BC)" },
     ],
   },
@@ -44,7 +44,7 @@ export const TILE_GROUPS: readonly TileGroup[] = [
     id: "owed-to-you",
     title: "Owed to you",
     tiles: [
-      { id: "money-owed", label: "Money others owe me" },
+      { id: "money-owed", label: "Money owed to you" },
       { id: "provident-fund", label: "Provident fund" },
     ],
   },
@@ -52,13 +52,41 @@ export const TILE_GROUPS: readonly TileGroup[] = [
     id: "what-you-owe",
     title: "What you owe",
     tiles: [
-      { id: "debts", label: "Debts and instalments" },
+      { id: "debts", label: "Debts" },
       { id: "bank-deduction", label: "Bank took zakat" },
     ],
   },
 ];
 
 export const TILES: readonly Tile[] = TILE_GROUPS.flatMap((group) => group.tiles);
+
+/** The tiles most people need, shown first, in this order. */
+export const COMMON_TILES: readonly AssetStepId[] = [
+  "cash",
+  "bank",
+  "gold",
+  "silver",
+  "business-stock",
+  "shares",
+  "plots",
+  "money-owed",
+  "debts",
+];
+
+/** Rarer situations, under "More situations" unless Settings shows all options. */
+export const RARE_TILES: readonly AssetStepId[] = ["committee", "provident-fund", "bank-deduction"];
+
+/** The order of the tiles on the page, and so of the forms. */
+export const TILE_ORDER: readonly AssetStepId[] = [...COMMON_TILES, ...RARE_TILES];
+
+/**
+ * The rarer tiles the person was never shown: "More situations" was not opened,
+ * Settings does not show all options, and none of them is ticked.
+ */
+export function notAsked(draft: Draft, showAll: boolean): AssetStepId[] {
+  if (showAll || draft.moreShown) return [];
+  return RARE_TILES.some((step) => draft.owned?.[step] === true) ? [] : [...RARE_TILES];
+}
 
 export interface FormGroup {
   title: string;
@@ -160,10 +188,58 @@ export function clearStepData(draft: Draft, step: AssetStepId): Draft {
   }
 }
 
-/** Ticks or unticks a tile. Unticking does not remove entries: see clearStepData. */
+/** The parts of the draft that hold the answers of each form. */
+export const STEP_FIELDS = {
+  cash: ["cash"],
+  bank: ["bankAccounts"],
+  gold: ["goldItems"],
+  silver: ["silver"],
+  "business-stock": ["stockItems"],
+  "money-owed": ["moneyOwed"],
+  shares: ["shares", "prizeBonds"],
+  plots: ["plots"],
+  committee: ["committees"],
+  "provident-fund": ["providentFunds"],
+  debts: ["dueDebts", "loans", "deferredMahr"],
+  "bank-deduction": ["bankDeduction", "balancesBeforeDeduction"],
+} as const satisfies Record<AssetStepId, readonly (keyof ParkedAnswers)[]>;
+
+/**
+ * Unticking a tile moves its answers aside, so that its form and its numbers
+ * leave the page and the calculation. Ticking it again brings them back.
+ */
+function park(draft: Draft, step: AssetStepId): Draft {
+  const skipped = draft.none[step] === true;
+  const parked = { ...draft.parked };
+  if (hasEntries(draft, step) || skipped) {
+    const answers: ParkedAnswers = skipped ? { skipped } : {};
+    for (const field of STEP_FIELDS[step]) Object.assign(answers, { [field]: draft[field] });
+    parked[step] = answers;
+  }
+  return { ...clearStepData(draft, step), parked };
+}
+
+function restore(draft: Draft, step: AssetStepId): Draft {
+  const answers = draft.parked[step];
+  if (!answers) return draft;
+  const parked = { ...draft.parked };
+  delete parked[step];
+  const { skipped, ...fields } = answers;
+  return {
+    ...draft,
+    ...fields,
+    none: skipped ? { ...draft.none, [step]: true } : draft.none,
+    parked,
+  };
+}
+
+/** Ticks or unticks a tile. Unticking keeps the answers aside, and ticking again brings them back. */
 export function setTile(draft: Draft, step: AssetStepId, on: boolean): Draft {
   const owned = { ...(draft.owned ?? {}) };
+  const wasOn = owned[step] === true;
   if (on) owned[step] = true;
   else delete owned[step];
+  if (on && !wasOn) return { ...restore(draft, step), owned };
+  if (!on && wasOn) return { ...park(draft, step), owned };
   return { ...draft, owned };
 }

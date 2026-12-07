@@ -1,6 +1,7 @@
 // Everything the app keeps on the device, under one versioned key. The data is
 // also held in memory, so the app keeps working when it cannot be saved.
 // Nothing is sent anywhere.
+import { PREFS_KEY, reloadPrefs } from "../prefs/prefs";
 import { THEME_STORAGE_KEY } from "../theme/theme";
 import { LAST_PRICES_KEY } from "./lastPrices";
 import {
@@ -15,7 +16,7 @@ import {
 export const DATA_KEY = "zakat-app-data-v1";
 
 /** Every key the app writes. */
-export const APP_KEYS = [DATA_KEY, THEME_STORAGE_KEY, LAST_PRICES_KEY] as const;
+export const APP_KEYS = [DATA_KEY, THEME_STORAGE_KEY, LAST_PRICES_KEY, PREFS_KEY] as const;
 
 export type StorageStatus =
   | "ok"
@@ -124,6 +125,7 @@ export function createAppStorage() {
         return false;
       }
       state = { data: nothing(), status: "ok" };
+      reloadPrefs();
       // The theme module listens for this, and goes back to following the device.
       window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY }));
       notify();

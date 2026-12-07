@@ -1,13 +1,12 @@
 "use client";
 
-// "Your details" on the Calculate page: the forms of the ticked tiles, in order,
-// under small group headings. Each form keeps its own fields, running totals,
-// "Why?" note and Skip.
+// The form of one ticked tile, inside its own part of the Calculate page. Each
+// form keeps its own fields, running totals, "Why?" note and Skip.
 import { useState, type ComponentType } from "react";
-import type { AssetStepId, Draft } from "@/lib/draft/draft";
-import { clearStepData, FORM_GROUPS } from "@/lib/draft/flow";
-import { addButtonId, pageForms } from "@/lib/draft/pageCheck";
-import { findStep, inSentence, sectionId } from "@/lib/draft/steps";
+import type { AssetStepId } from "@/lib/draft/draft";
+import { clearStepData } from "@/lib/draft/flow";
+import { addButtonId } from "@/lib/draft/pageCheck";
+import { findStep, inSentence } from "@/lib/draft/steps";
 import { draftStore } from "@/lib/draft/store";
 import { hasEntries, saidNone } from "@/lib/draft/validate";
 import {
@@ -56,27 +55,21 @@ export function skipForm(step: AssetStepId) {
   });
 }
 
-function FormPart({ step, draft, errorFor }: { step: AssetStepId } & StepProps) {
+/** The inside of a form's part of the page: its question, Skip, its fields and its "Why?" note. */
+export function FormBody({ step, draft, errorFor }: { step: AssetStepId } & StepProps) {
   const [asking, setAsking] = useState(false);
   const { title, skip, why } = STEP_COPY[step];
   const topic = findStep(step)!.topic;
   const Body = BODIES[step];
   const hasData = hasEntries(draft, step);
   const skipped = saidNone(draft, step);
-  const titleId = `${sectionId(step)}-title`;
   // The checks name the add button "add"; on this page it is the form's own.
   const scoped = (field: string) => errorFor(field === "add" ? addButtonId(step) : field);
 
   return (
-    <section
-      id={sectionId(step)}
-      aria-labelledby={titleId}
-      className={`${styles.formPart} ${styles.stack}`}
-      tabIndex={-1}
-      onFocus={() => draftStore.visit(step)}
-    >
+    <div className={styles.stack}>
       <div className={styles.partHead}>
-        <h4 id={titleId}>{title}</h4>
+        <h3 className={styles.question}>{title}</h3>
         {!skipped && !asking && (
           // Skipping a form that holds entries removes them, so it asks first.
           <Button
@@ -119,33 +112,6 @@ function FormPart({ step, draft, errorFor }: { step: AssetStepId } & StepProps) 
         </AddIdContext.Provider>
       )}
       <WhyDisclosure why={why} />
-    </section>
-  );
-}
-
-export function DetailsSection({ draft, errorFor }: StepProps & { draft: Draft }) {
-  const forms = pageForms(draft);
-  if (forms.length === 0) {
-    return (
-      <p className={styles.muted}>
-        Tick what you own above, and the questions about it appear here.
-      </p>
-    );
-  }
-  return (
-    <>
-      {FORM_GROUPS.map((group) => {
-        const steps = group.steps.filter((step) => forms.includes(step));
-        if (steps.length === 0) return null;
-        return (
-          <div key={group.title} className={styles.formGroup}>
-            <h3 className={styles.groupTitle}>{group.title}</h3>
-            {steps.map((step) => (
-              <FormPart key={step} step={step} draft={draft} errorFor={errorFor} />
-            ))}
-          </div>
-        );
-      })}
-    </>
+    </div>
   );
 }

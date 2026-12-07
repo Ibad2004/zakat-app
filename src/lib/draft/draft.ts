@@ -189,6 +189,35 @@ export type DateCalendar = "hijri" | "gregorian";
  */
 export type DateChoice = "know" | "first-owned";
 
+/**
+ * The answers of one form whose tile was unticked, kept so that ticking it
+ * again brings them back. They are not part of the calculation.
+ */
+export type ParkedAnswers = Partial<
+  Pick<
+    Draft,
+    | "cash"
+    | "bankAccounts"
+    | "goldItems"
+    | "silver"
+    | "stockItems"
+    | "moneyOwed"
+    | "shares"
+    | "prizeBonds"
+    | "plots"
+    | "committees"
+    | "providentFunds"
+    | "dueDebts"
+    | "loans"
+    | "deferredMahr"
+    | "bankDeduction"
+    | "balancesBeforeDeduction"
+  >
+> & {
+  /** The form had been skipped ("I have none"). */
+  skipped?: boolean;
+};
+
 export interface Draft extends LaterAnswers {
   person: { forWhom: "me" | "family"; name: string };
   /**
@@ -232,6 +261,10 @@ export interface Draft extends LaterAnswers {
   firstOwnedGregorian: HijriFields;
   /** What was typed for the new start date, when dateCalendar is "gregorian". */
   newStartGregorian: HijriFields;
+  /** The answers of unticked tiles, kept for when they are ticked again. */
+  parked: Partial<Record<AssetStepId, ParkedAnswers>>;
+  /** Whether "More situations" was opened, so that the rarer tiles were seen. */
+  moreShown: boolean;
 }
 
 const emptyDate = (): HijriFields => ({ day: "", month: "", year: "" });
@@ -289,5 +322,7 @@ export function emptyDraft(): Draft {
     firstOwnedDate: emptyDate(),
     firstOwnedGregorian: emptyDate(),
     newStartGregorian: emptyDate(),
+    parked: {},
+    moreShown: false,
   };
 }

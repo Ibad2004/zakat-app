@@ -1,0 +1,195 @@
+/* The live panel on the Calculate page. Tokens only. Deep green, kept in view
+   beside the form from 960 px; under the form on narrower screens. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background: var(--panel-bg);
+  color: var(--on-panel);
+  /* On deep green the focus ring and links are gold or light. */
+  --focus: var(--gold);
+}
+
+.panel p {
+  margin: 0;
+}
+
+.panel a {
+  color: var(--on-panel);
+}
+
+.panel a:hover {
+  color: var(--gold);
+}
+
+/* Zakat so far, inside the panel. */
+.soFar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.soFar p:first-child {
+  color: var(--on-panel-muted);
+  font-weight: var(--weight-strong);
+}
+
+.soFar p:nth-child(2) {
+  color: var(--on-panel);
+  font-size: var(--text-figure);
+  font-weight: var(--weight-strong);
+  line-height: 1.1;
+}
+
+.soFar small {
+  display: block;
+  color: var(--on-panel-muted);
+  font-size: var(--text-small);
+}
+
+.due {
+  color: var(--gold);
+  font-weight: var(--weight-medium);
+}
+
+.smallTitle {
+  margin: 0 0 6px;
+  color: var(--on-panel-muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.nisab {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nisabBar {
+  display: block;
+  inline-size: 100%;
+  block-size: 14px;
+}
+
+.track {
+  fill: var(--on-panel-muted);
+  opacity: 0.25;
+}
+
+.fill {
+  fill: var(--gold);
+}
+
+.mark {
+  fill: var(--on-panel);
+}
+
+.muted {
+  color: var(--on-panel-muted);
+  font-size: var(--text-small);
+}
+
+.link {
+  color: var(--on-panel);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-block: 12px;
+  border-block: 1px solid var(--on-panel-muted);
+}
+
+.lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lines dt {
+  color: var(--on-panel-muted);
+}
+
+.lines dd {
+  margin: 0;
+  text-align: end;
+}
+
+.net dt,
+.net dd {
+  color: var(--on-panel);
+  font-weight: var(--weight-strong);
+}
+
+.sources {
+  color: var(--on-panel-muted);
+  font-size: var(--text-small);
+}
+
+.sources:empty {
+  display: none;
+}
+
+.notCounted p + p {
+  margin-block-start: 4px;
+}
+
+/* The gold Calculate button. */
+.calculate {
+  min-block-size: var(--primary-button-height);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--cta);
+  color: var(--on-cta);
+  font: inherit;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.calculate:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 -2px var(--tile);
+}
+
+.calculate:active {
+  transform: translateY(0) scale(0.98);
+  box-shadow: none;
+}
+
+.under {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+@media screen and (min-width: 960px) {
+  .side {
+    position: sticky;
+    inset-block-start: 16px;
+    max-block-size: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+}
+
+@media print {
+  .side {
+    position: static;
+  }
+
+  .calculate {
+    display: none;
+  }
+}

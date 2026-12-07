@@ -4,7 +4,12 @@ import { calculateZakat } from "../zakat/calculate";
 import { emptyDraft, type AssetStepId, type Draft } from "./draft";
 import {
   clearStepData,
+  COMMON_TILES,
   flowSteps,
+  notAsked,
+  RARE_TILES,
+  tileLabel,
+  TILE_ORDER,
   numberedFlow,
   saidNone,
   setTile,
@@ -13,7 +18,7 @@ import {
 } from "./flow";
 import { hasEntries } from "./items";
 import { continueHref, hasEnteredAnything } from "./progress";
-import { exampleDraft } from "./test-helpers";
+import { confirmPrices, exampleDraft } from "./test-helpers";
 import { listProblems, toEngineInput } from "./toEngineInput";
 import { validateStep } from "./validate";
 
@@ -33,15 +38,28 @@ const cashOnly = () =>
 describe("the tiles", () => {
   it("are the twelve forms, in four groups, with the names from the design", () => {
     expect(TILE_GROUPS.map((group) => [group.title, group.tiles.map((t) => t.label)])).toEqual([
-      ["Money", ["Cash in hand", "Bank accounts", "Gold", "Silver"]],
-      [
-        "Investments",
-        ["Goods to sell", "Shares and prize bonds", "Plots to resell", "Committee (BC)"],
-      ],
-      ["Owed to you", ["Money others owe me", "Provident fund"]],
-      ["What you owe", ["Debts and instalments", "Bank took zakat"]],
+      ["Money", ["Cash", "Bank", "Gold", "Silver"]],
+      ["Investments", ["Business goods", "Shares", "Plots", "Committee (BC)"]],
+      ["Owed to you", ["Money owed to you", "Provident fund"]],
+      ["What you owe", ["Debts", "Bank took zakat"]],
     ]);
     expect(new Set(TILES.map((tile) => tile.id)).size).toBe(12);
+  });
+
+  it("puts the common tiles first and the rarer situations last", () => {
+    expect(COMMON_TILES.map(tileLabel)).toEqual([
+      "Cash",
+      "Bank",
+      "Gold",
+      "Silver",
+      "Business goods",
+      "Shares",
+      "Plots",
+      "Money owed to you",
+      "Debts",
+    ]);
+    expect(RARE_TILES.map(tileLabel)).toEqual(["Committee (BC)", "Provident fund", "Bank took zakat"]);
+    expect(new Set(TILE_ORDER)).toEqual(new Set(TILES.map((tile) => tile.id)));
   });
 });
 
@@ -168,5 +186,57 @@ describe("ticking", () => {
   it("every tile id has a form of its own", () => {
     const steps = new Set(ids(emptyDraft()));
     for (const tile of TILES) expect(steps.has(tile.id as AssetStepId)).toBe(true);
+  });
+});
+
+describe("unticking keeps the answers aside", () => {
+  const ticked = () => exampleDraft({ owned: { cash: true, bank: true, gold: true } });
+
+  it("takes the answers out of the draft, so the calculation leaves them out", () => {
+    const before = toEngineInput(ticked());
+    const unticked = setTile(ticked(), "gold", false);
+    expect(unticked.goldItems).toEqual([]);
+    expect(unticked.parked.gold?.goldItems).toEqual(ticked().goldItems);
+    // Fewer prices are needed now, so they are confirmed again.
+    const after = toEngineInput(confirmPrices(unticked));
+    expect(before.ok && before.input.gold.length).toBeGreaterThan(0);
+    expect(after.ok && after.input.gold).toEqual([]);
+  });
+
+  it("brings them back when the tile is ticked again", () => {
+    const again = setTile(setTile(ticked(), "gold", false), "gold", true);
+    expect(again.goldItems).toEqual(ticked().goldItems);
+    expect(again.parked).toEqual({});
+    expect(again.owned).toEqual(ticked().owned);
+  });
+
+  it("remembers a form that was skipped", () => {
+    const skipped = { ...ticked(), none: { ...ticked().none, silver: true }, owned: { ...ticked().owned, silver: true as const } };
+    const again = setTile(setTile(skipped, "silver", false), "silver", true);
+    expect(again.none.silver).toBe(true);
+  });
+
+  it("keeps nothing aside for a form with no answers", () => {
+    const none = { ...ticked().none };
+    delete none.plots;
+    const draft = setTile({ ...ticked(), none }, "plots", true);
+    expect(setTile(draft, "plots", false).parked).toEqual({});
+  });
+});
+
+describe("the rarer situations", () => {
+  const draft = () => exampleDraft({ owned: { cash: true } });
+
+  it("were not asked while More situations was never opened", () => {
+    expect(notAsked(draft(), false)).toEqual(RARE_TILES);
+  });
+
+  it("were asked once More situations was opened, or Settings shows all options", () => {
+    expect(notAsked({ ...draft(), moreShown: true }, false)).toEqual([]);
+    expect(notAsked(draft(), true)).toEqual([]);
+  });
+
+  it("were asked when one of them is ticked", () => {
+    expect(notAsked(exampleDraft({ owned: { cash: true, committee: true } }), false)).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
-// The "Zakat so far" bar at the bottom of the forms and the prices step. It uses
-// the real engine on what has been entered. Information only: the answer is on
+// "Zakat so far" at the top of the live panel on the Calculate page. It uses
+// the real engine on what has been entered; the amount rolls to a new value. Information only: the answer is on
 // the result screen. Before a full Hijri year has passed (section 1, Rule 2.1)
 // it says zakat is not due yet, and the amount is only what it would be today.
 import { dateSummary } from "@/lib/draft/dateSummary";
@@ -11,16 +11,17 @@ import { useDraft } from "@/lib/draft/useDraft";
 import { todayLocal } from "@/lib/draft/zakatYear";
 import { NOT_YET_DUE, withoutNoZakatDue } from "./DateSummaryView";
 import { ErrorBox } from "./ErrorBox";
+import { RollingAmount } from "./RollingAmount";
 import tiles from "./tiles.module.css";
 
-export function ZakatSoFar() {
+export function ZakatSoFar({ className = tiles.bar }: { className?: string }) {
   const [draft] = useDraft();
   const estimate = liveEstimate(draft);
   // Worked out from the dates as the date step does: the engine has no "not yet due".
   const notYetDue = dateSummary(draft, todayLocal())?.notYetDue === true;
 
   return (
-    <section className={tiles.bar} aria-label="Zakat so far">
+    <section className={className} aria-label="Zakat so far">
       <div aria-live="polite" aria-atomic="true">
         <p className={tiles.barLabel}>Zakat so far</p>
         {notYetDue && (estimate.kind === "due" || estimate.kind === "below-nisab") && (
@@ -42,7 +43,9 @@ export function ZakatSoFar() {
         )}
         {!notYetDue && estimate.kind === "due" && (
           <>
-            <p className={`${tiles.barFigure} tabular-nums`}>{formatRupees(estimate.paisas)}</p>
+            <p className={tiles.barFigure}>
+              <RollingAmount paisas={estimate.paisas} />
+            </p>
             <small className="tabular-nums">
               Rounded up to the next whole rupee. Exact amount: {formatRupees(estimate.exactPaisas)}
             </small>

@@ -3,8 +3,9 @@
 // result also uses), with each problem pointing at the control on the page that
 // fixes it, so that the page can mark it and move focus there.
 import type { AssetStepId, Draft } from "./draft";
-import { isOwned, ownedCount } from "./flow";
-import { sectionId, STEPS, type Section } from "./steps";
+import { isOwned, ownedCount, saidNone, TILE_ORDER } from "./flow";
+import { hasEntries } from "./items";
+import { sectionId, type Section } from "./steps";
 import { toEngineInput } from "./toEngineInput";
 import { DRAFT_MESSAGES, validateSetup, validateStep } from "./validate";
 import { todayLocal } from "./zakatYear";
@@ -24,13 +25,9 @@ export const addButtonId = (step: AssetStepId) => `${step}-add`;
 
 const onPage = (step: AssetStepId, field: string) => (field === "add" ? addButtonId(step) : field);
 
-/** The ticked forms, in order. None until a tile is ticked. */
+/** The ticked forms, in the order of the tiles. None until a tile is ticked. */
 export const pageForms = (draft: Draft): AssetStepId[] =>
-  draft.owned === null
-    ? []
-    : STEPS.flatMap(({ id }) =>
-        id !== "prices" && isOwned(draft, id as AssetStepId) ? [id as AssetStepId] : [],
-      );
+  draft.owned === null ? [] : TILE_ORDER.filter((step) => isOwned(draft, step));
 
 /** Everything that stops Calculate, in the order of the page. Empty when the result can be shown. */
 export function pageProblems(draft: Draft, today = todayLocal()): PageProblem[] {
@@ -71,4 +68,16 @@ export function pageProblems(draft: Draft, today = todayLocal()): PageProblem[] 
         message: problem.message,
         section: problem.step,
       }));
+}
+
+/**
+ * Whether a part of the Calculate page is finished: nothing in it is missing or
+ * wrong. Its number then becomes a tick.
+ */
+export function sectionDone(draft: Draft, section: Section, today = todayLocal()): boolean {
+  if (section === "setup") return validateSetup(draft, today).length === 0;
+  if (section === "owned") return ownedCount(draft) > 0;
+  if (section === "prices") return validateStep(draft, "prices").length === 0;
+  const answered = hasEntries(draft, section) || saidNone(draft, section);
+  return answered && validateStep(draft, section).length === 0;
 }

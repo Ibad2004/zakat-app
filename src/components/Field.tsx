@@ -179,13 +179,21 @@ export function focusField(id: string, options?: FocusOptions): void {
   target?.focus(options);
 }
 
+/** The event that asks a folded part of the Calculate page to open. */
+export const OPEN_FOLD_EVENT = "zakat-open-fold";
+
 /**
  * Scrolls a control into view, smoothly unless the person asked for less motion,
- * and moves focus to it. For a problem further up or down a long page.
+ * and moves focus to it. For a problem further up or down a long page. A control
+ * inside a folded part opens that part first.
  */
 export function goToField(id: string): void {
   const element = document.getElementById(id);
   if (!element) return;
+  const fold = element.closest<HTMLElement>("[data-fold]");
+  if (fold && fold.dataset.open !== "true") {
+    fold.dispatchEvent(new CustomEvent(OPEN_FOLD_EVENT, { bubbles: true }));
+  }
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
   // jsdom has no scrollIntoView.
   element.scrollIntoView?.({ behavior: still ? "auto" : "smooth", block: "center" });

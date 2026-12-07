@@ -1,0 +1,19 @@
+/* The rolling amount: while it rolls, the final amount is kept in place (and
+   read out) but not seen, and the rolling figures are drawn over it. */
+.amount {
+  position: relative;
+  display: inline-block;
+}
+
+.amount[data-rolling="true"] {
+  -webkit-text-fill-color: transparent;
+}
+
+.amount[data-rolling="true"]::after {
+  content: attr(data-roll);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  -webkit-text-fill-color: currentColor;
+  white-space: nowrap;
+}

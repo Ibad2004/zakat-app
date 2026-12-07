@@ -552,8 +552,10 @@
   gap: 8px 12px;
 }
 
-.partHead h4 {
+.partHead h4,
+.question {
   margin: 0;
+  font-size: var(--text-section);
 }
 
 .skipped {

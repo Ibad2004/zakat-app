@@ -7,6 +7,7 @@ import { draftStore } from "@/lib/draft/store";
 import { exampleDraft, NO_LATER_ITEMS } from "@/lib/draft/test-helpers";
 import { appStorage } from "@/lib/storage/appStorage";
 import { router, TestApp } from "./test-app";
+import { openPart } from "./test-folds";
 
 vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
 vi.mock("next/link", async () => (await import("./test-router")).linkMock);
@@ -33,7 +34,11 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const page = () => document.body.textContent!;
 const backLink = () => screen.getByRole("link", { name: "Back" });
-const form = (step: AssetStepId) => document.getElementById(`form-${step}`)!;
+/** A form's part of the page, opened as a person would. */
+const form = (step: AssetStepId) => {
+  openPart(step);
+  return document.getElementById(`form-${step}`)!;
+};
 const skipOn = (step: AssetStepId) =>
   within(form(step)).getByRole("button", { name: /^Skip/ });
 
@@ -211,9 +216,9 @@ describe("what I own, on the same page", () => {
     everything();
     open();
     expect(screen.queryByRole("link", { name: "Change what I own" })).toBeNull();
-    const tiles = screen.getByRole("region", { name: "What do you own?" });
-    const details = screen.getByRole("region", { name: "Your details" });
-    expect(tiles.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tiles = screen.getByRole("region", { name: "What you have" });
+    const firstForm = screen.getByRole("region", { name: "Cash" });
+    expect(tiles.compareDocumentPosition(firstForm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("keeps the ticks and the entries while the forms are filled in", () => {
