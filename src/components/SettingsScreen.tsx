@@ -3,6 +3,8 @@
 // Settings: theme, saved prices, the data on this device, Rules & Sources and About.
 import Link from "next/link";
 import { formatGregorian } from "@/lib/draft/hijri";
+import { setPrefs } from "@/lib/prefs/prefs";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { hasTypedPrices } from "@/lib/draft/progress";
 import { sectionHref } from "@/lib/draft/steps";
 import { priceDateWarning } from "@/lib/draft/validate";
@@ -45,6 +47,28 @@ function SavedPrices() {
   );
 }
 
+/** Whether the Calculate page shows the rarer situations without "More situations". */
+function ShowAllOptions() {
+  const { showAll } = usePrefs();
+  return (
+    <>
+      <label className={styles.check}>
+        <input
+          type="checkbox"
+          checked={showAll}
+          aria-describedby="show-all-hint"
+          onChange={(event) => setPrefs({ showAll: event.target.checked })}
+        />
+        Show all options
+      </label>
+      <p id="show-all-hint" className={styles.muted}>
+        Shows Committee (BC), Provident fund and Bank took zakat with the other tiles, instead of
+        under More situations.
+      </p>
+    </>
+  );
+}
+
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <Card>
@@ -63,6 +87,10 @@ export function SettingsScreen() {
 
       <Section id="settings-theme" title="Theme">
         <ThemeSwitch />
+      </Section>
+
+      <Section id="settings-options" title="Calculate page">
+        <ShowAllOptions />
       </Section>
 
       <Section id="settings-language" title="Language">

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { draftStore } from "@/lib/draft/store";
+import { getPrefs, PREFS_KEY, reloadPrefs } from "@/lib/prefs/prefs";
 import { confirmPrices, exampleDraft } from "@/lib/draft/test-helpers";
 import { appStorage, DATA_KEY } from "@/lib/storage/appStorage";
 import { buildBackup } from "@/lib/storage/backup";
@@ -25,6 +26,7 @@ beforeEach(() => {
   mockSystemTheme(false);
   window.localStorage.clear();
   appStorage.reload();
+  reloadPrefs();
 });
 
 afterEach(() => {
@@ -45,6 +47,7 @@ describe("the settings page", () => {
     ]);
     expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
       "Theme",
+      "Calculate page",
       "Language",
       "Saved prices",
       "Your data on this device",
@@ -98,6 +101,21 @@ describe("the settings page", () => {
       expect(anchor.textContent?.trim()).not.toBe("");
     }
     expect(screen.getByLabelText("Import a backup file")).toBeDefined();
+  });
+});
+
+describe("Show all options", () => {
+  it("is a named checkbox, off at first, that is kept on the device", () => {
+    render(<SettingsScreen />);
+    const box = screen.getByRole("checkbox", { name: "Show all options" }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect(box.getAttribute("aria-describedby")).toBe("show-all-hint");
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    expect(getPrefs().showAll).toBe(true);
+    expect(JSON.parse(window.localStorage.getItem(PREFS_KEY)!)).toMatchObject({ showAll: true });
+    fireEvent.click(box);
+    expect(getPrefs().showAll).toBe(false);
   });
 });
 
