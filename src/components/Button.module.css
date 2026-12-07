@@ -22,6 +22,10 @@
   opacity: 0.6;
 }
 
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
 .button:active:not(:disabled) {
   transform: translateY(1px) scale(0.99);
 }

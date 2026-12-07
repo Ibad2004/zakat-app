@@ -232,6 +232,10 @@ a:hover {
   text-decoration-thickness: 2px;
 }
 
+a:active {
+  text-decoration-thickness: 3px;
+}
+
 /* Form controls do not take the page font by default in every browser. */
 button,
 input,

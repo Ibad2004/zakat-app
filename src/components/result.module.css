@@ -167,6 +167,14 @@
   display: inline-block;
   padding-block: 12px;
   font-size: var(--text-small);
+  text-underline-offset: 3px;
+}
+
+/* Rows are not clickable themselves, so only their rule links react: always
+   underlined, a thicker line on hover and press (globals.css). */
+.panel a:hover,
+.bank a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .bank {

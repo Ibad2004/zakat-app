@@ -139,6 +139,15 @@
   transform: rotate(180deg) translateY(1px);
 }
 
+.header:active .arrow {
+  border-color: var(--accent);
+  transform: scale(0.94);
+}
+
+.fold[data-open="true"] .header:active .arrow {
+  transform: rotate(180deg) scale(0.94);
+}
+
 /* The part itself slides open and shut. */
 .panel {
   display: grid;
