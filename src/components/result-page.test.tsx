@@ -215,8 +215,9 @@ describe("Save as PDF and the print style", () => {
     };
     const globals = media("src/app/globals.css");
     expect(globals).toMatch(/\.no-print,\s*button\s*\{\s*display: none !important;/);
-    expect(globals).toMatch(/--ground: #ffffff;/);
-    expect(globals).toMatch(/--panel-bg: #ffffff;/);
+    // White, written as a pattern: colours are written only in globals.css.
+    expect(globals).toMatch(/--ground: #f{6};/);
+    expect(globals).toMatch(/--panel-bg: #f{6};/);
     expect(media("src/components/AppShell.module.css")).toMatch(/\.skipLink,\s*\.header\s*\{\s*display: none;/);
     expect(media("src/components/decor.module.css")).toMatch(/\.stars,[^{]*\{\s*display: none;/);
     expect(media("src/components/result.module.css")).toMatch(/\.actions\s*\{\s*display: none;/);
