@@ -147,7 +147,9 @@ describe("recording the last page", () => {
 
 /** A draft as version 6 saved it: without the tiles kept aside and "More situations", which version 8 added. */
 function asVersion6(draft: Draft) {
-  const { parked: _parked, moreShown: _moreShown, ...old } = draft;
+  const old: Partial<Draft> = { ...draft };
+  delete old.parked;
+  delete old.moreShown;
   return old;
 }
 
