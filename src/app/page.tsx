@@ -6,6 +6,7 @@ import form from "@/components/form.module.css";
 import { HomeActions } from "@/components/HomeActions";
 import home from "@/components/home.module.css";
 import { HomeStatus } from "@/components/HomeStatus";
+import { ReminderBanner } from "@/components/ReminderBanner";
 import { SCHOLAR_REVIEW_LINE } from "@/components/review-note";
 import { CheckIcon } from "@/components/Icons";
 import { RuleLink } from "@/components/RuleLink";
@@ -22,6 +23,7 @@ const HOW = ["Enter your date", "Tick what you own", "Read your result"];
 export default function Home() {
   return (
     <div className={home.home} data-full>
+      <ReminderBanner frame={`page-width ${home.reminder}`} />
       <section className={home.hero} aria-labelledby="home-title">
         <StarPattern moving />
         <div className={`page-width ${home.heroInner}`}>

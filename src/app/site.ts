@@ -11,3 +11,11 @@ export const PUBLIC_PATHS = ["/", "/rules"] as const;
 
 /** Pages for one person's entries, which search engines have no use for. */
 export const PRIVATE_PATHS = ["/calculate", "/result", "/settings"] as const;
+
+/**
+ * The address to put in a calendar file: SITE_URL only, with no fallback, so a
+ * calendar never links to a local or preview address. Empty when it is not set.
+ */
+export function calendarSiteUrl(): string {
+  return (process.env.SITE_URL ?? "").trim().replace(/\/+$/, "");
+}

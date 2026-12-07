@@ -7,6 +7,12 @@
   gap: 32px;
 }
 
+/* The reminder, above the hero, when there is one. */
+.reminder {
+  padding-block-start: 16px;
+  margin-block-end: -16px;
+}
+
 .hero {
   position: relative;
   overflow: hidden;
