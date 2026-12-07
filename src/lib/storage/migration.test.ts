@@ -1,6 +1,7 @@
 // Data saved by version 1 must come through the upgrade with nothing lost.
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyDraft, emptyLaterAnswers } from "../draft/draft";
+import { setTile } from "../draft/flow";
 import { hasEnteredAnything } from "../draft/progress";
 import { pricesConfirmed } from "../draft/validate";
 import { exampleDraft } from "../draft/test-helpers";
@@ -578,9 +579,17 @@ describe("saved data from version 6, before the Calculate page", () => {
     expect(storage.get().draft).toEqual({ ...exampleDraft(), owned: OWNED });
   });
 
-  it("keeps the ticks the person chose", () => {
+  it("keeps the ticks the person chose, and keeps aside the entries of a tile not ticked", () => {
     const draft = exampleDraft({ owned: { cash: true, gold: true, plots: true } });
-    expect(load(draft).get().draft).toEqual(draft);
+    const upgradedDraft = load(draft).get().draft!;
+    // Bank is not ticked, so its balance is kept aside, out of the calculation.
+    expect(upgradedDraft).toEqual({
+      ...draft,
+      bankAccounts: [],
+      parked: { bank: { bankAccounts: draft.bankAccounts } },
+    });
+    // Nothing is lost: ticking Bank brings the balance back.
+    expect(setTile(upgradedDraft, "bank", true).bankAccounts).toEqual(draft.bankAccounts);
   });
 
   it("leaves a draft with no entries asking what the person owns", () => {
@@ -637,12 +646,30 @@ describe("saved data from version 7, before answers were kept aside", () => {
     return createAppStorage();
   };
 
-  it("keeps every answer, with nothing kept aside and More situations not opened", () => {
-    const draft = exampleDraft({ owned: { cash: true, gold: true } });
+  it("keeps every answer, with More situations not opened", () => {
+    const draft = exampleDraft({ owned: OWNED });
     const storage = load(draft);
     expect(storage.status()).toBe("ok");
     expect(storage.get().draft).toEqual({ ...draft, parked: {}, moreShown: false });
     expect(storage.get().lastResult).toEqual(lastResult);
+  });
+
+  it("keeps aside the entries of a tile that is not ticked, so they are not counted, and brings them back on a tick", () => {
+    // Version 7 could keep a balance under a tile that was later unticked.
+    const draft = exampleDraft({ owned: { cash: true, gold: true } });
+    const upgradedDraft = load(draft).get().draft!;
+    expect(upgradedDraft).toEqual({
+      ...draft,
+      bankAccounts: [],
+      parked: { bank: { bankAccounts: draft.bankAccounts } },
+      moreShown: false,
+    });
+    expect(setTile(upgradedDraft, "bank", true)).toEqual({
+      ...draft,
+      owned: { cash: true, gold: true, bank: true },
+      parked: {},
+      moreShown: false,
+    });
   });
 
   it("is saved as version 8 once something changes", () => {

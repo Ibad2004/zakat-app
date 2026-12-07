@@ -233,6 +233,22 @@ function restore(draft: Draft, step: AssetStepId): Draft {
   };
 }
 
+/**
+ * Keeps aside the entries of every tile that is not ticked, as unticking does,
+ * so that a form that is not on the page is not in the calculation either.
+ * Older versions kept them in the draft. Nothing is lost: ticking the tile
+ * again brings them back. A draft with no choice yet (owned null) is unchanged.
+ */
+export function parkUnticked(draft: Draft): Draft {
+  if (draft.owned === null) return draft;
+  return TILE_ORDER.filter(
+    (step) => draft.owned?.[step] !== true && hasEntries(draft, step),
+  ).reduce(
+    (value, step) => park(value, step),
+    draft,
+  );
+}
+
 /** Ticks or unticks a tile. Unticking keeps the answers aside, and ticking again brings them back. */
 export function setTile(draft: Draft, step: AssetStepId, on: boolean): Draft {
   const owned = { ...(draft.owned ?? {}) };

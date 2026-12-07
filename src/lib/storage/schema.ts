@@ -2,7 +2,7 @@
 // is checked against it before it is used.
 import { z } from "zod";
 import type { AssetStepId, Draft } from "../draft/draft";
-import { STEP_FIELDS } from "../draft/flow";
+import { parkUnticked, STEP_FIELDS } from "../draft/flow";
 import { hasEntries } from "../draft/items";
 import type { Status } from "../zakat/types";
 
@@ -348,8 +348,8 @@ function withDraft(
 
 /**
  * Brings saved data or a backup from an older version to the current one. Every
- * answer is kept. From version 7 nothing is kept aside for unticked tiles, and
- * "More situations" counts as not opened. From version 6 a draft with entries and no tiles ticked has
+ * answer is kept. From version 7 the answers of tiles that are not ticked are
+ * kept aside, as unticking does, and "More situations" counts as not opened. From version 6 a draft with entries and no tiles ticked has
  * the tiles with data ticked, and a last page of Review is forgotten. From
  * version 5 the zakat date counts as given directly, with no first-owned day.
  * From version 4 every saved price has source "user", and no last page or last
@@ -424,12 +424,19 @@ export function upgrade(value: unknown): unknown {
     }));
   }
   if (versionOf(current) === 7) {
-    // Nothing is kept aside yet, and "More situations" has not been opened.
-    current = withDraft(current, DATA_VERSION, draftShapeV7, (draft) => ({
-      ...draft,
-      parked: {},
-      moreShown: false,
-    }));
+    // "More situations" has not been opened. Answers of tiles that are not
+    // ticked are kept aside, as unticking now does, so that they stay out of
+    // the calculation while their form is not on the page.
+    current = withDraft(
+      current,
+      DATA_VERSION,
+      draftShapeV7,
+      (draft) =>
+        parkUnticked({ ...draft, parked: {}, moreShown: false } as unknown as Draft) as unknown as Record<
+          string,
+          unknown
+        >,
+    );
   }
   return current;
 }
