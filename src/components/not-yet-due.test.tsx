@@ -263,7 +263,7 @@ describe("the Zakat so far bar", () => {
     const estimate = dueEstimate(completesToday());
     showBar(completesToday());
     expect(bar()).not.toContain("Not due yet");
-    expect(screen.getByText(formatRupees(estimate.paisas)).className).toMatch(/barFigure/);
+    expect(screen.getByText(formatRupees(estimate.paisas)).closest("p")!.className).toMatch(/barFigure/);
     cleanup();
 
     showBar(completesTomorrow());
@@ -274,7 +274,7 @@ describe("the Zakat so far bar", () => {
   it("is unchanged when zakat is due", () => {
     const estimate = dueEstimate(knownDate());
     showBar(knownDate());
-    expect(screen.getByText(formatRupees(estimate.paisas)).className).toMatch(/barFigure/);
+    expect(screen.getByText(formatRupees(estimate.paisas)).closest("p")!.className).toMatch(/barFigure/);
     expect(bar()).not.toContain("Not due yet");
     expect(bar()).not.toContain("Amount if");
   });
@@ -374,7 +374,8 @@ describe("the zakat date part of the Calculate page, which Review used to repeat
   const showReview = (draft: Draft) => {
     draftStore.update(() => draft);
     render(<CalculateScreen />);
-    return screen.getByRole("region", { name: "Your zakat date" }).textContent!;
+    // The date is the first part of the page, titled "Your date".
+    return screen.getByRole("region", { name: "Your date" }).textContent!;
   };
 
   it("says zakat is not due yet, with the first due date and section 1", () => {

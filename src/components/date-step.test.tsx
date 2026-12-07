@@ -15,6 +15,7 @@ import { RULE_QUOTES } from "./flow-copy";
 import { ResultScreen } from "./ResultScreen";
 import { DATE_CHOICES } from "./DateSection";
 import { router, TestApp } from "./test-app";
+import { isOpen, openPart, partHeader } from "./test-folds";
 
 vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
 vi.mock("next/link", async () => (await import("./test-router")).linkMock);
@@ -44,7 +45,8 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const group = (name: string) => screen.getByRole("group", { name });
 const page = () => document.body.textContent!;
-const dateSection = () => screen.getByRole("region", { name: "Your zakat date" });
+// The date is the first part of the Calculate page, titled "Your date".
+const dateSection = () => screen.getByRole("region", { name: "Your date" });
 /** Presses Calculate, and gives the date fields it marked as wrong. */
 const calculateDateErrors = () => {
   click("Calculate");
@@ -241,15 +243,20 @@ describe("Home, the Calculate page and the result with a first-owned day", () =>
   it("the Calculate page shows the choice, the first-owned day and the zakat date used, where Review listed them", () => {
     draftStore.update(() => firstOwned("10", "3", "1446"));
     open("/calculate");
+    // Everything is filled in, so the date part starts folded, with the zakat date used on its line.
+    expect(isOpen("setup")).toBe(false);
+    expect(partHeader("setup")!.textContent).toContain("Zakat date 10 Rabiʻ I 1448 AH");
+    // The panel beside the form gives the next due date.
+    const side = screen.getByRole("complementary", { name: "Summary" });
+    expect(side.textContent).toMatch(/Due on \d{1,2} \w+ 2027/);
+
+    openPart("setup");
     const choice = within(group("Do you know your zakat date?")).getByRole("button", {
       name: DATE_CHOICES["first-owned"],
     });
     expect(choice.getAttribute("aria-pressed")).toBe("true");
     expect(row("You first owned the nisab")).toMatch(/^10 Rabiʻ I 1446 AH/);
     expect(row("Zakat date used")).toMatch(/^10 Rabiʻ I 1448 AH/);
-    // The summary beside the form shows the zakat date used too.
-    const side = screen.getByRole("complementary", { name: "Summary" });
-    expect(side.textContent).toContain("10 Rabiʻ I 1448 AH");
   });
 
   it("the result calculates for the most recent zakat date and shows it in Hijri", () => {

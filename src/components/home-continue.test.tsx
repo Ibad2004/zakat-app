@@ -145,6 +145,12 @@ describe("recording the last page", () => {
   });
 });
 
+/** A draft as version 6 saved it: without the tiles kept aside and "More situations", which version 8 added. */
+function asVersion6(draft: Draft) {
+  const { parked: _parked, moreShown: _moreShown, ...old } = draft;
+  return old;
+}
+
 describe("the lines on Home about what is saved", () => {
   const text = () => document.body.textContent!;
   const NOTE = "Your entries stay on this device. Use Settings to make a backup file.";
@@ -172,7 +178,11 @@ describe("the lines on Home about what is saved", () => {
     // A draft saved by version 4 and upgraded has no time.
     window.localStorage.setItem(
       "zakat-app-data-v1",
-      JSON.stringify({ version: 6, draft: { ...started(), lastChanged: null }, lastResult: null }),
+      JSON.stringify({
+        version: 6,
+        draft: asVersion6({ ...started(), lastChanged: null }),
+        lastResult: null,
+      }),
     );
     appStorage.reload();
     render(<Home />);
@@ -194,7 +204,7 @@ describe("the lines on Home about what is saved", () => {
       "zakat-app-data-v1",
       JSON.stringify({
         version: 6,
-        draft,
+        draft: asVersion6(draft),
         lastResult: {
           calculatedOn: "2026-11-30",
           status: "due",

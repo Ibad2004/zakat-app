@@ -9,7 +9,11 @@
 import type { ComponentProps } from "react";
 
 const listeners = new Set<() => void>();
-const tell = () => listeners.forEach((listener) => listener());
+const tell = () => {
+  // The address bar follows, as in a browser, so a page can read its #part.
+  window.history.replaceState(null, "", router.path);
+  listeners.forEach((listener) => listener());
+};
 
 export const router = {
   /** The pages visited, the current one last. */

@@ -1,6 +1,6 @@
 // The Calculate page as one page: the old addresses lead to it, Continue opens
-// it, and its layout puts the summary beside the form on a wide screen and the
-// Zakat so far bar at the bottom on a narrow one. jsdom applies no media
+// it, and its layout puts the live panel beside the parts on a wide screen and
+// under them on a narrow one. jsdom applies no media
 // queries, so the layout is read from the style sheets.
 import { existsSync, readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -85,18 +85,21 @@ describe("Continue on Home", () => {
   });
 });
 
-describe("the summary beside the form", () => {
-  it("holds Zakat so far, the dates, the prices used and what is not counted", () => {
+describe("the live panel beside the form", () => {
+  it("holds Zakat so far, the due date, the nisab bar with its sentence, the lines and what is not counted", () => {
     draftStore.update(() => exampleDraft({ owned: { cash: true, bank: true, gold: true } }));
     open("/calculate");
     const side = screen.getByRole("complementary", { name: "Summary" });
     expect(within(side).getByRole("region", { name: "Zakat so far" })).toBeDefined();
-    expect(within(side).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(
-      expect.arrayContaining(["Zakat date", "Prices used", "Not counted"]),
-    );
-    expect(side.textContent).toContain("Zakat date used");
-    expect(side.textContent).toContain("Next zakat date");
-    expect(within(side).getByRole("table", { name: "Prices used" })).toBeDefined();
+    expect(side.textContent).toMatch(/Due on \d{1,2} \w+ \d{4}, (today|tomorrow|in \d+ days)/);
+    const nisab = within(side).getByRole("region", { name: "Compared with the nisab" });
+    expect(nisab.querySelector("svg")).not.toBeNull();
+    expect(nisab.textContent).toMatch(/(Above|Below) the nisab/);
+    for (const line of ["Wealth you hold", "Debts due this year", "Net wealth"]) {
+      expect(within(side).getByText(line, { selector: "dt" })).toBeDefined();
+    }
+    expect(within(side).getByRole("region", { name: "Not counted" })).toBeDefined();
+    expect(within(side).getByRole("button", { name: "Calculate my zakat" })).toBeDefined();
   });
 
   it("comes after the form, so that the form is read first", () => {
@@ -109,20 +112,22 @@ describe("the summary beside the form", () => {
   it("sits beside the form on a wide screen, about 360 px wide and kept in view", () => {
     const sheet = css("src/components/calculate.module.css");
     const wide = "@media screen and (min-width: 960px)";
-    expect(rule(sheet, ".page", wide)).toContain("grid-template-columns: minmax(0, 1fr) var(--side-width)");
+    expect(rule(sheet, ".columns", wide)).toContain("grid-template-columns: minmax(0, 1fr) var(--side-width)");
     expect(css("src/app/globals.css")).toMatch(/--side-width: 3[4-8]\dpx/);
-    const side = rule(sheet, ".side", wide);
-    expect(side).toContain("inset-block: 16px auto");
+    const live = css("src/components/live.module.css");
+    const side = rule(live, ".side", wide);
+    expect(side).toContain("position: sticky");
+    expect(side).toContain("inset-block-start: 16px");
     expect(side).toContain("overflow-y: auto");
-    expect(rule(sheet, ".sideDetails", wide)).toContain("display: flex");
   });
 
-  it("is only the Zakat so far bar on a narrow screen, kept at the bottom", () => {
+  it("goes under the parts on a narrow screen, in one column that never scrolls sideways", () => {
     const sheet = css("src/components/calculate.module.css");
     const narrow = sheet.slice(0, sheet.indexOf("@media"));
-    expect(rule(narrow, ".page")).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(rule(narrow, ".side")).toMatch(/position: sticky;[^]*inset-block-end: 0/);
-    expect(rule(narrow, ".sideDetails")).toContain("display: none");
+    expect(rule(narrow, ".columns")).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(rule(narrow, ".main")).toContain("min-inline-size: 0");
+    const live = css("src/components/live.module.css");
+    expect(live.slice(0, live.indexOf("@media"))).not.toMatch(/position: sticky/);
   });
 
   it("keeps the bar's words for missing information and a year not yet due", () => {
@@ -170,8 +175,10 @@ describe("the page width", () => {
     expect(shell).toMatch(/\.main > \[data-wide\]\s*\{[^}]*var\(--page-max\)/);
   });
 
-  it("marks the Calculate page as wide", () => {
+  it("marks the Calculate page as full width, with its own page-width content", () => {
     open("/calculate");
-    expect(document.querySelector("[data-wide]")).not.toBeNull();
+    const page = document.querySelector("[data-full]");
+    expect(page).not.toBeNull();
+    expect(page!.querySelectorAll(".page-width").length).toBeGreaterThan(0);
   });
 });

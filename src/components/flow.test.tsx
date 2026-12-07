@@ -6,6 +6,7 @@ import { draftStore } from "@/lib/draft/store";
 import { confirmPrices, exampleDraft } from "@/lib/draft/test-helpers";
 import { appStorage } from "@/lib/storage/appStorage";
 import { router, TestApp } from "./test-app";
+import { isOpen, openPart } from "./test-folds";
 
 vi.mock("next/navigation", async () => (await import("./test-router")).navigationMock);
 vi.mock("next/link", async () => (await import("./test-router")).linkMock);
@@ -61,26 +62,27 @@ const value = (label: string, inside: HTMLElement = document.body) =>
   (within(inside).getByLabelText(label) as HTMLInputElement).value;
 const pressed = (groupName: string, option: string, inside?: HTMLElement) =>
   within(group(groupName, inside)).getByRole("button", { name: option }).getAttribute("aria-pressed");
-/** The titles of the forms under "Your details", in order. */
-const formTitles = () =>
-  within(region("Your details"))
-    .queryAllByRole("heading", { level: 4 })
-    .map((heading) => heading.textContent);
+/** The titles of the parts of the Calculate page, in order. */
+const partTitles = () =>
+  [...document.querySelectorAll("[data-fold]")].map(
+    (part) => document.getElementById(`${part.id}-title`)!.textContent,
+  );
+/** Presses Continue in the part that is open; only that one can be reached. */
+const continueOn = () => click("Continue");
 
-const ALL_TILES = [
-  "Cash in hand",
-  "Bank accounts",
+/** The tiles, by their names on the page: the common ones, then those under "More situations". */
+const COMMON = [
+  "Cash",
+  "Bank",
   "Gold",
   "Silver",
-  "Goods to sell",
-  "Shares and prize bonds",
-  "Plots to resell",
-  "Committee (BC)",
-  "Money others owe me",
-  "Provident fund",
-  "Debts and instalments",
-  "Bank took zakat",
+  "Business goods",
+  "Shares",
+  "Plots",
+  "Money owed to you",
+  "Debts",
 ];
+const RARE = ["Committee (BC)", "Provident fund", "Bank took zakat"];
 
 function fillDate() {
   const date = group("Zakat date (Hijri)");
@@ -102,37 +104,42 @@ describe("the whole flow", () => {
     expect(router.path).toBe("/calculate");
     expect(title()).toBe("Calculate your zakat");
 
-    // The date, the tiles and the forms are on the one page.
+    // The date is open first, and the page has only the date, the tiles and the prices.
+    expect(isOpen("setup")).toBe(true);
+    expect(partTitles()).toEqual(["Your date", "What you have", "Gold and silver prices"]);
     type("Name (optional)", "Ayesha");
     fillDate();
     expect(screen.getByText(/Gregorian date: 30 November 2026/)).toBeDefined();
-    expect(formTitles()).toEqual([]);
-    for (const tile of ALL_TILES) click(tile);
+    continueOn();
+    expect(isOpen("owned")).toBe(true);
+
+    // Each ticked tile adds its own part, in the order of the tiles.
+    for (const tile of COMMON) click(tile);
+    click("More situations");
+    for (const tile of RARE) click(tile);
     expect(screen.getByText("12 selected")).toBeDefined();
-    // In groups, each in the order of the steps.
-    expect(formTitles()).toEqual([
-      "How much cash do you have?",
-      "What are your bank balances?",
-      "Do you have any gold?",
-      "Do you have any silver?",
-      "Do you have any business stock?",
-      "Do you have any shares or prize bonds?",
-      "Do you have any plots or property?",
-      "Are you in a committee (BC)?",
-      "Does anyone owe you money?",
-      "Do you have a provident fund?",
-      "Do you owe any money?",
-      "Did your bank deduct zakat on 1st Ramadan?",
+    expect(partTitles()).toEqual([
+      "Your date",
+      "What you have",
+      ...COMMON,
+      ...RARE,
+      "Gold and silver prices",
     ]);
+    continueOn();
+    expect(isOpen("cash")).toBe(true);
 
     type("Cash at home (Rs)", "50,000");
+    continueOn();
+    expect(isOpen("bank")).toBe(true);
     click("Add bank account");
     expect(document.activeElement).toBe(screen.getByLabelText("Account name (optional)"));
     type("Account name (optional)", "Savings");
     type("Balance (Rs)", "۱,۵۰,۰۰۰.۵۰");
     expect(value("Balance (Rs)")).toBe("1,50,000.50");
     expect(screen.getByText("Bank balances so far: Rs 1,50,000.50")).toBeDefined();
+    continueOn();
 
+    expect(isOpen("gold")).toBe(true);
     expect(screen.getByText(/Include jewellery you wear every day. Enter the gold weight/)).toBeDefined();
     click("Add gold item");
     const gold = group("Gold item 1");
@@ -148,23 +155,27 @@ describe("the whole flow", () => {
     expect(value("Name (optional)")).toBe("Ayesha");
     expect(value("Cash at home (Rs)")).toBe("50,000");
     expect(value("Balance (Rs)")).toBe("1,50,000.50");
+    // Continue opens the part last worked in.
+    expect(isOpen("gold")).toBe(true);
     expect(value("Tola", group("Gold item 1"))).toBe("10");
     expect(screen.getByText("12 selected")).toBeDefined();
 
-    for (const topic of [
-      "silver",
-      "business stock",
-      "money owed to you",
-      "shares and prize bonds",
-      "plots",
-      "committee (BC)",
-      "provident fund",
-      "debts",
-      "bank deduction",
-    ]) {
+    for (const [section, topic] of [
+      ["silver", "silver"],
+      ["business-stock", "business stock"],
+      ["shares", "shares and prize bonds"],
+      ["plots", "plots"],
+      ["money-owed", "money owed to you"],
+      ["debts", "debts"],
+      ["committee", "committee (BC)"],
+      ["provident-fund", "provident fund"],
+      ["bank-deduction", "bank deduction"],
+    ] as const) {
+      openPart(section);
       click(`Skip ${topic}`);
     }
 
+    openPart("prices");
     const prices = region("Gold and silver prices");
     choose("How are your prices quoted?", "Per tola", prices);
     typeDate("Date of these prices", "2026-11-30");
@@ -271,6 +282,8 @@ describe("checks on Calculate", () => {
   it("asks for the new start date only when wealth fell to zero", () => {
     draftStore.update(() => ready());
     open("/calculate");
+    // Everything is answered, so every part starts folded.
+    openPart("setup");
     expect(screen.queryByRole("group", { name: "New start date (Hijri)" })).toBeNull();
     click("My wealth fell to zero this year");
     expect(group("New start date (Hijri)")).toBeDefined();
@@ -301,6 +314,7 @@ describe("checks on Calculate", () => {
   it("explains a price outside the limits and keeps confirmation off", () => {
     draftStore.update(() => ready());
     open("/calculate");
+    openPart("prices");
     type("22K gold price per tola (Rs)", "400");
     expect(described(screen.getByLabelText("22K gold price per tola (Rs)"))).toContain("too low");
     const box = screen.getByRole("checkbox") as HTMLInputElement;
@@ -311,6 +325,7 @@ describe("checks on Calculate", () => {
   it("warns when the price date is not the zakat date, quoting the rule", () => {
     draftStore.update(() => ready());
     open("/calculate");
+    openPart("prices");
     const prices = region("Gold and silver prices");
     expect(within(prices).queryByText(/before your zakat date/)).toBeNull();
     typeDate("Date of these prices", "2026-11-27");
@@ -384,6 +399,7 @@ describe("the list of problems at the top", () => {
   it("names a karat added with no price", () => {
     draftStore.update(() => ready());
     open("/calculate");
+    openPart("gold");
     click("Add gold item");
     const second = group("Gold item 2");
     fireEvent.click(within(second).getByRole("button", { name: "21K" }));
@@ -415,11 +431,14 @@ describe("what Review used to list, now on the page itself", () => {
     open("/calculate");
     const page = document.body.textContent!;
 
+    // Only one part is open at a time, so each is opened to look inside.
+    openPart("setup");
     expect(pressed("Who is this for?", "A family member")).toBe("true");
     expect(value("Name (optional)")).toBe("Bilal");
     expect(value("Cash at home (Rs)")).toBe("50,000");
     expect(value("Account name (optional)")).toBe("Savings");
     expect(value("Balance (Rs)")).toBe("1,50,000.50");
+    openPart("gold");
     const gold = group("Gold item 1");
     expect(value("Item name (optional)", gold)).toBe("Bangles");
     expect(pressed("Karat", "22K", gold)).toBe("true");
@@ -439,6 +458,7 @@ describe("what Review used to list, now on the page itself", () => {
     ]) {
       expect(page).toContain(text);
     }
+    openPart("prices");
     expect(
       (screen.getByRole("checkbox", { name: /I have checked both prices/ }) as HTMLInputElement)
         .checked,
