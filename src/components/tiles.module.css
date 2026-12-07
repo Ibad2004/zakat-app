@@ -207,9 +207,19 @@
   font-size: var(--text-small);
 }
 
-/* A missing price or date: the error box sits inside the gold bar. */
+/* Not enough information yet: calm words under the dash. */
+.barState {
+  font-weight: var(--weight-strong);
+}
+
+/* A real error only: the error box, with its own red text on its own
+   background, so it stays readable on any panel. */
 .barError {
   margin-block: 4px;
+}
+
+.barError p {
+  color: var(--error-text);
 }
 
 .bar a {

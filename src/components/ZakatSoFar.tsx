@@ -12,6 +12,7 @@ import { todayLocal } from "@/lib/draft/zakatYear";
 import { NOT_YET_DUE, withoutNoZakatDue } from "./DateSummaryView";
 import { ErrorBox } from "./ErrorBox";
 import { RollingAmount } from "./RollingAmount";
+import { VisuallyHidden } from "./VisuallyHidden";
 import tiles from "./tiles.module.css";
 
 export function ZakatSoFar({ className = tiles.bar }: { className?: string }) {
@@ -23,10 +24,14 @@ export function ZakatSoFar({ className = tiles.bar }: { className?: string }) {
   return (
     <section className={className} aria-label="Zakat so far">
       <div aria-live="polite" aria-atomic="true">
-        <p className={tiles.barLabel}>Zakat so far</p>
+        <p className={tiles.barLabel} data-part="label">
+          Zakat so far
+        </p>
         {notYetDue && (estimate.kind === "due" || estimate.kind === "below-nisab") && (
           <>
-            <p className={tiles.barFigure}>{NOT_YET_DUE.barTitle}</p>
+            <p className={tiles.barFigure} data-part="figure">
+              {NOT_YET_DUE.barTitle}
+            </p>
             <p className="tabular-nums">
               {NOT_YET_DUE.barIfToday}:{" "}
               {formatRupees(estimate.kind === "due" ? estimate.paisas : 0)}
@@ -43,7 +48,7 @@ export function ZakatSoFar({ className = tiles.bar }: { className?: string }) {
         )}
         {!notYetDue && estimate.kind === "due" && (
           <>
-            <p className={tiles.barFigure}>
+            <p className={tiles.barFigure} data-part="figure">
               <RollingAmount paisas={estimate.paisas} />
             </p>
             <small className="tabular-nums">
@@ -53,21 +58,30 @@ export function ZakatSoFar({ className = tiles.bar }: { className?: string }) {
         )}
         {!notYetDue && estimate.kind === "below-nisab" && (
           <>
-            <p className={`${tiles.barFigure} tabular-nums`}>{formatRupees(0)}</p>
+            <p className={`${tiles.barFigure} tabular-nums`} data-part="figure">
+              {formatRupees(0)}
+            </p>
             <small>{estimate.message}</small>
           </>
         )}
-        {estimate.kind === "not-enough" && !estimate.missing && (
-          <>
-            <p className={tiles.barFigure}>Not enough information yet</p>
-            <small>{estimate.reason}</small>
-          </>
-        )}
-        {estimate.kind === "not-enough" && estimate.missing && (
+        {estimate.kind === "not-enough" && estimate.error && (
+          // A real error: what was entered cannot be worked with.
           <ErrorBox className={tiles.barError}>
             <p className={tiles.barFigure}>Not enough information yet</p>
             <p>{estimate.reason}</p>
           </ErrorBox>
+        )}
+        {estimate.kind === "not-enough" && !estimate.error && (
+          // Nothing is wrong: something is not given yet, or the rules leave the
+          // amount open. Calm text, never the error style.
+          <>
+            <p className={tiles.barFigure} data-part="figure">
+              <span aria-hidden="true">–</span>
+              <VisuallyHidden>No amount yet.</VisuallyHidden>
+            </p>
+            <p className={tiles.barState}>Not enough information yet</p>
+            <small>{estimate.reason}</small>
+          </>
         )}
         {estimate.skipped > 0 && (
           <small>

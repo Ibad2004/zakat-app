@@ -19,7 +19,18 @@ export type LiveEstimate =
    * person must enter or correct is missing (a date, a price, a wrong entry),
    * and false when the rules themselves leave the amount open.
    */
-  | { kind: "not-enough"; reason: string; skipped: number; missing: boolean };
+  | {
+      kind: "not-enough";
+      reason: string;
+      skipped: number;
+      missing: boolean;
+      /**
+       * Set only when the engine refused what was entered, such as a total too
+       * large to work with. That is a real error; a date or a price not given
+       * yet is not, and is shown calmly.
+       */
+      error?: true;
+    };
 
 export const LIVE_REASONS = {
   date: "Enter your zakat date first.",
@@ -54,7 +65,10 @@ export function liveEstimate(draft: Draft): LiveEstimate {
 
   const { input, skipped } = partialInput(draft, date.date, prices.rates);
   const result = calculateZakat(input);
-  if (!result.ok) return notEnough(`${result.errors[0].message}.`, skipped);
+  if (!result.ok) {
+    const reason = `${result.errors[0].message}.`;
+    return { kind: "not-enough", reason, skipped, missing: true, error: true };
+  }
 
   const { report } = result;
   switch (report.status) {

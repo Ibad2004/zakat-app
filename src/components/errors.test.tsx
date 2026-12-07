@@ -139,15 +139,36 @@ describe("what is still needed on the Calculate page", () => {
 });
 
 describe("the Zakat so far bar", () => {
-  it("shows a missing price as an error", () => {
+  it("shows a missing price calmly, as something to add, not as an error", () => {
     const draft = exampleDraft();
     const gold = { ...draft.prices.gold, 22: "" };
     act(() => draftStore.update(() => ({ ...draft, prices: { ...draft.prices, gold } })));
+    const { container } = render(<ZakatSoFar />);
+    const bar = screen.getByRole("region", { name: "Zakat so far" });
+    expect(bar.textContent).toContain("Not enough information yet");
+    expect(bar.textContent).toContain("Add the 22K gold price under Gold and silver prices.");
+    // A dash for the amount, read out as no amount yet.
+    expect(bar.textContent).toContain("–No amount yet.");
+    expect([...container.querySelectorAll("*")].some(isErrorStyled)).toBe(false);
+  });
+
+  it("shows the same calm words before the zakat date is given", () => {
+    act(() => draftStore.update(() => exampleDraft({ zakatDate: { day: "", month: "", year: "", adjustment: 0 } })));
+    const { container } = render(<ZakatSoFar />);
+    expect(container.textContent).toContain("Enter your zakat date first.");
+    expect([...container.querySelectorAll("*")].some(isErrorStyled)).toBe(false);
+  });
+
+  it("keeps the error style, with an icon, for a real error: totals too large to work with", () => {
+    const huge = Array.from({ length: 6 }, (_, index) => ({
+      id: 100 + index,
+      name: "",
+      balance: "90,00,00,00,00,000",
+    }));
+    act(() => draftStore.update(() => exampleDraft({ bankAccounts: huge, nextId: 200 })));
     render(<ZakatSoFar />);
     const bar = screen.getByRole("region", { name: "Zakat so far" });
-    // The text sits in the box's body, inside the box.
-    const box = within(bar).getByText("Add the 22K gold price under Gold and silver prices.").parentElement!
-      .parentElement!;
+    const box = within(bar).getByText("Not enough information yet").parentElement!.parentElement!;
     expect(isErrorStyled(box)).toBe(true);
     expect(hasIcon(box)).toBe(true);
   });

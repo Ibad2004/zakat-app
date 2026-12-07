@@ -37,12 +37,12 @@
   gap: 4px;
 }
 
-.soFar p:first-child {
+.soFar [data-part="label"] {
   color: var(--on-panel-muted);
   font-weight: var(--weight-strong);
 }
 
-.soFar p:nth-child(2) {
+.soFar [data-part="figure"] {
   color: var(--on-panel);
   font-size: var(--text-figure);
   font-weight: var(--weight-strong);
@@ -132,8 +132,27 @@
 }
 
 .sources {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   color: var(--on-panel-muted);
   font-size: var(--text-small);
+}
+
+/* The price source lines use the form styles, made for the page; on the deep
+   green they take the panel's light text, with no box, so they can be read. */
+.sources p {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-panel-muted);
+  font-size: var(--text-small);
+}
+
+/* The credit links too: the note style would make them dark on dark. */
+.panel .sources a {
+  color: var(--on-panel);
 }
 
 .sources:empty {
