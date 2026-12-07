@@ -6,7 +6,7 @@ Zakat is a zakat calculator for people in Pakistan. It follows the Hanafi fiqh a
 
 The rules await scholar review. Use this as a calculation aid and ask a scholar for your own situation.
 
-**Live app:** https://YOUR-VERCEL-ADDRESS (replace this with the real Vercel address; it is not written anywhere in this repository yet).
+**Live app:** https://zakat-app-lake-five.vercel.app (replace this with the real Vercel address; it is not written anywhere in this repository yet).
 
 ## Features
 
@@ -69,7 +69,7 @@ npm run build
 npm run start
 ```
 
-`SITE_URL` is optional. Set it to the public address of the site (for example `https://YOUR-VERCEL-ADDRESS`). The sitemap and robots file use it, and otherwise Vercel's production address. The calendar file links to the app only when `SITE_URL` is set.
+`SITE_URL` is optional. Set it to the public address of the site (for example `https://zakat-app-lake-five.vercel.app`). The sitemap and robots file use it, and otherwise Vercel's production address. The calendar file links to the app only when `SITE_URL` is set.
 
 ## Automatic prices
 
