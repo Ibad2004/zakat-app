@@ -1,6 +1,14 @@
+"use client";
+
 // The example on Home. Fixed sample figures, only for show: it never reads
-// anything the person has entered.
+// anything the person has entered. When the page opens, the amount counts up
+// once and the bar grows once, unless the device asks for less motion.
 import styles from "./home.module.css";
+import { useReducedMotion } from "./motion";
+import { RollingAmount } from "./RollingAmount";
+
+/** The sample zakat, Rs 1,27,232, in paisas. */
+const SAMPLE_ZAKAT_PAISAS = 12_723_200;
 
 /** Cash, gold and debts, as shares of the bar (sample figures). */
 const SEGMENTS = [
@@ -10,13 +18,16 @@ const SEGMENTS = [
 ];
 
 export function SampleCard() {
+  const reduced = useReducedMotion();
   return (
     <figure className={styles.sample} aria-label="An example with sample figures">
       <p className={styles.sampleTag}>Sample figures</p>
       <p className={styles.sampleLabel}>Zakat due</p>
-      <p className={`${styles.sampleFigure} tabular-nums`}>Rs 1,27,232</p>
+      <p className={`${styles.sampleFigure} tabular-nums`}>
+        <RollingAmount paisas={SAMPLE_ZAKAT_PAISAS} fromZero duration={900} />
+      </p>
       <svg
-        className={styles.sampleBar}
+        className={[styles.sampleBar, !reduced && styles.grow].filter(Boolean).join(" ")}
         viewBox="0 0 100 10"
         preserveAspectRatio="none"
         aria-hidden="true"

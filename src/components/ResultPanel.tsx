@@ -16,6 +16,7 @@ import { NOT_YET_DUE, notYetDueReason, withoutNoZakatDue } from "./DateSummaryVi
 import { StarPattern } from "./Decor";
 import { SPEC_COPY } from "./flow-copy";
 import { ReportRuleLink as RuleLink } from "./PrintLinks";
+import { RollingAmount } from "./RollingAmount";
 import { zakatDateText } from "./result-summary";
 import styles from "./result.module.css";
 
@@ -79,7 +80,10 @@ function Headline({ report, draft }: { report: ZakatReport; draft: Draft }) {
       return (
         <>
           <h2 className={styles.panelLabel}>{SPEC_COPY["result.due"]}</h2>
-          <p className={`${styles.figure} tabular-nums`}>{formatRupees(roundUpToRupee(exact))}</p>
+          <p className={`${styles.figure} tabular-nums`}>
+            {/* Counts up once when the result opens; at once under reduced motion. */}
+            <RollingAmount paisas={roundUpToRupee(exact)} fromZero duration={900} />
+          </p>
           <p className="tabular-nums">Exact amount: {formatRupees(exact)}</p>
           <p className={styles.panelMuted}>
             The large figure is the amount to pay, rounded up to the next whole rupee. Anything

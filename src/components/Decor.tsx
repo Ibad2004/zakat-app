@@ -1,8 +1,13 @@
+"use client";
+
 // Decoration on deep green: a faint pattern of gold eight-point stars, and a
 // simple drawn skyline of domes and minarets. Both are hidden from screen
-// readers. Colours come from the tokens.
+// readers. Colours come from the tokens. On Home only, the pattern drifts very
+// slowly and a few stars twinkle; the skyline never moves. Nothing moves when
+// the device asks for less motion.
 import { useId } from "react";
 import styles from "./decor.module.css";
+import { useReducedMotion } from "./motion";
 
 /** One eight-point star: two squares, one turned by 45 degrees, centred on 0,0. */
 function Star({ size }: { size: number }) {
@@ -26,8 +31,15 @@ const TWINKLES = [
 
 export function StarPattern({ moving = false }: { moving?: boolean }) {
   const id = useId().replace(/:/g, "");
+  const reduced = useReducedMotion();
+  // The animation classes are only given when motion is wanted.
+  const animate = moving && !reduced;
   return (
-    <div className={`${styles.stars} ${moving ? styles.moving : ""}`} aria-hidden="true">
+    <div
+      className={[styles.stars, animate && styles.moving].filter(Boolean).join(" ")}
+      data-motion={moving ? (animate ? "on" : "off") : undefined}
+      aria-hidden="true"
+    >
       {/* One tile larger than the band on each side, so that it can drift by one tile. */}
       <svg className={styles.field} focusable="false">
         <defs>
@@ -56,7 +68,7 @@ export function StarPattern({ moving = false }: { moving?: boolean }) {
           {TWINKLES.map((star, index) => (
             <g
               key={index}
-              className={styles.twinkle}
+              className={[styles.twinkle, animate && styles.twinkling].filter(Boolean).join(" ")}
               data-index={index}
               transform={`translate(${star.x} ${star.y}) scale(0.18)`}
             >

@@ -10,13 +10,17 @@ import { useRolling } from "./motion";
 export function RollingAmount({
   paisas,
   fromZero = false,
+  duration,
   className,
 }: {
   paisas: number;
+  /** Counts up from zero once when it first appears. */
   fromZero?: boolean;
+  /** How long the roll takes, in milliseconds. */
+  duration?: number;
   className?: string;
 }) {
-  const shown = useRolling(paisas, { fromZero });
+  const shown = useRolling(paisas, { fromZero, duration });
   const rolling = shown !== paisas;
   return (
     <span

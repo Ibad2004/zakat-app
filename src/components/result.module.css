@@ -95,24 +95,13 @@
   font-size: var(--text-title-step);
 }
 
-/* The result figure appearing once is the only motion; reduced motion turns it
-   off in globals.css. */
+/* The figure counts up once (see RollingAmount); reduced motion shows it at once. */
 .figure {
   margin-block-end: 4px;
   font-size: var(--text-figure);
   font-weight: var(--weight-strong);
   line-height: 1.2;
   overflow-wrap: anywhere;
-  animation: appear 0.4s ease-out 1;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .panelMuted {
@@ -278,10 +267,6 @@
   .bank h3,
   .bank a {
     color: var(--ink);
-  }
-
-  .figure {
-    animation: none;
   }
 
   .line,
