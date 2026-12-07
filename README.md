@@ -6,26 +6,34 @@ Zakat is a zakat calculator for people in Pakistan. It follows the Hanafi fiqh a
 
 The rules await scholar review. Use this as a calculation aid and ask a scholar for your own situation.
 
-**Live app:** not deployed yet. The address will be added here after the first deployment on Vercel.
+**Live app:** https://YOUR-VERCEL-ADDRESS (replace this with the real Vercel address; it is not written anywhere in this repository yet).
 
-## What it does
+## Features
 
-Everything is asked on one page, Calculate (`/calculate`): your zakat date, "What do you own?" tiles, the forms for what you ticked, and today's gold and silver prices, which the app fills in when it can. The app adds up what is counted, subtracts the debts that may be subtracted, compares the result with the nisab and gives the zakat due.
+- **Three pages:** Home (`/`), Calculate (`/calculate`) and Result (`/result`). Rules & Sources (`/rules`) and Settings (`/settings`) sit beside them.
+- **One Calculate page, in parts.** Your zakat date, "What do you own?" tiles, the forms, and today's gold and silver prices. Each part opens and closes.
+- **Only the forms you ticked.** Twelve forms under three headings: Money (cash, bank, gold, silver); Investments and business (business stock, shares and prize bonds, plots, committee); Owed and owing (money owed to you, provident fund, debts, the bank deduction on 1st Ramadan). Each has a Skip button and a "Why?" note with its source.
+- **Live panel.** "Zakat so far" updates as you type, with the zakat date, the prices used and what is not counted. On a wide screen it sits beside the form; on a narrow screen it stays at the bottom.
+- **One Calculate button** checks the whole page, lists anything missing with a link to each field, and opens the Result.
+- **Result with rule links.** The amount to pay, "How we got this" line by line, with a link to the rule behind each line, what is not counted and why, and the bank deduction both ways.
+- **Copy summary** and **Save as PDF** (a clean printed copy) on the Result. **Start again** clears the answers and keeps your zakat date.
+- **Reminders.** A banner 30, 7 and 1 day before your zakat date and on the day, with "Hide for today". **Add to my calendar** downloads a calendar file (`.ics`) with alerts. It holds no amounts.
+- **Light and dark themes**, following the device or chosen in Settings.
+- **Prices for today, filled in automatically** when the app can get them. Typed prices always work, per tola or per gram, even when no price source answers.
 
-The twelve forms sit under three headings, and only the ticked ones are shown:
+There is no separate Review screen and no separate summary screen: every answer stays editable on the Calculate page, and the old addresses (`/setup`, `/owned`, `/wizard/...`, `/review`) redirect to `/calculate`.
 
-1. Money: cash, bank balances, gold and silver.
-2. Investments and business: business stock, shares and prize bonds, plots, and committee (BC).
-3. Owed and owing: money owed to you, provident fund, debts and the bank deduction on 1st Ramadan.
+## Not in version 1
 
-Every form has a Skip button ("I have no ..."), a "Why?" note with the source, and a running total for lists. One Calculate button checks the whole page: anything missing is marked in red, listed at the top with a link to each field, and the page scrolls to the first one. On a wide screen a summary beside the form shows Zakat so far, the zakat date and the next one, the prices used and what is not counted; on a narrow screen Zakat so far stays at the bottom. There is no separate Review screen: every answer stays editable on the page, and the old addresses (`/setup`, `/owned`, `/wizard/...`, `/review`) redirect to `/calculate`. The result shows what is counted, what is not counted and why, which debts were subtracted, how the amount adds up, and the bank deduction both ways, because scholars differ on whether it counts.
+- Urdu, with a right-to-left layout
+- Family mode (a calculation for each family member)
+- A payment tracker
+- Full accessibility work (an audit and fixes beyond the basics)
+- Bonds and cars
+- Licensed price history
+- A mobile app
 
-Other screens:
-
-- **Rules & Sources** (`/rules`): the whole rules document, with its sources, the open points for the scholar and the CZ-50 declaration. The page is built from `docs/zakat-rules.md`, and a test fails if the two differ.
-- **Settings** (`/settings`): theme, saved price date, backup, import and delete, About.
-
-This version covers one person and the current year only. Prices are for one day, never an average. They are filled in automatically when the zakat date is today, and you can always type your own, per tola or per gram. Urdu with a right-to-left layout, a calculation for each family member and a payment tracker are planned and not built yet.
+This version covers one person and the current year only. Prices are for one day, never an average.
 
 ## Fiqh
 
@@ -52,7 +60,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. No setting is needed: without any environment variable the app runs, and you type the prices yourself if no price source answers.
 
 To run the production build:
 
@@ -61,7 +69,7 @@ npm run build
 npm run start
 ```
 
-The sitemap and robots file use `SITE_URL` if it is set, and otherwise Vercel's production address. 
+`SITE_URL` is optional. Set it to the public address of the site (for example `https://YOUR-VERCEL-ADDRESS`). The sitemap and robots file use it, and otherwise Vercel's production address. The calendar file links to the app only when `SITE_URL` is set.
 
 ## Automatic prices
 
@@ -69,7 +77,7 @@ The sitemap and robots file use `SITE_URL` if it is set, and otherwise Vercel's 
 
 1. **Pakistani market rate.** Read on the server from hamariweb.com, which publishes the Sarafa Association daily rate. The reader fetches `robots.txt` first and does not read a page it disallows. It identifies itself as `zakat-app`, caches for 15 minutes, and if the site refuses a request (403 or 429) it leaves the site alone for six hours and does not try to get around the refusal. Switch it off with `PK_RATE_SOURCES=none`.
 2. **International estimate.** One provider, chosen with `GOLD_API_PROVIDER`. Without a choice, MetalCharts is used if `METALCHARTS_API_KEY` is set, otherwise goldpricez if `GOLD_API_KEY` is set, otherwise none. It is always labelled "International estimate from <provider>, <time>. Usually lower than the local rate. Confirm with your jeweller."
-   - **MetalCharts** (metalcharts.org). The key is sent as `Authorization: Bearer` from the server only. MetalCharts does not give prices in Pakistani rupees: PKR is not among the 32 currencies its documents list (checked 5 Dec 2026). The app does not guess or hard-code an exchange rate, so this provider answers "not available" without calling the service, and the person types the prices. If MetalCharts adds PKR, add it to `METALCHARTS_CURRENCIES` in `src/lib/rates/auto/metalcharts.ts`. The app then asks for rupees per gram and works out the tola as rupees per gram × 11.664 × purity. A good answer is reused for 4 hours, the service is never called twice within a minute, and after a 429 the app waits as long as `Retry-After` (or `retryAt`) says, never retrying in a loop. Its free plan needs a visible "Metal prices by MetalCharts" link to metalcharts.org wherever its prices appear. The app shows it under the prices on the Calculate page, in its summary, and on the result.
+   - **MetalCharts** (metalcharts.org). The key is sent as `Authorization: Bearer` from the server only. MetalCharts does not give prices in Pakistani rupees: PKR is not among the 32 currencies its documents list (checked 5 Dec 2026). The app does not guess or hard-code an exchange rate, so this provider answers "not available" without calling the service, and the person types the prices. If MetalCharts adds PKR, add it to `METALCHARTS_CURRENCIES` in `src/lib/rates/auto/metalcharts.ts`. The app then asks for rupees per gram and works out the tola as rupees per gram × 11.664 × purity. A good answer is reused for 4 hours, the service is never called twice within a minute, and after a 429 the app waits as long as `Retry-After` (or `retryAt`) says, never retrying in a loop. Its free plan needs a visible "Metal prices by MetalCharts" link to metalcharts.org wherever its prices appear. The app shows it under the prices on the Calculate page, in the live panel, and on the result.
    - **goldpricez** (goldpricez.com). Dollars per ounce × dollar-to-rupee rate ÷ 31.1035 × 11.664 × purity. The provider allows an answer to be reused for 60 seconds at most, so nothing from it is kept longer, and its name is shown wherever its prices appear.
 3. **Typed by you.**
 
@@ -83,19 +91,25 @@ Environment variables (names only, set them in `.env.local` or in the host's set
 - `GOLD_API_KEY`: key for goldpricez. Optional.
 - `GOLD_API_PROVIDER`: `metalcharts` or `goldpricez`. Optional; see above for the default.
 - `PK_RATE_SOURCES`: set to `none` to turn off the Pakistani reader. Optional.
-- `SITE_URL`: used by the sitemap and robots file. Optional.
+- `SITE_URL`: the public address of the site, used by the sitemap, the robots file and the calendar file. Optional.
 
 The keys are read in one file on the server (`src/lib/rates/auto/env.ts`) and are never sent to the browser or written to a log. Without any variable the app still runs: it uses the Pakistani reader, and then typed prices.
 
 The open points about these prices (m, n, o) are in [docs/issue-18-open-points.md](docs/issue-18-open-points.md).
 
-## How to test
+## Run the tests
 
 ```bash
 npm test
 ```
 
-runs the tests once. `npm run check` runs lint, the tests and the build, and must pass before a change is pushed.
+runs all the tests once. They never use the network. To check the types:
+
+```bash
+npx tsc --noEmit
+```
+
+`npm run check` runs lint, the tests and the build, and must pass before a change is pushed.
 
 | Script | What it does |
 | --- | --- |
